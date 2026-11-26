@@ -33,7 +33,7 @@ accent_color: "#35D0BA"         # second color
 notification_color: "#5B6CFF"   # tint of the status-bar notification icon
 
 # Images (paths relative to this folder). Keep each file small (under 2 MB) so uploading in the browser works.
-logo: logo.png                          # in-app logo: transparent PNG, square, >= 256 px (512 is fine)
+logo: logo.svg                          # in-app logo: transparent PNG, square, >= 256 px (512 is fine)
 icon: NOX_Logo.svg                          # classic/round launcher icon: square PNG, >= 512 px, full background (1024 is best)
 icon_foreground: icon_foreground.png    # adaptive icon front: transparent PNG, square, >= 512 px, artwork inside the middle 66%
 icon_background: "#15192B"              # adaptive icon back: a color "#RRGGBB" OR an image file name (square PNG)
