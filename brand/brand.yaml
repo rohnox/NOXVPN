@@ -6,9 +6,9 @@
 #  (Local rebuild: powershell -File tools\apply-brand.ps1)
 # ─────────────────────────────────────────────────────────────────────────────
 
-app_name: Your Brand VPN     # full name (shown in the app, About page, notification title). Max 30 characters.
-short_name: YourBrand        # SHORT name: under the launcher icon, widget, quick tile. Max 12 characters.
-brand_name: Your Brand       # company / brand name used in copyright
+app_name: NOX VPN     # full name (shown in the app, About page, notification title). Max 30 characters.
+short_name: NOX        # SHORT name: under the launcher icon, widget, quick tile. Max 12 characters.
+brand_name: NOX       # company / brand name used in copyright
 
 tagline:
   fa: اتصال امن، ساده و پایدار
@@ -18,14 +18,14 @@ description:
   fa: کلاینت VPN با هسته‌ی sing-box؛ هر کانفیگی از هر جا، به‌اضافه‌ی فروشگاه اشتراک.
   en: A VPN client built on sing-box. Use any config from anywhere, or buy a subscription in the app.
 
-support_url: ""              # main support page / chat link, e.g. https://t.me/your_support  (empty = hidden)
+support_url: ""              # main support page / chat link, e.g. https://t.me/im_nox  (empty = hidden)
 privacy_url: ""              # privacy statement page, e.g. https://example.com/privacy  (empty = hidden)
 support_email: ""            # e.g. support@example.com  (empty = hidden)
-support_telegram: ""         # e.g. https://t.me/your_support  (empty = hidden)
+support_telegram: ""         # e.g. https://t.me/IM_NOX  (empty = hidden)
 website_url: ""              # e.g. https://example.com  (empty = hidden)
 socials: []                  # list of {name, url}
 
-copyright: "© 2026 Your Brand"
+copyright: "© 2026 NOX VPN"
 
 # Colors, "#RRGGBB"
 primary_color: "#5B6CFF"        # main brand color (widget, tile, splash accents)
@@ -33,8 +33,8 @@ accent_color: "#35D0BA"         # second color
 notification_color: "#5B6CFF"   # tint of the status-bar notification icon
 
 # Images (paths relative to this folder). Keep each file small (under 2 MB) so uploading in the browser works.
-logo: logo.png                          # in-app logo: transparent PNG, square, >= 256 px (512 is fine)
-icon: icon.png                          # classic/round launcher icon: square PNG, >= 512 px, full background (1024 is best)
+logo: logo.svg                          # in-app logo: transparent PNG, square, >= 256 px (512 is fine)
+icon: NOX_Logo.svg                          # classic/round launcher icon: square PNG, >= 512 px, full background (1024 is best)
 icon_foreground: icon_foreground.png    # adaptive icon front: transparent PNG, square, >= 512 px, artwork inside the middle 66%
 icon_background: "#15192B"              # adaptive icon back: a color "#RRGGBB" OR an image file name (square PNG)
 icon_monochrome: icon_monochrome.png    # Android 13 themed icon: transparent PNG, square, >= 432 px, one solid color shape
