@@ -6,9 +6,9 @@
 #  (Local rebuild: powershell -File tools\apply-brand.ps1)
 # ─────────────────────────────────────────────────────────────────────────────
 
-app_name: NOX VPN     # full name (shown in the app, About page, notification title). Max 30 characters.
-short_name: NOX        # SHORT name: under the launcher icon, widget, quick tile. Max 12 characters.
-brand_name: NOX taem      # company / brand name used in copyright
+app_name: "NOX VPN"     # full name (shown in the app, About page, notification title). Max 30 characters.
+short_name: "NOX"        # SHORT name: under the launcher icon, widget, quick tile. Max 12 characters.
+brand_name: "NOX taem"     # company / brand name used in copyright
 
 tagline:
   fa: اتصال امن، ساده و پایدار
@@ -18,10 +18,10 @@ description:
   fa: کلاینت VPN با هسته‌ی sing-box؛ هر کانفیگی از هر جا، به‌اضافه‌ی فروشگاه اشتراک.
   en: A VPN client built on sing-box. Use any config from anywhere, or buy a subscription in the app.
 
-support_url: ""              # main support page / chat link, e.g. https://t.me/im_nox  (empty = hidden)
+support_url: "https://t.me/im_nox"              # main support page / chat link, e.g. https://t.me/im_nox  (empty = hidden)
 privacy_url: ""              # privacy statement page, e.g. https://example.com/privacy  (empty = hidden)
 support_email: ""            # e.g. support@example.com  (empty = hidden)
-support_telegram: ""         # e.g. https://t.me/IM_NOX  (empty = hidden)
+support_telegram: "https://t.me/IM_NOX"         # e.g. https://t.me/IM_NOX  (empty = hidden)
 website_url: ""              # e.g. https://example.com  (empty = hidden)
 socials: []                  # list of {name, url}
 
