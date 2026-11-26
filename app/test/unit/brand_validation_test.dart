@@ -40,7 +40,8 @@ void main() {
 
 test('strict (release) mode refuses the placeholder id, salt and name', () {
     expect(errors(real, strict: true), isEmpty);
-    final id = RegExp(r'application_id:\s*([\w.]+)').firstMatch(File('${tmp.path}/brand.yaml').readAsStringSync())!;
+    final yaml = File('${tmp.path}/brand.yaml').readAsStringSync();
+    final id = RegExp(r'application_id:\s*([\w.]+)').firstMatch(yaml)!;
     editYaml(id.group(0)!, 'application_id: dev.placeholder.vpnclient');
     final msgs = errors(tmp, strict: true).map((e) => e.message).join('\n');
     expect(msgs, contains('placeholder'));
@@ -86,7 +87,7 @@ test('names that are too long for the launcher are rejected', () {
     final sn = RegExp(r'short_name:[^\n#]+').firstMatch(t)!;
     final an = RegExp(r'app_name:[^\n#]+').firstMatch(t)!;
     editYaml(sn.group(0)!, 'short_name: AVeryLongShortName ');
-    editYaml(an.group(0)!, 'app_name: This application name is far too long to fit ');
+    editYaml(an.group(0)!, 'app_name: Application name over thirty chars ');
     final m = errors(tmp).map((e) => e.message).join('\n');
     expect(m, contains('short_name'));
     expect(m, contains('app_name'));
