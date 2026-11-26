@@ -6,9 +6,9 @@
 #  (Local rebuild: powershell -File tools\apply-brand.ps1)
 # ─────────────────────────────────────────────────────────────────────────────
 
-app_name: NOX VPN     # full name (shown in the app, About page, notification title). Max 30 characters.
-short_name: NOX        # SHORT name: under the launcher icon, widget, quick tile. Max 12 characters.
-brand_name: NOX       # company / brand name used in copyright
+app_name: "NOX VPN "    # full name (shown in the app, About page, notification title). Max 30 characters.
+short_name: "NOX"        # SHORT name: under the launcher icon, widget, quick tile. Max 12 characters.
+brand_name: "NOX tema"      # company / brand name used in copyright
 
 tagline:
   fa: اتصال امن، ساده و پایدار
@@ -51,11 +51,11 @@ android:
   # !!! TEMPORARY PLACEHOLDER. The final package id must be chosen ONCE, before the first public APK.
   # Changing it AFTER release means installed users can no longer update: Android treats the new id as
   # a different app. Lowercase letters, digits, underscores; at least two parts separated by dots.
-  application_id: noxvpn.app
+  application_id: "noxvpn.app"
 
 # Salt mixed into the hashed device id (see the device-identity task). Choose any long random text ONCE and never
 # change it afterwards: changing it makes every device look new to the subscription panel.
-device_id_salt: f0JoRC9KatB3mzjQVW6pbk5YHuAUiIh1TOlEZ7yrXDnecq2Nwsv4SdGLxF8PgM
+device_id_salt: "f0JoRC9KatB3mzjQVW6pbk5YHuAUiIh1TOlEZ7yrXDnecq2Nwsv4SdGLxF8PgM"
 
 # Panel profile = how the app talks to YOUR subscription panel about the device limit (see docs/device-identity.md).
 # Header names are configuration, not code: write the names your panel documents. The defaults below are the common
