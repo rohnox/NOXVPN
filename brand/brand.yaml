@@ -8,7 +8,7 @@
 
 app_name: NOX VPN     # full name (shown in the app, About page, notification title). Max 30 characters.
 short_name: NOX        # SHORT name: under the launcher icon, widget, quick tile. Max 12 characters.
-brand_name: NOX       # company / brand name used in copyright
+brand_name: NOX team       # company / brand name used in copyright
 
 tagline:
   fa: اتصال امن، ساده و پایدار
