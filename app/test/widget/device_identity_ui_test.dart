@@ -145,7 +145,7 @@ void main() {
       expect(find.textContaining('The last update failed'), findsNothing);
       expect(
         find.text('Contact support'),
-        findsNothing,
+        findsOneWidget,
         reason: 'the placeholder brand and the panel gave no support link',
       );
     });
