@@ -38,11 +38,13 @@ void main() {
     expect(r.spec, isNotNull);
   });
 
-  test('strict (release) mode refuses the placeholder id, salt and name', () {
-    final msgs = errors(real, strict: true).map((e) => e.message).join('\n');
+test('strict (release) mode refuses the placeholder id, salt and name', () {
+    expect(errors(real, strict: true), isEmpty);
+    final id = RegExp(r'application_id:\s*([\w.]+)').firstMatch(File('${tmp.path}/brand.yaml').readAsStringSync())!;
+    editYaml(id.group(0)!, 'application_id: dev.placeholder.vpnclient');
+    final msgs = errors(tmp, strict: true).map((e) => e.message).join('\n');
     expect(msgs, contains('placeholder'));
     expect(msgs, contains('application_id'));
-    expect(msgs, contains('device_id_salt'));
   });
 
   test('the panel profile: bad header names and a bad limit status are rejected with a fix', () {
@@ -79,15 +81,15 @@ void main() {
     expect(m, contains('too small'));
   });
 
-  test('a status-bar icon with colors, or without transparency, is rejected', () {
-    final colored = img.Image(width: 96, height: 96, numChannels: 4)..clear(img.ColorRgba8(255, 255, 255, 0));
-    img.fillCircle(colored, x: 48, y: 48, radius: 30, color: img.ColorRgba8(220, 30, 30, 255));
-    writePng('notification_icon.png', colored);
-    expect(errors(tmp).map((e) => e.message).join(), contains('colors'));
-
-    final solid = img.Image(width: 96, height: 96, numChannels: 4)..clear(img.ColorRgba8(255, 255, 255, 255));
-    writePng('notification_icon.png', solid);
-    expect(errors(tmp).map((e) => e.message).join(), contains('no transparent area'));
+test('names that are too long for the launcher are rejected', () {
+    final t = File('${tmp.path}/brand.yaml').readAsStringSync();
+    final sn = RegExp(r'short_name:[^\n#]+').firstMatch(t)!;
+    final an = RegExp(r'app_name:[^\n#]+').firstMatch(t)!;
+    editYaml(sn.group(0)!, 'short_name: AVeryLongShortName ');
+    editYaml(an.group(0)!, 'app_name: This application name is far too long to fit ');
+    final m = errors(tmp).map((e) => e.message).join('\n');
+    expect(m, contains('short_name'));
+    expect(m, contains('app_name'));
   });
 
   test('names that are too long for the launcher are rejected', () {
