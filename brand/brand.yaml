@@ -33,8 +33,8 @@ accent_color: "#35D0BA"         # second color
 notification_color: "#5B6CFF"   # tint of the status-bar notification icon
 
 # Images (paths relative to this folder). Keep each file small (under 2 MB) so uploading in the browser works.
-logo: icon.png                          # in-app logo: transparent PNG, square, >= 256 px (512 is fine)
-icon: logo.png                          # classic/round launcher icon: square PNG, >= 512 px, full background (1024 is best)
+logo: logo.png                          # in-app logo: transparent PNG, square, >= 256 px (512 is fine)
+icon: icon.png                          # classic/round launcher icon: square PNG, >= 512 px, full background (1024 is best)
 icon_foreground: icon_foreground.png    # adaptive icon front: transparent PNG, square, >= 512 px, artwork inside the middle 66%
 icon_background: "#15192B"              # adaptive icon back: a color "#RRGGBB" OR an image file name (square PNG)
 icon_monochrome: icon_monochrome.png    # Android 13 themed icon: transparent PNG, square, >= 432 px, one solid color shape
@@ -51,11 +51,11 @@ android:
   # !!! TEMPORARY PLACEHOLDER. The final package id must be chosen ONCE, before the first public APK.
   # Changing it AFTER release means installed users can no longer update: Android treats the new id as
   # a different app. Lowercase letters, digits, underscores; at least two parts separated by dots.
-  application_id: dev.placeholder.vpnclient
+  application_id: noxvpnapp
 
 # Salt mixed into the hashed device id (see the device-identity task). Choose any long random text ONCE and never
 # change it afterwards: changing it makes every device look new to the subscription panel.
-device_id_salt: placeholder-salt-change-me-once
+device_id_salt: f0JoRC9KatB3mzjQVW6pbk5YHuAUiIh1TOlEZ7yrXDnecq2Nwsv4SdGLxF8PgM
 
 # Panel profile = how the app talks to YOUR subscription panel about the device limit (see docs/device-identity.md).
 # Header names are configuration, not code: write the names your panel documents. The defaults below are the common
