@@ -51,7 +51,7 @@ android:
   # !!! TEMPORARY PLACEHOLDER. The final package id must be chosen ONCE, before the first public APK.
   # Changing it AFTER release means installed users can no longer update: Android treats the new id as
   # a different app. Lowercase letters, digits, underscores; at least two parts separated by dots.
-  application_id: noxvpnapp
+  application_id: noxvpn.app
 
 # Salt mixed into the hashed device id (see the device-identity task). Choose any long random text ONCE and never
 # change it afterwards: changing it makes every device look new to the subscription panel.
