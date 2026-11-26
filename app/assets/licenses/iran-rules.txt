@@ -1,0 +1,8 @@
+Iranian domain / IP lists and the ads list used by "Smart routing"
+
+Source: https://github.com/Chocolate4U/Iran-sing-box-rules (release 202611171353)
+Files: geosite-ir, geoip-ir, geosite-category-ads, geosite-category-ads-ir
+Converted from the published .srs rule sets to sing-box source (JSON) format, unchanged in content.
+
+License: GNU General Public License v3.0 (GPL-3.0), the same license as this app.
+Full text: https://www.gnu.org/licenses/gpl-3.0.txt

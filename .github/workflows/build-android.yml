@@ -1,0 +1,222 @@
+name: Build Android
+
+# Builds the app from the brand/ folder.
+#   * every push and pull request: the brand is validated first (seconds), then the checks run
+#   * push to main (when brand/** or the source changed), version tags (v*) and the "Run workflow" button: also builds the APK
+#   * version tags attach the APK to a GitHub Release and demand a REAL brand (placeholders are errors)
+# How to use it without a computer: brand/README.md
+on:
+  push:
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
+      - 'server/**'
+      - 'tools/**'
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      strict:
+        description: 'Release check: refuse placeholders (application id, app name, device salt)'
+        type: boolean
+        default: false
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # versionCode = this workflow's run number + VERSION_CODE_OFFSET (set the repository variable of that name
+  # if the offset must be higher, e.g. to update over an APK that was installed from an older build).
+  VERSION_CODE_OFFSET: ${{ vars.VERSION_CODE_OFFSET || '100' }}
+  STRICT: ${{ (startsWith(github.ref, 'refs/tags/v') || inputs.strict == true) && '--strict' || '' }}
+
+jobs:
+  # ── 1. brand check: fast, runs for every push and pull request ──────────────────────────────
+  brand:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.0'
+          channel: stable
+          cache: true
+      - name: Dependencies
+        run: flutter pub get
+      - name: Check the brand folder
+        # Prints what is wrong, in which file and how to fix it; also in the run summary.
+        run: dart run tool/validate_brand.dart $STRICT
+
+  # ── 2. build: only where an APK is wanted ──────────────────────────────────────────────────
+  build:
+    needs: brand
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      prefix: ${{ steps.meta.outputs.prefix }}
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.0'
+          channel: stable
+          cache: true
+
+      - name: Cache pub packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.pub-cache
+          key: pub-${{ runner.os }}-${{ hashFiles('app/pubspec.lock') }}
+
+      # The sing-box + Xray core is a prebuilt library kept in the repository (built on a Windows machine with
+      # tools/build-core.ps1: Go + gomobile + NDK). The APK build below only links it; no Go or Rust runs here.
+      - name: Check the core library (libbox.aar)
+        run: |
+          cd android/app/libs
+          test -f libbox.aar || { echo "::error::app/android/app/libs/libbox.aar is missing. It is built on a Windows machine with tools/build-core.ps1 and committed."; exit 1; }
+          want=$(cut -d' ' -f1 libbox.aar.sha256)
+          have=$(sha256sum libbox.aar | cut -d' ' -f1)
+          [ "$want" = "$have" ] || { echo "::error::libbox.aar does not match libbox.aar.sha256 (wanted $want, found $have)"; exit 1; }
+          echo "core library OK: $(cut -d' ' -f3- libbox.aar.sha256)"
+
+      - name: Dependencies
+        run: flutter pub get
+
+      - name: Validate the brand
+        run: dart run tool/validate_brand.dart $STRICT
+
+      - name: Apply the brand (icons, names, colors, splash, config)
+        run: dart run tool/apply_brand.dart $STRICT
+
+      - name: Brand summary
+        run: dart run tool/apply_brand.dart --summary >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Translations
+        run: dart run tool/check_l10n.dart
+
+      - name: Format
+        run: |
+          find lib test tool -name '*.dart' ! -path '*/l10n/gen/*' ! -name '*.g.dart' -print0 \
+            | xargs -0 dart format --line-length 120 --output=none --set-exit-if-changed
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Fast tests
+        # golden screenshots are checked on the Windows build machine (font rendering differs per OS)
+        run: flutter test --exclude-tags "golden,e2e,ci-unstable"
+
+      - name: Release signing key (from repository secrets)
+        id: signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            {
+              echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/release.keystore"
+              echo "ANDROID_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+              echo "ANDROID_KEY_ALIAS=$KEY_ALIAS"
+              echo "ANDROID_KEY_PASSWORD=$KEY_PASSWORD"
+            } >> "$GITHUB_ENV"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+            echo "Release signing key found: the APK will be release-signed."
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "::warning title=NOT release-signed::The repository secrets KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS and KEY_PASSWORD are not all set. This APK is signed with the DEBUG key: fine for testing, never publish it, and it cannot update an app installed from a release-signed APK."
+            {
+              echo '### ⚠️ This APK is NOT release-signed'
+              echo 'The secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD` are not all set, so the DEBUG key was used.'
+              echo 'Use it for testing only. See brand/README.md, section "Signing".'
+              echo
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Name and version
+        id: meta
+        run: |
+          prefix=$(dart run tool/apply_brand.dart --print file_prefix)
+          name=$(sed -n 's/^version: *\([0-9.]*\)+.*/\1/p' pubspec.yaml)
+          code=$(( GITHUB_RUN_NUMBER + VERSION_CODE_OFFSET ))
+          echo "prefix=$prefix" >> "$GITHUB_OUTPUT"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
+      - name: Build the APK (arm64-v8a)
+        # versionName comes from pubspec.yaml; versionCode = run number + offset (Flutter adds 2000 for arm64-v8a).
+        run: >
+          flutter build apk --release --split-per-abi --target-platform android-arm64
+          --build-name ${{ steps.meta.outputs.name }} --build-number ${{ steps.meta.outputs.code }}
+
+      - name: Collect the files
+        run: |
+          mkdir -p ../dist
+          apk=build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+          out="../dist/${{ steps.meta.outputs.prefix }}-${{ steps.meta.outputs.name }}-b${{ github.run_number }}-arm64-v8a.apk"
+          cp "$apk" "$out"
+          (cd ../dist && sha256sum "$(basename "$out")" > SHA256SUMS.txt)
+          ls -l ../dist
+
+      - name: Check the signature
+        id: verify
+        run: |
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$apksigner" verify --verbose --print-certs ../dist/*.apk | tee "$RUNNER_TEMP/apksigner.txt" | head -12
+          cert=$(sed -n 's/.*certificate SHA-256 digest: //p' "$RUNNER_TEMP/apksigner.txt" | head -1)
+          echo "cert=$cert" >> "$GITHUB_OUTPUT"
+
+      - name: Run summary
+        run: |
+          {
+            echo '### APK'
+            echo
+            echo "- File: \`$(ls ../dist/*.apk | xargs -n1 basename)\`"
+            echo "- Signed with the release key: **${{ steps.signing.outputs.signed == 'true' && 'yes' || 'NO (debug key, test only)' }}**"
+            echo "- Signer certificate SHA-256: \`${{ steps.verify.outputs.cert }}\`"
+            echo "- versionCode: ${{ steps.meta.outputs.code }} (+2000 for arm64-v8a), versionName: ${{ steps.meta.outputs.name }}"
+            echo
+            echo "**Download:** scroll to **Artifacts** at the bottom of [this page](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) and click \`${{ steps.meta.outputs.prefix }}-apk\`."
+            echo
+            echo 'The first file inside the zip is the APK; SHA256SUMS.txt lets anyone check it.'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.meta.outputs.prefix }}-apk
+          path: dist/
+          retention-days: 30
+          if-no-files-found: error
+
+  # ── 3. GitHub Release for version tags ─────────────────────────────────────────────────────
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.build.outputs.prefix }}-apk
+          path: dist
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true

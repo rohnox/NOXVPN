@@ -1,0 +1,27 @@
+name: باگ / Bug
+description: چیزی درست کار نمی‌کند
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: نسخه‌ی اپ (از صفحه‌ی درباره)
+      placeholder: 0.1.0 (1)
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: متن «گزارش مشکل» (درباره ← گزارش مشکل)
+      render: text
+  - type: textarea
+    id: steps
+    attributes:
+      label: چه کار کردی و چه شد؟
+      description: قدم‌به‌قدم. چه انتظار داشتی و چه دیدی؟ اگر می‌شود عکس بگذار.
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: مدل گوشی و نسخه‌ی اندروید

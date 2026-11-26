@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Semantic state colours of the widgets (not brand colours: an amber "busy" and a red "failed" must stay
+     recognisable whatever the brand colours are). Brand colours and the text colours that fit the brand
+     surface come from brand.xml (generated from brand/brand.yaml). -->
+<resources>
+    <color name="widget_idle">#FF5C6275</color>
+    <color name="widget_connecting">#FFE8A33D</color>
+    <color name="widget_failed">#FFD9534F</color>
+    <color name="widget_glyph_light">#FFFFFFFF</color>
+    <color name="widget_glyph_dark">#FF1B1B1B</color>
+</resources>

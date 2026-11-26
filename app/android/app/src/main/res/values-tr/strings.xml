@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notif_channel">%1$s durumu</string>
+    <string name="notif_channel_desc">%1$s bağlıyken gösterilir, Bağlantıyı kes düğmesiyle.</string>
+    <string name="notif_connecting">Bağlanıyor…</string>
+    <string name="notif_disconnect">Bağlantıyı kes</string>
+    <string name="tile_connected">Bağlı</string>
+    <string name="tile_disconnected">Bağlanmak için dokun</string>
+    <string name="tile_failed">Bağlantı başarısız</string>
+    <string name="widget_off">Bağlı değil</string>
+    <string name="widget_connect">Bağlan</string>
+    <string name="widget_wait">Bekle</string>
+    <string name="widget_disconnecting">Bağlantı kesiliyor…</string>
+    <string name="widget_empty">Sunucu seçilmedi</string>
+    <string name="widget_expired">Abonelik bitti</string>
+    <string name="widget_unlimited">Sınırsız</string>
+    <string name="widget_unit_days">%1$d g</string>
+    <string name="widget_description_small">Bağlanmak ve kesmek için tek yuvarlak düğme.</string>
+    <string name="widget_description_medium">Bağlantı durumu, sunucu ve kalan kullanım, bağlan düğmesiyle.</string>
+    <string name="shortcut_connect">Bağlan</string>
+    <string name="shortcut_disconnect">Bağlantıyı kes</string>
+    <string name="shortcut_servers">Sunucular</string>
+</resources>

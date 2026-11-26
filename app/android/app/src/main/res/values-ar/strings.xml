@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notif_channel">حالة %1$s</string>
+    <string name="notif_channel_desc">يوضح أن %1$s متصل، مع زر قطع الاتصال.</string>
+    <string name="notif_connecting">جارٍ الاتصال…</string>
+    <string name="notif_disconnect">قطع الاتصال</string>
+    <string name="tile_connected">متصل</string>
+    <string name="tile_disconnected">اضغط للاتصال</string>
+    <string name="tile_failed">فشل الاتصال</string>
+    <string name="widget_off">غير متصل</string>
+    <string name="widget_connect">اتصال</string>
+    <string name="widget_wait">انتظر</string>
+    <string name="widget_disconnecting">جارٍ قطع الاتصال…</string>
+    <string name="widget_empty">لم يتم اختيار خادم</string>
+    <string name="widget_expired">انتهى الاشتراك</string>
+    <string name="widget_unlimited">غير محدود</string>
+    <string name="widget_unit_days">%1$d يوم</string>
+    <string name="widget_description_small">زر دائري واحد للاتصال وقطع الاتصال.</string>
+    <string name="widget_description_medium">حالة الاتصال والخادم والاستخدام المتبقي مع زر اتصال.</string>
+    <string name="shortcut_connect">اتصال</string>
+    <string name="shortcut_disconnect">قطع الاتصال</string>
+    <string name="shortcut_servers">الخوادم</string>
+</resources>

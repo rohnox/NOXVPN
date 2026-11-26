@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notif_channel">Статус %1$s</string>
+    <string name="notif_channel_desc">Показывает, что %1$s подключён, с кнопкой «Отключить».</string>
+    <string name="notif_connecting">Подключение…</string>
+    <string name="notif_disconnect">Отключить</string>
+    <string name="tile_connected">Подключено</string>
+    <string name="tile_disconnected">Нажмите, чтобы подключиться</string>
+    <string name="tile_failed">Не удалось подключиться</string>
+    <string name="widget_off">Не подключено</string>
+    <string name="widget_connect">Подключить</string>
+    <string name="widget_wait">Подождите</string>
+    <string name="widget_disconnecting">Отключение…</string>
+    <string name="widget_empty">Сервер не выбран</string>
+    <string name="widget_expired">Подписка закончилась</string>
+    <string name="widget_unlimited">Безлимит</string>
+    <string name="widget_unit_days">%1$d дн.</string>
+    <string name="widget_description_small">Одна круглая кнопка для подключения и отключения.</string>
+    <string name="widget_description_medium">Состояние подключения, сервер и остаток, с кнопкой подключения.</string>
+    <string name="shortcut_connect">Подключить</string>
+    <string name="shortcut_disconnect">Отключить</string>
+    <string name="shortcut_servers">Серверы</string>
+</resources>

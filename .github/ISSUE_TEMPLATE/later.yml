@@ -1,0 +1,15 @@
+name: بعداً تغییر بدهیم / Change later
+description: چیزی که کار می‌کند ولی باید بعداً عوض شود
+labels: [later]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: کدام بخش و چه تغییری؟
+    validations:
+      required: true
+  - type: dropdown
+    id: when
+    attributes:
+      label: کِی لازم است؟
+      options: [قبل از انتشار عمومی, در فاز بعد, هر وقت شد]

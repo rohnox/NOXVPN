@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Connected: brand accent disc with a shield and a check mark. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path android:fillColor="@color/brand_accent" android:pathData="M24,24m-23,0a23,23 0,1 1,46 0a23,23 0,1 1,-46 0" />
+    <path
+        android:fillColor="@color/brand_on_accent"
+        android:pathData="M24,10.5 L35,15 L35,23.5 C35,30.2 30.4,35.4 24,38 C17.6,35.4 13,30.2 13,23.5 L13,15 Z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="@color/brand_accent"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M18.6,24.2 L22.6,28.2 L29.6,20.4" />
+</vector>

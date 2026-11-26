@@ -1,0 +1,10 @@
+name: پیشنهاد / Idea
+description: قابلیت یا ایده‌ی جدید
+labels: [idea]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: پیشنهاد
+    validations:
+      required: true

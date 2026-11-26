@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notif_channel">%1$s 状态</string>
+    <string name="notif_channel_desc">显示 %1$s 已连接，并提供“断开连接”按钮。</string>
+    <string name="notif_connecting">正在连接…</string>
+    <string name="notif_disconnect">断开连接</string>
+    <string name="tile_connected">已连接</string>
+    <string name="tile_disconnected">点按以连接</string>
+    <string name="tile_failed">连接失败</string>
+    <string name="widget_off">未连接</string>
+    <string name="widget_connect">连接</string>
+    <string name="widget_wait">请稍候</string>
+    <string name="widget_disconnecting">正在断开…</string>
+    <string name="widget_empty">未选择服务器</string>
+    <string name="widget_expired">订阅已结束</string>
+    <string name="widget_unlimited">不限量</string>
+    <string name="widget_unit_days">%1$d 天</string>
+    <string name="widget_description_small">一个圆形按钮，用于连接或断开。</string>
+    <string name="widget_description_medium">连接状态、服务器和剩余用量，附连接按钮。</string>
+    <string name="shortcut_connect">连接</string>
+    <string name="shortcut_disconnect">断开连接</string>
+    <string name="shortcut_servers">服务器</string>
+</resources>

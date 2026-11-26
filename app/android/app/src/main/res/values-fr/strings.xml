@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notif_channel">État de %1$s</string>
+    <string name="notif_channel_desc">Indique que %1$s est connecté, avec un bouton Déconnecter.</string>
+    <string name="notif_connecting">Connexion…</string>
+    <string name="notif_disconnect">Déconnecter</string>
+    <string name="tile_connected">Connecté</string>
+    <string name="tile_disconnected">Touchez pour vous connecter</string>
+    <string name="tile_failed">Échec de la connexion</string>
+    <string name="widget_off">Non connecté</string>
+    <string name="widget_connect">Connecter</string>
+    <string name="widget_wait">Patientez</string>
+    <string name="widget_disconnecting">Déconnexion…</string>
+    <string name="widget_empty">Aucun serveur sélectionné</string>
+    <string name="widget_expired">Abonnement terminé</string>
+    <string name="widget_unlimited">Illimité</string>
+    <string name="widget_unit_days">%1$d j</string>
+    <string name="widget_description_small">Un bouton rond pour se connecter ou se déconnecter.</string>
+    <string name="widget_description_medium">État de la connexion, serveur et utilisation restante, avec un bouton de connexion.</string>
+    <string name="shortcut_connect">Connecter</string>
+    <string name="shortcut_disconnect">Déconnecter</string>
+    <string name="shortcut_servers">Serveurs</string>
+</resources>

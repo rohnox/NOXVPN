@@ -1,0 +1,7 @@
+tags:
+  golden:
+    description: Screenshot comparisons (font rendering is OS-specific; run on the Windows build machine).
+  e2e:
+    description: App against the real shop server (server/tests/dev_server.py); skipped without --dart-define=SHOP=...
+  ci-unstable:
+    description: Timing or memory dependent tests that are not reliable on a shared GitHub runner (run them locally with a plain flutter test).

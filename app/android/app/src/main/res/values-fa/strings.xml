@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notif_channel">وضعیت %1$s</string>
+    <string name="notif_channel_desc">نشان می‌دهد %1$s وصل است، با دکمه قطع اتصال.</string>
+    <string name="notif_connecting">در حال اتصال…</string>
+    <string name="notif_disconnect">قطع اتصال</string>
+    <string name="tile_connected">وصل</string>
+    <string name="tile_disconnected">برای اتصال بزن</string>
+    <string name="tile_failed">اتصال ناموفق</string>
+    <string name="widget_off">وصل نیست</string>
+    <string name="widget_connect">اتصال</string>
+    <string name="widget_wait">صبر کن</string>
+    <string name="widget_disconnecting">در حال قطع…</string>
+    <string name="widget_empty">سروری انتخاب نشده</string>
+    <string name="widget_expired">اشتراک تمام شده</string>
+    <string name="widget_unlimited">نامحدود</string>
+    <string name="widget_unit_days">%1$d روز</string>
+    <string name="widget_description_small">یک دکمه گرد برای اتصال و قطع.</string>
+    <string name="widget_description_medium">وضعیت اتصال، سرور و مصرف باقی‌مانده، همراه دکمه اتصال.</string>
+    <string name="shortcut_connect">اتصال</string>
+    <string name="shortcut_disconnect">قطع اتصال</string>
+    <string name="shortcut_servers">سرورها</string>
+</resources>

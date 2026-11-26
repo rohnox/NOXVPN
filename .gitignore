@@ -1,0 +1,54 @@
+# Secrets — never in the repository
+*.p12
+*.jks
+*.keystore
+key.properties
+.env
+
+# Build output
+app/build/
+app/.dart_tool/
+app/android/.gradle/
+app/android/local.properties
+app/test/golden/failures/
+
+# Editors / OS
+.idea/
+*.iml
+.vscode/
+Thumbs.db
+.DS_Store
+app/android/build/
+app/android/app/libs/libbox-sources.jar
+
+# Shop server: runtime data and secrets never go into the repository
+server/data/
+server/**/__pycache__/
+server/.pytest_cache/
+*.db
+salesd.env
+signing.key
+receipts/
+
+# Generated from brand/ by app/tool/apply_brand.dart (run again after any change in brand/)
+app/lib/core/brand/brand_config.g.dart
+app/flutter_launcher_icons.yaml
+app/android/brand.properties
+app/android/brand.stamp
+app/assets/brand/*
+!app/assets/brand/.gitkeep
+app/android/app/src/main/res/values/brand.xml
+app/android/app/src/main/res/values/colors.xml
+app/android/app/src/main/res/values-v31/brand_splash.xml
+app/android/app/src/main/res/values-night-v31/brand_splash.xml
+app/android/app/src/main/res/mipmap-*/ic_launcher.png
+app/android/app/src/main/res/mipmap-*/ic_launcher_round.png
+app/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+app/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+app/android/app/src/main/res/drawable-*/ic_launcher_foreground.png
+app/android/app/src/main/res/drawable-*/ic_launcher_monochrome.png
+app/android/app/src/main/res/drawable-*/ic_stat_brand.png
+app/android/app/src/main/res/drawable-*/ic_tile_brand.png
+app/android/app/src/main/res/drawable-*/ic_shortcut_*.png
+app/android/app/src/main/res/drawable-nodpi/ic_splash_icon.png
+app/android/app/src/main/res/drawable-nodpi/widget_preview_*.png

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- app_name and app_short_name live in brand.xml (generated from brand/brand.yaml). -->
+<!-- Native texts follow the PHONE'S language (the notification, widgets, tile and shortcuts are drawn by Android). -->
+<resources>
+    <string name="notif_channel">%1$s status</string>
+    <string name="notif_channel_desc">Shows that %1$s is connected, with a Disconnect button.</string>
+    <string name="notif_connecting">Connecting…</string>
+    <string name="notif_disconnect">Disconnect</string>
+    <string name="tile_connected">Connected</string>
+    <string name="tile_disconnected">Tap to connect</string>
+    <string name="tile_failed">Connection failed</string>
+    <string name="widget_off">Not connected</string>
+    <string name="widget_connect">Connect</string>
+    <string name="widget_wait">Wait</string>
+    <string name="widget_disconnecting">Disconnecting…</string>
+    <string name="widget_empty">No server selected</string>
+    <string name="widget_expired">Subscription ended</string>
+    <string name="widget_unlimited">Unlimited</string>
+    <string name="widget_unit_days">%1$d d</string>
+    <string name="widget_description_small">One round button to connect or disconnect.</string>
+    <string name="widget_description_medium">Connection state, server and remaining usage, with a connect button.</string>
+    <string name="shortcut_connect">Connect</string>
+    <string name="shortcut_disconnect">Disconnect</string>
+    <string name="shortcut_servers">Servers</string>
+</resources>

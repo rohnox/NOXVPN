@@ -1,0 +1,52 @@
+name: CI
+
+# Quick checks for pull requests and for branches other than main (main is checked and built by
+# build-android.yml). No APK here.
+on:
+  push:
+    branches-ignore: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.0'
+          channel: stable
+          cache: true
+
+      - name: Dependencies
+        run: flutter pub get
+
+      - name: Brand check (a wrong icon or a broken brand.yaml is reported here, with how to fix it)
+        run: dart run tool/validate_brand.dart
+
+      - name: Apply the brand (generated files are not committed)
+        run: dart run tool/apply_brand.dart
+
+      - name: Translations
+        run: dart run tool/check_l10n.dart
+
+      - name: Format
+        run: |
+          find lib test tool -name '*.dart' ! -path '*/l10n/gen/*' ! -name '*.g.dart' -print0 \
+            | xargs -0 dart format --line-length 120 --output=none --set-exit-if-changed
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Tests
+        # golden screenshots are checked on the Windows build machine (font rendering differs per OS)
+        run: flutter test --exclude-tags "golden,e2e,ci-unstable"

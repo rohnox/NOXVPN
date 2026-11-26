@@ -1,0 +1,19 @@
+<!doctype html>
+<!-- Helper that draws the placeholder "eclipse" mark. tools\brand-art\render.ps1 screenshots it into brand\*.png.
+     Only needed to recreate the placeholder art; a real logo simply replaces the PNGs in brand\. -->
+<html><head><meta charset="utf-8"><style>
+html,body{margin:0;width:100%;height:100%}
+body{display:flex;align-items:center;justify-content:center;background:transparent}
+body.bg{background:radial-gradient(circle at 50% 40%,#1C1240 0%,#0B0918 70%)}
+.m{border-radius:50%;background:radial-gradient(circle at 34% 30%,#D6CBFF,#8566FF 38%,#4825D6 66%);position:relative}
+.m::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:inset calc(var(--s)*-0.30) calc(var(--s)*0.17) 0 #0D0A1C}
+.glow{box-shadow:0 0 calc(var(--s)*0.22) rgba(123,92,255,.55)}
+</style></head><body>
+<div class="m" id="m"></div>
+<script>
+const q=new URLSearchParams(location.search);const s=+q.get('s')||560;
+if(q.get('bg')==='1')document.body.classList.add('bg');
+const m=document.getElementById('m');m.style.width=m.style.height=s+'px';m.style.setProperty('--s',s+'px');
+if(q.get('glow')==='1')m.classList.add('glow');
+</script>
+</body></html>

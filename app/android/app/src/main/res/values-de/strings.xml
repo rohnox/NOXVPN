@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notif_channel">%1$s-Status</string>
+    <string name="notif_channel_desc">Zeigt, dass %1$s verbunden ist, mit einer Schaltfläche zum Trennen.</string>
+    <string name="notif_connecting">Verbindung wird hergestellt…</string>
+    <string name="notif_disconnect">Trennen</string>
+    <string name="tile_connected">Verbunden</string>
+    <string name="tile_disconnected">Zum Verbinden tippen</string>
+    <string name="tile_failed">Verbindung fehlgeschlagen</string>
+    <string name="widget_off">Nicht verbunden</string>
+    <string name="widget_connect">Verbinden</string>
+    <string name="widget_wait">Bitte warten</string>
+    <string name="widget_disconnecting">Verbindung wird getrennt…</string>
+    <string name="widget_empty">Kein Server gewählt</string>
+    <string name="widget_expired">Abo abgelaufen</string>
+    <string name="widget_unlimited">Unbegrenzt</string>
+    <string name="widget_unit_days">%1$d T</string>
+    <string name="widget_description_small">Ein runder Knopf zum Verbinden und Trennen.</string>
+    <string name="widget_description_medium">Verbindungsstatus, Server und verbleibendes Kontingent, mit Verbinden-Knopf.</string>
+    <string name="shortcut_connect">Verbinden</string>
+    <string name="shortcut_disconnect">Trennen</string>
+    <string name="shortcut_servers">Server</string>
+</resources>

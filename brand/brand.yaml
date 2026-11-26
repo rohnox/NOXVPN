@@ -1,0 +1,106 @@
+# ─────────────────────────────────────────────────────────────────────────────
+#  BRAND — the single source of truth for name, logo, colors and brand details.
+#  Everything below is a NEUTRAL PLACEHOLDER (name "Your Brand VPN", a plain ring-and-dot icon).
+#  Replace the values and the images in this folder with your own, commit, and the GitHub
+#  workflow builds the app with them. Step by step: brand/README.md
+#  (Local rebuild: powershell -File tools\apply-brand.ps1)
+# ─────────────────────────────────────────────────────────────────────────────
+
+app_name: Your Brand VPN     # full name (shown in the app, About page, notification title). Max 30 characters.
+short_name: YourBrand        # SHORT name: under the launcher icon, widget, quick tile. Max 12 characters.
+brand_name: Your Brand       # company / brand name used in copyright
+
+tagline:
+  fa: اتصال امن، ساده و پایدار
+  en: Secure, simple, steady.
+
+description:
+  fa: کلاینت VPN با هسته‌ی sing-box؛ هر کانفیگی از هر جا، به‌اضافه‌ی فروشگاه اشتراک.
+  en: A VPN client built on sing-box. Use any config from anywhere, or buy a subscription in the app.
+
+support_url: ""              # main support page / chat link, e.g. https://t.me/your_support  (empty = hidden)
+privacy_url: ""              # privacy statement page, e.g. https://example.com/privacy  (empty = hidden)
+support_email: ""            # e.g. support@example.com  (empty = hidden)
+support_telegram: ""         # e.g. https://t.me/your_support  (empty = hidden)
+website_url: ""              # e.g. https://example.com  (empty = hidden)
+socials: []                  # list of {name, url}
+
+copyright: "© 2026 Your Brand"
+
+# Colors, "#RRGGBB"
+primary_color: "#5B6CFF"        # main brand color (widget, tile, splash accents)
+accent_color: "#35D0BA"         # second color
+notification_color: "#5B6CFF"   # tint of the status-bar notification icon
+
+# Images (paths relative to this folder). Keep each file small (under 2 MB) so uploading in the browser works.
+logo: logo.png                          # in-app logo: transparent PNG, square, >= 256 px (512 is fine)
+icon: icon.png                          # classic/round launcher icon: square PNG, >= 512 px, full background (1024 is best)
+icon_foreground: icon_foreground.png    # adaptive icon front: transparent PNG, square, >= 512 px, artwork inside the middle 66%
+icon_background: "#15192B"              # adaptive icon back: a color "#RRGGBB" OR an image file name (square PNG)
+icon_monochrome: icon_monochrome.png    # Android 13 themed icon: transparent PNG, square, >= 432 px, one solid color shape
+notification_icon: notification_icon.png  # status-bar icon: WHITE silhouette on transparent PNG, square, 48-512 px, simple shapes
+
+# Language shown on first start: system | fa | en | ar | de | fr | ru | tr | zh
+default_language: system
+
+# Themes (ids: softPurple, iceBlue, minimalBlue, minimalYellow, minimalPink, aurora, oled)
+default_theme: softPurple
+themes: [softPurple, iceBlue, aurora, minimalBlue, minimalYellow, minimalPink, oled]
+
+android:
+  # !!! TEMPORARY PLACEHOLDER. The final package id must be chosen ONCE, before the first public APK.
+  # Changing it AFTER release means installed users can no longer update: Android treats the new id as
+  # a different app. Lowercase letters, digits, underscores; at least two parts separated by dots.
+  application_id: dev.placeholder.vpnclient
+
+# Salt mixed into the hashed device id (see the device-identity task). Choose any long random text ONCE and never
+# change it afterwards: changing it makes every device look new to the subscription panel.
+device_id_salt: placeholder-salt-change-me-once
+
+# Panel profile = how the app talks to YOUR subscription panel about the device limit (see docs/device-identity.md).
+# Header names are configuration, not code: write the names your panel documents. The defaults below are the common
+# convention of panels and clients that have a device (HWID) limit.
+panel_profile:
+  hwid_header: x-hwid                 # hashed device id (never the raw Android ID)
+  os_header: x-device-os              # "Android"
+  os_version_header: x-ver-os         # e.g. "14"
+  model_header: x-device-model        # e.g. "Pixel 7"
+  # User-Agent of subscription requests. false (default) = keep today's value "<ShortName>/0.3 (sing-box 1.14.4)",
+  # which every panel is known to accept. true = "<ShortName>/<appVersion> (Android <osVersion>; <model>)".
+  # Some panels change the answer format by User-Agent: test with a REAL subscription link before switching to true.
+  brand_user_agent: false
+  # How the panel says "device limit reached". Leave everything empty/0 until you know the exact answer.
+  # When several are filled in, ALL of them must match.
+  limit_status: 0                     # HTTP status code, e.g. 403 (0 = not used)
+  limit_header: ""                    # a response header name that signals the limit (empty = not used)
+  limit_header_value: ""              # text that header must contain (empty = the header just has to be present)
+  limit_body_contains: ""             # text that must appear in the answer body (empty = not used)
+
+# Feature switches
+# The shop (buy / renew subscriptions inside the app). FALSE = the Shop tab shows a localized
+# "under development" page, the app never talks to the shop server, and no order / receipt screen
+# can be reached. The shop code stays in the app behind this flag.
+shop_enabled: false
+
+# The OpenVPN 3 engine (a second core next to sing-box; MPL-2.0 core + OpenSSL 3, arm64-v8a). FALSE = the APK has
+# no native OpenVPN code at all and .ovpn files run on sing-box's openvpn-client exactly as before. TRUE = the
+# native library is built into the APK and OpenVPN files connect through the OpenVPN 3 engine; its core chip
+# appears only after a real tunnel passed the health check on the phone. The engine is NOT verified on a phone
+# yet: to try it, make a separate test APK instead of changing this value:
+#   powershell -File tools\build-apk.ps1 -Bump -OpenVpn      (see docs\reports\rev-4-1-openvpn-integration.md)
+openvpn_enabled: false
+store:
+  payments: [card, usdt]     # direct APK: card, usdt   ·   store builds later: play_billing
+  # Shop server (server\ in this repo). Tried in order: put the Iran relay first, then the
+  # foreign address. Empty = the store says "not set up yet".
+  api_urls: []
+  # Public signing key of the shop server (admin dashboard, or: python -m salesd pubkey).
+  # The app only trusts plans, card numbers and wallet addresses signed with this key.
+  public_key: ""
+# The ACCOUNT SHOP: the Shop tab as a mini-app of your website's customer area (docs/shop-api-contract.md describes the
+# API the app expects; it is a PROPOSAL until your real API is mapped). Stays closed while shop_enabled is false.
+shop_api:
+  base_urls: []              # https addresses of your API, tried in order (fallback), e.g. https://api.example.com
+  web_domains: []            # domains the in-app WebView may open, e.g. example.com (only these; no https://, no path)
+  paths: {}                  # only what differs from the contract, e.g.  plans: /api/v1/plans   (names: see docs/shop-api-contract.md)
+distribution: direct         # direct (website / Telegram APK)  or  play
