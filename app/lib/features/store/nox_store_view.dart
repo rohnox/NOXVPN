@@ -180,6 +180,7 @@ class _NoxStoreViewState extends ConsumerState<NoxStoreView> {
     final digits = ref.watch(digitsProvider);
     final lang = context.lang;
     final walletText = localizeDigits('${user.walletBalance}', lang, digits);
+    final walletStyle = TextStyle(color: t.tx, fontSize: 12, fontWeight: FontWeight.w700);
 
     return Column(
       children: [
@@ -200,7 +201,7 @@ class _NoxStoreViewState extends ConsumerState<NoxStoreView> {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
                       ),
-                      Text('$walletText T', style: TextStyle(color: t.tx, fontSize: 12, fontWeight: FontWeight.w700)),
+                      Text('$walletText T', style: walletStyle),
                     ],
                   ),
                 ),
