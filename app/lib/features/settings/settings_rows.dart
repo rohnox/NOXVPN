@@ -237,22 +237,13 @@ abstract final class Rows {
                 controller: controller,
                 textDirection: TextDirection.ltr,
                 keyboardType: TextInputType.url,
-                decoration: InputDecoration(
-                  hintText: 'https://panel.example.com',
-                  errorText: error,
-                ),
+                decoration: InputDecoration(hintText: 'https://panel.example.com', errorText: error),
               ),
             ],
           ),
           actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(''),
-              child: Text(context.l10n.connReset),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: Text(context.l10n.commonCancel),
-            ),
+            TextButton(onPressed: () => Navigator.of(ctx).pop(''), child: Text(context.l10n.connReset)),
+            TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(context.l10n.commonCancel)),
             FilledButton(
               onPressed: () {
                 final v = controller.text.trim();

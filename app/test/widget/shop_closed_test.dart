@@ -101,13 +101,10 @@ void main() {
       expect(find.byIcon(Icons.shopping_cart_outlined), findsNothing);
     });
 
-    test('the real (non-overridden) shop API has no address while closed: any call fails before the network', () async {
+    test('real shop API has no address while closed: any call fails before the network', () async {
       final secrets = MemorySecretStore();
       final c = ProviderContainer(
-        overrides: [
-          secretStoreProvider.overrideWithValue(secrets),
-          shopEnabledProvider.overrideWithValue(false),
-        ],
+        overrides: [secretStoreProvider.overrideWithValue(secrets), shopEnabledProvider.overrideWithValue(false)],
       );
       addTearDown(c.dispose);
       final api = c.read(shopApiProvider);

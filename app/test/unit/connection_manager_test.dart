@@ -41,19 +41,11 @@ void main() {
 
     test('resolves OpenVPN 3 native engine only when flag and native library are both active', () {
       final ovpn = VpnFile.parse(mikrotik, fileName: 'eu.ovpn').copyWith(username: 'u', password: 'p').toSpec();
-      final native = UnifiedConnectionManager.resolve(
-        [ovpn],
-        openVpnNativeFlag: true,
-        openVpnNativeAvailable: true,
-      );
+      final native = UnifiedConnectionManager.resolve([ovpn], openVpnNativeFlag: true, openVpnNativeAvailable: true);
       expect(native.kind, VpnEngineKind.openVpnNative);
       expect(native.nativeEngine, engineOpenVpn);
 
-      final fallback = UnifiedConnectionManager.resolve(
-        [ovpn],
-        openVpnNativeFlag: true,
-        openVpnNativeAvailable: false,
-      );
+      final fallback = UnifiedConnectionManager.resolve([ovpn], openVpnNativeFlag: true, openVpnNativeAvailable: false);
       expect(fallback.kind, VpnEngineKind.openVpnSingBox);
       expect(fallback.nativeEngine, engineSingBox);
       expect(fallback.fallbackReason, 'engine_missing');

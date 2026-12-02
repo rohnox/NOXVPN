@@ -62,11 +62,7 @@ class ShopTab extends ConsumerWidget {
                 style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 6),
-              Text(
-                l.shopSoonBody,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
+              Text(l.shopSoonBody, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
               const SizedBox(height: 16),
               GhostButton(icon: Icons.add, label: l.shopAddOwn, onPressed: () => showAddSheet(context, ref)),
             ],

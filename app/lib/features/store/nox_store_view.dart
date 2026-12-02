@@ -28,7 +28,7 @@ class _NoxStoreViewState extends ConsumerState<NoxStoreView> {
   @override
   void initState() {
     super.initState();
-    Future.microtask(() => ref.read(noxSessionProvider.notifier).restore());
+    unawaited(Future.microtask(() => ref.read(noxSessionProvider.notifier).restore()));
   }
 
   @override
@@ -47,9 +47,7 @@ class _NoxStoreViewState extends ConsumerState<NoxStoreView> {
       _password.clear();
       ScaffoldMessenger.maybeOf(context)
         ?..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(content: Text('حساب NOX متصل و اشتراک‌ها همگام‌سازی شدند')),
-        );
+        ..showSnackBar(const SnackBar(content: Text('حساب NOX متصل و اشتراک‌ها همگام‌سازی شدند')));
     }
   }
 
@@ -57,9 +55,7 @@ class _NoxStoreViewState extends ConsumerState<NoxStoreView> {
     final count = await ref.read(noxSessionProvider.notifier).syncSubscriptions();
     if (!mounted) return;
     setState(() => _webNonce++);
-    final msg = count > 0
-        ? '$count اشتراک فعال با کلاینت همگام‌سازی شد'
-        : 'لیست اشتراک‌ها بروزرسانی شد';
+    final msg = count > 0 ? '$count اشتراک فعال با کلاینت همگام‌سازی شد' : 'لیست اشتراک‌ها بروزرسانی شد';
     ScaffoldMessenger.maybeOf(context)
       ?..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(msg)));
@@ -204,10 +200,7 @@ class _NoxStoreViewState extends ConsumerState<NoxStoreView> {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
                       ),
-                      Text(
-                        '$walletText T',
-                        style: TextStyle(color: t.tx, fontSize: 12, fontWeight: FontWeight.w700),
-                      ),
+                      Text('$walletText T', style: TextStyle(color: t.tx, fontSize: 12, fontWeight: FontWeight.w700)),
                     ],
                   ),
                 ),
@@ -234,7 +227,7 @@ class _NoxStoreViewState extends ConsumerState<NoxStoreView> {
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(18),
                     child: KeyedSubtree(
-                      key: ValueKey('nox-webview-$_webNonce-${storeUri.toString()}'),
+                      key: ValueKey('nox-webview-$_webNonce-$storeUri'),
                       child: webBuilder(
                         context,
                         storeUri,
