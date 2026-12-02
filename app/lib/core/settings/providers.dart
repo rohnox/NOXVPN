@@ -5,8 +5,15 @@ import '../brand/brand_config.g.dart';
 import '../format/formatters.dart';
 import '../l10n/languages.dart';
 import '../security/secret_store.dart';
+import '../shop/shop_config.dart' show shopDevOpen;
 import '../theme/tokens.dart';
 import 'settings_repository.dart';
+
+/// Current time (overridden in deterministic tests).
+final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
+/// Feature flag controlling in-app shop visibility (brand.yaml `shop_enabled`).
+final shopEnabledProvider = Provider<bool>((ref) => BrandConfig.shopEnabled || shopDevOpen);
 
 /// Overridden in main() (and in tests) with the opened repository.
 final settingsRepositoryProvider = Provider<SettingsRepository>((ref) => throw UnimplementedError('override in main'));
@@ -37,6 +44,7 @@ class LocaleController extends Notifier<String?> {
   @override
   String? build() {
     final saved = ref.read(settingsRepositoryProvider).get(SettingsRepository.kLocale);
+    if (saved == null) return languageByCode(BrandConfig.defaultLanguage)?.code;
     return languageByCode(saved)?.code;
   }
 

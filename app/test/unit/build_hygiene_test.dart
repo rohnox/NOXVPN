@@ -66,9 +66,10 @@ void main() {
       expect(rules, contains('-keep class io.nekohasekai.**'));
     });
 
-    test('APKs are split per ABI by the build script (one APK per architecture)', () {
+    test('release APK is universal and bundles all Android ABIs in one file', () {
       final script = File('../tools/build-apk.ps1').readAsStringSync();
-      expect(script, contains('--split-per-abi'));
+      expect(script, isNot(contains('--split-per-abi')));
+      expect(script, contains('--target-platform android-arm,android-arm64,android-x64'));
     });
 
     test('releases are signed with the release key (v2 + v3 checked; a debug-signed build is refused)', () {

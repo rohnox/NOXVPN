@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/store/store_controller.dart';
+import '../../core/settings/providers.dart';
 import '../../ui/widgets.dart';
 
 /// Settings > Security and privacy > "What the app stores and sends". The text may only claim shop

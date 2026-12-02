@@ -4,15 +4,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/advanced/advanced_settings.dart';
+import '../../core/settings/providers.dart' show shopEnabledProvider;
 import '../../core/shop/shop_state.dart' show shopApiProvider;
-import '../../core/store/store_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.dart';
+import '../../services/nox_api.dart' show noxApiProvider;
 import '../../ui/widgets.dart';
 import '../config/add_sheet.dart';
 import '../shop/shop_root.dart';
-import 'orders_screen.dart';
-import 'store_screen.dart';
+import 'nox_store_view.dart';
 
 /// Bottom tab "Shop".
 ///
@@ -29,15 +29,13 @@ class ShopTab extends ConsumerWidget {
     final l = context.l10n;
     final t = context.tokens;
     final open = ref.watch(shopEnabledProvider);
-    void push(Widget w) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => w));
 
     if (!open) return const ShopClosedPage();
 
-    // The account shop (mini-app of the website) when its API is set up; otherwise the older signed-server shop, or the
-    // honest "coming soon" card below.
+    // Legacy proposal shop when explicitly configured; otherwise the NOX Go API + secure Mini-Store WebView.
     if (ref.watch(shopApiProvider).configured) return const ShopRoot();
+    if (ref.watch(noxApiProvider).configured) return const NoxStoreView();
 
-    final live = ref.watch(storeApiProvider).configured;
     return ListView(
       padding: EdgeInsets.fromLTRB(18, 8, 18, 24 + MediaQuery.paddingOf(context).bottom),
       children: [
@@ -59,37 +57,30 @@ class ShopTab extends ConsumerWidget {
               ),
               const SizedBox(height: 14),
               Text(
-                live ? l.shopReadyTitle : l.shopSoonTitle,
+                l.shopSoonTitle,
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 6),
               Text(
-                live ? l.shopReadyBody : l.shopSoonBody,
+                l.shopSoonBody,
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodySmall,
               ),
               const SizedBox(height: 16),
-              if (live) ...[
-                PrimaryButton(label: l.storeTitle, onPressed: () => StoreScreen.open(context)),
-                const SizedBox(height: 10),
-                GhostButton(label: l.storeMyOrders, onPressed: () => push(const OrdersScreen())),
-              ] else
-                GhostButton(icon: Icons.add, label: l.shopAddOwn, onPressed: () => showAddSheet(context, ref)),
+              GhostButton(icon: Icons.add, label: l.shopAddOwn, onPressed: () => showAddSheet(context, ref)),
             ],
           ),
         ),
-        if (!live) ...[
-          const SizedBox(height: 14),
-          SectionLabel(l.shopComing),
-          ListGroup(
-            children: [
-              ListRow(leading: Icons.login_rounded, title: l.shopComingLogin, subtitle: l.shopComingLoginBody),
-              ListRow(leading: Icons.autorenew_rounded, title: l.shopComingManage, subtitle: l.shopComingManageBody),
-              ListRow(leading: Icons.shopping_bag_outlined, title: l.shopComingBuy, subtitle: l.shopComingBuyBody),
-            ],
-          ),
-        ],
+        const SizedBox(height: 14),
+        SectionLabel(l.shopComing),
+        ListGroup(
+          children: [
+            ListRow(leading: Icons.login_rounded, title: l.shopComingLogin, subtitle: l.shopComingLoginBody),
+            ListRow(leading: Icons.autorenew_rounded, title: l.shopComingManage, subtitle: l.shopComingManageBody),
+            ListRow(leading: Icons.shopping_bag_outlined, title: l.shopComingBuy, subtitle: l.shopComingBuyBody),
+          ],
+        ),
       ],
     );
   }

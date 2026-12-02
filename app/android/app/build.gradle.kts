@@ -86,8 +86,8 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
-        // The sing-box core is built for arm64 only (see tools/build-core.ps1), so APKs are
-        // built with --target-platform android-arm64 (tools/build-apk.ps1).
+        // Release APKs are universal (armeabi-v7a, arm64-v8a, x86_64) built with
+        // --target-platform android-arm,android-arm64,android-x64 (tools/build-apk.ps1).
         if (openvpnEngine) {
             externalNativeBuild {
                 cmake {

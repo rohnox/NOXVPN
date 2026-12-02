@@ -9,7 +9,6 @@ import '../fakes.dart';
 import '../helpers.dart';
 import '../support/shop_harness.dart';
 import '../unit/security_test.dart' show FakeDevice;
-import '../unit/store_test.dart' show sampleSub;
 
 /// pumpAndSettle never ends while a spinner or a clock turns: pump fixed times instead.
 Future<void> settle(WidgetTester tester, [int rounds = 5]) async {

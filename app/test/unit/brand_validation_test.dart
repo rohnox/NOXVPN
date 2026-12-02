@@ -105,10 +105,13 @@ void main() {
   });
 
   test('bad colors, a bad application id and an unknown theme are rejected', () {
-    editYaml('primary_color: "#5B6CFF"', 'primary_color: "blue"');
-    final id = RegExp(r'application_id:\s*([\w.]+)').firstMatch(File('${tmp.path}/brand.yaml').readAsStringSync())!;
+    final yaml = File('${tmp.path}/brand.yaml').readAsStringSync();
+    final primary = RegExp(r'primary_color:\s*"#[0-9A-Fa-f]{6}"').firstMatch(yaml)!;
+    final id = RegExp(r'application_id:\s*([\w.]+)').firstMatch(yaml)!;
+    final theme = RegExp(r'default_theme:\s*(\w+)').firstMatch(yaml)!;
+    editYaml(primary.group(0)!, 'primary_color: "blue"');
     editYaml(id.group(0)!, 'application_id: NotAPackage');
-    editYaml('default_theme: softPurple', 'default_theme: neon');
+    editYaml(theme.group(0)!, 'default_theme: neon');
     final m = errors(tmp).map((e) => e.message).join('\n');
     expect(m, contains('primary_color'));
     expect(m, contains('application_id'));

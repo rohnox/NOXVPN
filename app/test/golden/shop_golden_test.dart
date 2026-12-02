@@ -15,7 +15,6 @@ import 'package:vpn_app/ui/widgets.dart';
 import '../fakes.dart';
 import '../helpers.dart';
 import '../support/shop_harness.dart';
-import '../unit/store_test.dart' show sampleSub;
 import 'screens_golden_test.dart' show precacheImages;
 
 Future<void> settle(WidgetTester tester, [int rounds = 5]) async {

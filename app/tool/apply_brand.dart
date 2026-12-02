@@ -240,6 +240,7 @@ abstract final class BrandConfig {
   static const String supportEmail = ${_q(s.s('support_email'))};
   static const String supportTelegram = ${_q(s.s('support_telegram'))};
   static const String websiteUrl = ${_q(s.s('website_url'))};
+  static const String apiBaseUrl = ${_q(s.s('api_base_url'))};
   static const List<Map<String, String>> socials = [${socials.map(_qm).join(', ')}];
   static const String copyright = ${_q(s.s('copyright'))};
   static const Color primaryColor = Color(${_argb(s.s('primary_color'))});

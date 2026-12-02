@@ -9,7 +9,6 @@ import '../device/device_providers.dart';
 import '../security/secret_store.dart';
 import '../servers/servers_controller.dart';
 import '../settings/providers.dart';
-import '../store/store_controller.dart' show shopEnabledProvider;
 import '../tunnel/tunnel_controller.dart';
 import '../tunnel/tunnel_state.dart';
 import 'shop_api.dart';

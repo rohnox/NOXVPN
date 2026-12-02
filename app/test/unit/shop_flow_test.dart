@@ -14,14 +14,12 @@ import 'package:vpn_app/core/shop/shop_models.dart';
 import 'package:vpn_app/core/shop/shop_prefs.dart';
 import 'package:vpn_app/core/shop/shop_session.dart';
 import 'package:vpn_app/core/shop/shop_state.dart';
-import 'package:vpn_app/core/store/store_controller.dart' show shopEnabledProvider;
 import 'package:vpn_app/core/tunnel/tunnel_controller.dart';
 
 import '../fakes.dart';
 import '../helpers.dart';
 import '../support/fake_shop_server.dart';
 import 'security_test.dart' show FakeDevice;
-import 'store_test.dart' show sampleSub;
 
 class ShopRig {
   ShopRig(this.c, this.server, this.secrets, this.fetcher, this.webCleared);

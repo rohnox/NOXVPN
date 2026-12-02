@@ -13,8 +13,8 @@ import 'package:vpn_app/core/fab/fab_settings.dart';
 import 'package:vpn_app/core/probe/live_ping.dart';
 import 'package:vpn_app/core/servers/server_repository.dart';
 import 'package:vpn_app/core/servers/subscription.dart';
+import 'package:vpn_app/core/settings/providers.dart' show clockProvider;
 import 'package:vpn_app/core/settings/settings_repository.dart';
-import 'package:vpn_app/core/store/store_controller.dart' show clockProvider;
 import 'package:vpn_app/core/tunnel/tunnel_platform.dart';
 
 import '../fakes.dart';

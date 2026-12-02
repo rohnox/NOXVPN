@@ -17,6 +17,7 @@ import '../servers/share_link.dart';
 import '../share/share_controller.dart';
 import '../stats/stats_controller.dart';
 import '../stats/stats_policy.dart';
+import 'connection_manager.dart';
 import 'openvpn_engine.dart';
 import 'singbox_config.dart';
 import 'tunnel_platform.dart';
@@ -51,6 +52,7 @@ class TunnelController extends Notifier<TunnelStatus> {
     ref.onDispose(() {
       _sub?.cancel();
       _liveTimer?.cancel();
+      _watchdog?.stop();
       _stopTimer?.cancel();
     });
     listenSelf(_watchLive);
@@ -501,35 +503,45 @@ class TunnelController extends Notifier<TunnelStatus> {
       unawaited(_log('plan: ${serverTag(i)}${i == pickedAt ? ' *' : ''} ${_identityOf(plan.specs[i])}'));
     }
     try {
-      // The OpenVPN 3 engine (flag on, native part present, one OpenVPN file it understands). With the flag off
-      // nothing below is consulted: the path stays exactly the sing-box one.
+      // Unified engine resolution: sing-box, sing-box + Xray bridge, sing-box OpenVPN, or optional OpenVPN 3.
       final ovpnFlag = ref.read(openVpnFlagProvider);
-      if (ovpnFlag && plan.specs.any((s) => s.protocol == 'openvpn')) {
-        final available = (await _platform.engines())[engineOpenVpn] ?? false;
+      final hasOpenVpn = plan.specs.any((s) => s.protocol == 'openvpn');
+      var ovpnAvailable = false;
+      if (ovpnFlag && hasOpenVpn) {
+        ovpnAvailable = (await _platform.engines())[engineOpenVpn] ?? false;
         if (_abort()) return;
-        final why = whyNotOpenVpn3(plan.specs, flag: ovpnFlag, available: available);
-        if (why == null) {
-          final net = ref.read(netSettingsProvider);
-          _engine = engineOpenVpn;
-          await _log('openvpn: using the OpenVPN 3 engine');
-          await _briefWait(beforeLookup);
-          if (_abort()) return;
-          _preparing = false; // from here on the native side owns the connection
-          await _platform.start(
-            config: buildOpenVpnRequest(
-              plan.specs.single.withEngine(engineOpenVpn),
-              net: NetOptions(settings: net),
-              name: name,
-              detailed: ref.read(advancedProvider).detailedLog,
-            ),
-            name: name,
-            engine: engineOpenVpn,
-          );
-          ref.read(appliedNetProvider.notifier).set(net.encode());
-          return;
-        }
-        await _log('openvpn: staying on sing-box ($why)');
       }
+      final decision = UnifiedConnectionManager.resolve(
+        plan.specs,
+        openVpnNativeFlag: ovpnFlag,
+        openVpnNativeAvailable: ovpnAvailable,
+      );
+      await _log('engine: ${decision.label}');
+      if (decision.fallbackReason != null) {
+        await _log('openvpn: staying on sing-box (${decision.fallbackReason})');
+      }
+
+      if (decision.kind == VpnEngineKind.openVpnNative) {
+        final net = ref.read(netSettingsProvider);
+        _engine = engineOpenVpn;
+        await _log('openvpn: using the OpenVPN 3 engine');
+        await _briefWait(beforeLookup);
+        if (_abort()) return;
+        _preparing = false; // from here on the native side owns the connection
+        await _platform.start(
+          config: buildOpenVpnRequest(
+            plan.specs.single.withEngine(engineOpenVpn),
+            net: NetOptions(settings: net),
+            name: name,
+            detailed: ref.read(advancedProvider).detailedLog,
+          ),
+          name: name,
+          engine: engineOpenVpn,
+        );
+        ref.read(appliedNetProvider.notifier).set(net.encode());
+        return;
+      }
+
       _engine = engineSingBox;
       final bridge = await XrayBridge.allocate(plan.specs);
       final net = ref.read(netSettingsProvider);
@@ -598,9 +610,35 @@ class TunnelController extends Notifier<TunnelStatus> {
 
   bool _reconnectPending = false;
   Timer? _liveTimer;
+  ConnectionWatchdog? _watchdog;
+
+  /// Handles a silent mid-session drop detected by [ConnectionWatchdog]: attempts seamless
+  /// subscription Auto-Failover first, otherwise triggers a clean reconnect.
+  Future<void> _handleSilentDrop() async {
+    if (state.state != TunnelState.connected || _checking) return;
+    _checking = true;
+    try {
+      await _log('watchdog: tunnel stopped responding; starting recovery');
+      final plan = await _failoverPlan();
+      if (plan != null && state.state == TunnelState.connected) {
+        final info = await _tryFailover(ref.read(ipCheckerProvider), plan);
+        if (info != null && state.state == TunnelState.connected) {
+          await _log('watchdog: recovered via failover (${info.country})');
+          state = state.copyWith(verified: true, ipAfter: info.ip, countryAfter: info.country);
+          return;
+        }
+      }
+      if (state.state == TunnelState.connected) {
+        await _log('watchdog: reconnecting active tunnel');
+        await reconnect();
+      }
+    } finally {
+      _checking = false;
+    }
+  }
 
   /// While connected (and verified): asks the core every few seconds which server the automatic
-  /// group is using, so the UI can show it. Stops with the tunnel.
+  /// group is using, and runs a lightweight foreground watchdog for silent-drop recovery.
   void _watchLive(TunnelStatus? prev, TunnelStatus next) {
     final servers = ref.read(serversProvider.notifier);
     if (next.state == TunnelState.connected && next.verified && !(prev?.verified ?? false)) {
@@ -610,9 +648,24 @@ class TunnelController extends Notifier<TunnelStatus> {
         // nothing to refresh for a screen nobody sees: no work while the app is in the background
         if (ref.read(appForegroundProvider)) unawaited(servers.refreshLiveAuto());
       });
+      _watchdog?.stop();
+      _watchdog = ConnectionWatchdog(
+        shouldCheck: () =>
+            ref.read(appForegroundProvider) && state.state == TunnelState.connected && state.verified && !_checking,
+        probe: () async {
+          final info = await ref.read(ipCheckerProvider).lookup(timeout: const Duration(seconds: 6));
+          if (info != null && state.state == TunnelState.connected && info.ip != state.ipAfter) {
+            state = state.copyWith(ipAfter: info.ip, countryAfter: info.country);
+          }
+          return info != null;
+        },
+        onStalled: _handleSilentDrop,
+      )..start();
     } else if (next.state != TunnelState.connected && prev?.state == TunnelState.connected) {
       _liveTimer?.cancel();
       _liveTimer = null;
+      _watchdog?.stop();
+      _watchdog = null;
       servers.clearLive();
     }
     if (next.state == TunnelState.failed) _reconnectPending = false;

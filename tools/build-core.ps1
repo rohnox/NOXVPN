@@ -5,7 +5,7 @@
 # working folder (D:\nexusvpn-toolchain\build\core-src) where core\xraywrap is added and
 # Xray-core is required. Two separate gomobile libraries cannot be shipped in one APK (both
 # carry the same go.* classes and libgojni), so both cores are bound in one run.
-# Same flags as sing-box's own cmd/internal/build_libbox, fewer features, arm64-v8a only.
+# Same flags as sing-box's own cmd/internal/build_libbox, universal ABIs (armeabi-v7a, arm64-v8a, x86_64).
 $ErrorActionPreference = "Stop"
 $SingBoxVersion = "1.14.4"
 $XrayVersion = "26.11.9"
@@ -53,21 +53,45 @@ try {
   $ld = "-X github.com/sagernet/sing-box/constant.Version=$SingBoxVersion " +
     "-X github.com/xtls/xray-core/core.build=nexus " +
     "-X runtime.godebugDefault=multipathtcp=0,tlssha1=1 -checklinkname=0 -s -w -buildid="
-  $psi = New-Object System.Diagnostics.ProcessStartInfo
-  $psi.FileName = "$env:GOPATH\bin\gomobile.exe"
-  # arm64 only: on Windows gomobile's parallel per-ABI builds collide in build\ ("file exists").
-  if (Test-Path "$src\build") { Remove-Item -Recurse -Force "$src\build" }
-  $psi.Arguments = "bind -v -o `"$out\libbox.aar`" -target android/arm64 -androidapi 24 " +
-    "-javapkg=io.nekohasekai -libname=box -trimpath -buildvcs=false -ldflags=`"$ld`" -tags=$Tags " +
-    "./experimental/libbox ./experimental/xraywrap"
-  $psi.WorkingDirectory = $src
-  $psi.UseShellExecute = $false
-  foreach ($k in @($psi.EnvironmentVariables.Keys)) { if ($k.StartsWith('=')) { $psi.EnvironmentVariables.Remove($k) } }
-  $p = [System.Diagnostics.Process]::Start($psi)
-  $p.WaitForExit()
-  if ($p.ExitCode -ne 0) { throw "gomobile bind failed ($($p.ExitCode))" }
+  # Build each ABI sequentially (on Windows gomobile's parallel multi-target build collides in build\),
+  # then merge all jni/<abi>/*.so files into one universal libbox.aar.
+  $abiTargets = @("android/arm", "android/arm64", "android/amd64")
+  $stage = Join-Path $env:TEMP "libbox-universal-stage"
+  if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
+  New-Item -ItemType Directory -Force $stage | Out-Null
+  $parts = @()
+  foreach ($t in $abiTargets) {
+    $safe = $t.Replace('/', '-')
+    $partAar = Join-Path $stage "libbox-$safe.aar"
+    Write-Host "== gomobile bind $t"
+    if (Test-Path "$src\build") { Remove-Item -Recurse -Force "$src\build" }
+    $psi = New-Object System.Diagnostics.ProcessStartInfo
+    $psi.FileName = "$env:GOPATH\bin\gomobile.exe"
+    $psi.Arguments = "bind -v -o `"$partAar`" -target $t -androidapi 24 " +
+      "-javapkg=io.nekohasekai -libname=box -trimpath -buildvcs=false -ldflags=`"$ld`" -tags=$Tags " +
+      "./experimental/libbox ./experimental/xraywrap"
+    $psi.WorkingDirectory = $src
+    $psi.UseShellExecute = $false
+    foreach ($k in @($psi.EnvironmentVariables.Keys)) { if ($k.StartsWith('=')) { $psi.EnvironmentVariables.Remove($k) } }
+    $p = [System.Diagnostics.Process]::Start($psi)
+    $p.WaitForExit()
+    if ($p.ExitCode -ne 0) { throw "gomobile bind ($t) failed ($($p.ExitCode))" }
+    $parts += $partAar
+  }
+  Add-Type -AssemblyName System.IO.Compression.FileSystem
+  $mergedDir = Join-Path $stage "merged"
+  [System.IO.Compression.ZipFile]::ExtractToDirectory($parts[0], $mergedDir)
+  for ($i = 1; $i -lt $parts.Count; $i++) {
+    $tmpDir = Join-Path $stage "part-$i"
+    [System.IO.Compression.ZipFile]::ExtractToDirectory($parts[$i], $tmpDir)
+    Copy-Item -Path (Join-Path $tmpDir "jni\*") -Destination (Join-Path $mergedDir "jni") -Recurse -Force
+  }
+  $finalAar = Join-Path $out "libbox.aar"
+  if (Test-Path $finalAar) { Remove-Item -Force $finalAar }
+  [System.IO.Compression.ZipFile]::CreateFromDirectory($mergedDir, $finalAar, [System.IO.Compression.CompressionLevel]::Optimal, $false)
+  Remove-Item -Recurse -Force $stage
 } finally { Pop-Location }
 
 $h = (Get-FileHash "$out\libbox.aar" -Algorithm SHA256).Hash.ToLower()
-"$h  libbox.aar  sing-box $SingBoxVersion + xray-core $XrayVersion  tags=$Tags" | Set-Content "$out\libbox.aar.sha256"
+"$h  libbox.aar  sing-box $SingBoxVersion + xray-core $XrayVersion  abis=armeabi-v7a,arm64-v8a,x86_64  tags=$Tags" | Set-Content "$out\libbox.aar.sha256"
 Write-Host "== done: $out\libbox.aar ($([math]::Round((Get-Item "$out\libbox.aar").Length/1MB,1)) MB) sha256 $h"

@@ -9,7 +9,7 @@ import '../../core/settings/providers.dart';
 import '../../ui/widgets.dart';
 import '../config/add_config_screen.dart';
 import '../config/texts.dart';
-import '../store/renew.dart';
+import '../shell/shell.dart' show shellTabProvider, shopTab;
 import 'subscription_edit_screen.dart';
 import 'usage_card.dart';
 
@@ -31,7 +31,12 @@ class SubscriptionsScreen extends ConsumerWidget {
           UsageCard(
             sub: sub,
             onTap: () => push(SubscriptionDetailScreen(subscriptionId: sub.id)),
-            onRenew: renewAction(context, ref, sub),
+            onRenew: ref.watch(shopEnabledProvider)
+                ? () {
+                    ref.read(shellTabProvider.notifier).go(shopTab);
+                    Navigator.of(context).popUntil((route) => route.isFirst);
+                  }
+                : null,
           ),
           SubscriptionActions(sub: sub),
           const SizedBox(height: 6),

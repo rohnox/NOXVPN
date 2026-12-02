@@ -2,10 +2,9 @@
 #   powershell -File D:\nexusvpn\tools\build-apk.ps1            build with the current version
 #   powershell -File D:\nexusvpn\tools\build-apk.ps1 -Bump      +1 build number first (do this for every APK you hand out)
 #
-# Output per version (since 0.2.0 the sing-box core exists for arm64 only):
-#   <name>-<ver>-arm64-v8a.apk     for almost all phones made after 2017 (send this one)
+# Output per version (single universal APK supporting armeabi-v7a, arm64-v8a, x86_64):
+#   <name>-<ver>-universal.apk     works on all supported Android architectures
 #   SHA256SUMS.txt                 checksums, so a customer/admin can verify the file
-# Always hand out the arm64-v8a file: its version code (2000+N) is above the old universal ones.
 #
 #   powershell -File D:\nexusvpn\tools\build-apk.ps1 -Bump -OpenVpn
 #                    TEST build with the OpenVPN 3 engine switched on (an override, NOT the committed default
@@ -56,7 +55,7 @@ try {
   if (-not $SkipBuild) {
     $ErrorActionPreference = "Continue"
     Remove-Item (Join-Path $app "build\app\outputs\flutter-apk\*.apk") -ErrorAction SilentlyContinue
-    flutter build apk --release --split-per-abi --target-platform android-arm64 @buildArgs
+    flutter build apk --release --target-platform android-arm,android-arm64,android-x64 @buildArgs
     if ($LASTEXITCODE -ne 0) { throw "build failed" }
     $ErrorActionPreference = "Stop"
   }
@@ -66,7 +65,7 @@ $outDir = Join-Path $app "build\app\outputs\flutter-apk"
 $rel = "D:\nexusvpn-release\$ver"
 New-Item -ItemType Directory -Force $rel | Out-Null
 $name = $brandPrefix
-$map = [ordered]@{ "app-arm64-v8a-release.apk" = "arm64-v8a" }
+$map = [ordered]@{ "app-release.apk" = "universal" }
 $apksigner = Get-ChildItem "$env:ANDROID_HOME\build-tools" -Recurse -Filter apksigner.bat | Sort-Object FullName -Descending | Select-Object -First 1
 $sums = @()
 foreach ($src in $map.Keys) {

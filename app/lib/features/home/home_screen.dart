@@ -11,7 +11,6 @@ import '../../core/globe/globe_data.dart';
 import '../../core/globe/globe_target.dart';
 import '../../core/servers/servers_controller.dart';
 import '../../core/settings/providers.dart';
-import '../../core/store/store_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/tunnel/tunnel_controller.dart';
@@ -21,8 +20,7 @@ import '../../ui/widgets.dart';
 import '../config/add_sheet.dart';
 import '../globe/globe.dart';
 import '../settings/logs_screen.dart';
-import '../shell/shell.dart' show serversTab, shellTabProvider;
-import '../store/store_screen.dart';
+import '../shell/shell.dart' show serversTab, shellTabProvider, shopTab;
 import 'announcement_banner.dart';
 import 'config_box.dart';
 import 'home_sizing.dart';
@@ -378,7 +376,11 @@ class _EmptyCard extends ConsumerWidget {
             children: [
               if (ref.watch(shopEnabledProvider)) ...[
                 Expanded(
-                  child: PrimaryButton(small: true, label: l.homeBuy, onPressed: () => StoreScreen.open(context)),
+                  child: PrimaryButton(
+                    small: true,
+                    label: l.homeBuy,
+                    onPressed: () => ref.read(shellTabProvider.notifier).go(shopTab),
+                  ),
                 ),
                 const SizedBox(width: 10),
               ],

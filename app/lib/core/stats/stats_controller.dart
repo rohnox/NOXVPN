@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../store/store_controller.dart' show clockProvider;
+import '../settings/providers.dart' show clockProvider;
 import 'stats_repository.dart';
 
 /// Overridden in main() with the app database; null = statistics are not kept (tests, previews).

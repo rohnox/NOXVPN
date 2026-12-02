@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/brand/brand_config.g.dart';
+import 'core/l10n/languages.dart';
 import 'core/settings/providers.dart';
 import 'core/theme/app_theme.dart';
 import 'features/settings/security_screen.dart';
@@ -40,12 +41,12 @@ class App extends ConsumerWidget {
   }
 }
 
-/// System language → app language; anything we do not ship falls back to English.
+/// System language → app language; anything we do not ship falls back to the brand default (or English).
 Locale resolveLocale(List<Locale>? preferred, Iterable<Locale> supported) {
   for (final p in preferred ?? const <Locale>[]) {
     for (final s in supported) {
       if (s.languageCode == p.languageCode) return s;
     }
   }
-  return const Locale('en');
+  return languageByCode(BrandConfig.defaultLanguage)?.locale ?? const Locale('en');
 }

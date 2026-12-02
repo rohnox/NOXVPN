@@ -66,40 +66,40 @@ class ThemeTokens {
   static const Color navLabel = Color(0xFFA29CBC);
 
   // Floating connect button (revision 5). Theme-independent: it must look the same on every theme.
-  /// Off: vertical gradient, border and icon.
-  static const Color fabOffTop = Color(0xFF323C4F);
-  static const Color fabOffBottom = Color(0xFF242B3A);
-  static const Color fabOffBorder = Color(0x26FFFFFF); // rgba(255,255,255,0.15)
+  /// Off: ultra-dark glass gradient, hairline border and crisp icon.
+  static const Color fabOffTop = Color(0xFF151C2B);
+  static const Color fabOffBottom = Color(0xFF0B0E14);
+  static const Color fabOffBorder = Color(0x3322D3EE);
   static const Color fabIcon = Color(0xFFFFFFFF);
-  static const Color fabOnBorder = Color(0x40FFFFFF);
-  static const Color fabShadow = Color(0x66000000);
+  static const Color fabOnBorder = Color(0x4DFFFFFF);
+  static const Color fabShadow = Color(0x73000000);
   static const Color pillButtonFill = Color(0x14FFFFFF);
 
   /// Connected: emerald gradient, halo ring and breathing glow.
-  static const Color fabOnTop = Color(0xFF1DC47C);
-  static const Color fabOnBottom = Color(0xFF109B60);
-  static const Color fabHalo = Color(0x3816B976); // rgba(22,185,118,0.22)
-  static const Color fabGlow = Color(0x7A10B981); // rgba(16,185,129,0.48)
+  static const Color fabOnTop = Color(0xFF10B981);
+  static const Color fabOnBottom = Color(0xFF059669);
+  static const Color fabHalo = Color(0x3D10B981);
+  static const Color fabGlow = Color(0x7A10B981);
 
-  /// Connecting: a soft blue disc (the green comes only when the tunnel is really up).
-  static const Color fabConnTop = Color(0xFF7DB2FF);
-  static const Color fabConnBottom = Color(0xFF4F86E0);
+  /// Connecting: luminous cyan disc (emerald comes only when the tunnel is really up).
+  static const Color fabConnTop = Color(0xFF38BDF8);
+  static const Color fabConnBottom = Color(0xFF06B6D4);
   static const Color fabConnBorder = Color(0x66FFFFFF);
-  static const Color fabConnRing = Color(0xFFD6E6FF);
-  static const Color fabConnGlow = Color(0x663F7FE8); // faint blue light while connecting
+  static const Color fabConnRing = Color(0xFFCFFAFE);
+  static const Color fabConnGlow = Color(0x6622D3EE);
 
   /// Failed ring (warm, short) and the Ping pill.
   static const Color fabFailed = Color(0xFFE8935A);
-  static const Color fabPingFill = Color(0xE0242834); // rgba(36,40,52,0.88)
-  static const Color fabPingBorder = Color(0x33FFFFFF);
+  static const Color fabPingFill = Color(0xE60B0E14);
+  static const Color fabPingBorder = Color(0x3322D3EE);
 
-  /// Usage pill on Home: aqua outline and aqua "data left" number.
-  static const Color aqua = Color(0xFF5EE6E6);
-  static const Color pillFill = Color(0x99141C28);
+  /// Usage pill on Home: cyan outline and aqua "data left" number.
+  static const Color aqua = Color(0xFF22D3EE);
+  static const Color pillFill = Color(0xB30B0E14);
 
-  /// Flag cards: thin soft-blue border and its glow (selected cards use [aqua]).
-  static const Color flagBorder = Color(0x668FB9FF);
-  static const Color flagGlow = Color(0xFF8FB9FF);
+  /// Flag cards: thin cyan-tinted glass border and glow.
+  static const Color flagBorder = Color(0x5922D3EE);
+  static const Color flagGlow = Color(0xFF22D3EE);
 
   static ThemeTokens byId(String id) => all.firstWhere((t) => t.id == id, orElse: () => softPurple);
 
@@ -220,27 +220,28 @@ class ThemeTokens {
     btx: const Color(0xFFFFFFFF),
   );
 
+  /// NOX Ultra-Dark Glassmorphism palette (#070A10 / #0B0E14 + Cyan #22D3EE & Emerald #10B981).
   static final aurora = ThemeTokens(
     id: 'aurora',
-    a1: const Color(0xFFC4FFF2),
-    a2: const Color(0xFF3EE8C5),
-    a3: const Color(0xFF6E78FF),
-    tx: const Color(0xFF8FF0DA),
-    tx2: const Color(0xFFD3F5EE),
-    tint: _c(62, 232, 197, .22),
-    tint2: _c(110, 120, 255, .18),
-    tint3: _c(40, 50, 120, .55),
-    base: const Color(0xFF03070A),
-    base2: const Color(0xFF0A1418),
-    card: _c(10, 22, 28, .8),
-    hi: _c(62, 232, 197, .16),
-    line: _c(140, 240, 220, .12),
-    line2: _c(140, 240, 220, .24),
-    glow: _c(62, 232, 197, .42),
-    glow2: _c(110, 120, 255, .22),
-    btn1: const Color(0xFF3EE8C5),
-    btn2: const Color(0xFF2CC2A6),
-    btx: const Color(0xFF03130F),
+    a1: const Color(0xFFCFFAFE),
+    a2: const Color(0xFF22D3EE),
+    a3: const Color(0xFF10B981),
+    tx: const Color(0xFF67E8F9),
+    tx2: const Color(0xFFCFFAFE),
+    tint: _c(34, 211, 238, .16),
+    tint2: _c(16, 185, 129, .12),
+    tint3: _c(16, 185, 129, .2),
+    base: const Color(0xFF070A10),
+    base2: const Color(0xFF0B0E14),
+    card: _c(11, 14, 20, .82),
+    hi: _c(34, 211, 238, .14),
+    line: _c(34, 211, 238, .12),
+    line2: _c(34, 211, 238, .26),
+    glow: _c(34, 211, 238, .4),
+    glow2: _c(16, 185, 129, .24),
+    btn1: const Color(0xFF22D3EE),
+    btn2: const Color(0xFF10B981),
+    btx: const Color(0xFF041114),
   );
 
   static final oled = ThemeTokens(

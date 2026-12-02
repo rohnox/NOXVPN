@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -16,10 +17,19 @@ import '../../core/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../ui/widgets.dart';
 import '../settings/appearance_screen.dart' show Segmented;
-import '../store/order_screen.dart' show receiptPickerProvider;
 import 'login_screen.dart';
 import 'shop_secure_scope.dart';
 import 'shop_widgets.dart';
+
+/// Reads the receipt photo (overridden in tests).
+typedef ReceiptPicker = Future<List<int>?> Function();
+
+final receiptPickerProvider = Provider<ReceiptPicker>(
+  (ref) => () async {
+    final f = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 2000, imageQuality: 85);
+    return f?.readAsBytes();
+  },
+);
 
 void _push(BuildContext context, Widget w) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => w));
 

@@ -143,7 +143,7 @@ BrandResult validateBrand(Directory brandDir, {bool strict = false}) {
   }
 
   // ── links ──
-  for (final k in ['support_url', 'privacy_url', 'website_url', 'support_telegram']) {
+  for (final k in ['support_url', 'privacy_url', 'website_url', 'support_telegram', 'api_base_url']) {
     final v = spec.s(k);
     if (v.isEmpty) continue;
     final uri = Uri.tryParse(v);

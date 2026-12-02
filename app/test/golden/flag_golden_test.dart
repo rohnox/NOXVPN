@@ -8,8 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vpn_app/core/servers/server_repository.dart';
 import 'package:vpn_app/core/servers/share_link.dart';
+import 'package:vpn_app/core/settings/providers.dart' show clockProvider;
 import 'package:vpn_app/core/settings/settings_repository.dart';
-import 'package:vpn_app/core/store/store_controller.dart' show clockProvider;
 import 'package:vpn_app/core/tunnel/tunnel_platform.dart';
 
 import '../fakes.dart';

@@ -77,6 +77,13 @@ class AppCard extends StatelessWidget {
                 )
               : null,
           border: Border.all(color: highlighted ? t.line2 : t.line),
+          boxShadow: [
+            BoxShadow(
+              color: highlighted ? t.glow2.withValues(alpha: .32) : const Color(0x38000000),
+              blurRadius: highlighted ? 22 : 14,
+              offset: const Offset(0, 6),
+            ),
+          ],
         ),
         child: InkWell(
           borderRadius: radius,

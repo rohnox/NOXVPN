@@ -10,7 +10,6 @@ import '../../core/servers/openvpn_core.dart';
 import '../../core/servers/servers_controller.dart';
 import '../../core/settings/home_settings.dart';
 import '../../core/settings/providers.dart';
-import '../../core/store/store_controller.dart' show clockProvider;
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/tunnel/tunnel_controller.dart';
@@ -104,7 +103,7 @@ class ConfigBox extends ConsumerWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: ThemeTokens.ok,
-              boxShadow: [BoxShadow(color: ThemeTokens.ok.withValues(alpha: .6), blurRadius: 8)],
+              boxShadow: [BoxShadow(color: ThemeTokens.ok.withValues(alpha: .65), blurRadius: 8)],
             ),
           ),
           const SizedBox(width: 6),
@@ -114,6 +113,23 @@ class ConfigBox extends ConsumerWidget {
             maxLines: 1,
             softWrap: false,
             style: const TextStyle(color: ThemeTokens.ok, fontWeight: FontWeight.w800, fontSize: 12.5),
+          ),
+        ] else if (status.state == TunnelState.connecting) ...[
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: ThemeTokens.aqua,
+              boxShadow: [BoxShadow(color: ThemeTokens.aqua.withValues(alpha: .65), blurRadius: 8)],
+            ),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            l.homeConnecting,
+            maxLines: 1,
+            softWrap: false,
+            style: const TextStyle(color: ThemeTokens.aqua, fontWeight: FontWeight.w700, fontSize: 12),
           ),
         ],
         // the core badge and the ping, at the end of the row; they shrink a little before they can overflow
@@ -161,9 +177,9 @@ class ConfigBox extends ConsumerWidget {
     Widget panel() => DecoratedBox(
       // one glass panel: the flag is at full strength on the far side, text must not sit on it
       decoration: BoxDecoration(
-        color: t.base.withValues(alpha: .78),
+        color: t.base2.withValues(alpha: .84),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: t.line),
+        border: Border.all(color: connected ? t.line2 : t.line),
       ),
       child: Padding(
         padding: EdgeInsets.symmetric(horizontal: 10, vertical: tight ? 5 : 7),

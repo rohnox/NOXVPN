@@ -16,6 +16,17 @@ void main() {
     addTearDown(tester.view.reset);
   }
 
+  testWidgets('fresh install defaults to Persian, right-to-left, without saved locale', (tester) async {
+    await phone(tester);
+    final s = await tester.runAsync(memorySettings);
+    await tester.pumpWidget(testApp(s!, repo: (await tester.runAsync(memoryRepo))!));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(WelcomeScreen), findsOneWidget);
+    expect(find.text('چطور شروع کنیم؟'), findsOneWidget);
+    expect(Directionality.of(tester.element(find.byType(WelcomeScreen))), TextDirection.rtl);
+  });
+
   testWidgets('first launch shows the welcome screen in Persian, right-to-left', (tester) async {
     await phone(tester);
     final s = await tester.runAsync(() => memorySettings({SettingsRepository.kLocale: 'fa'}));

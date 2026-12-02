@@ -16,8 +16,6 @@ import 'package:vpn_app/core/servers/share_link.dart';
 import 'package:vpn_app/core/servers/subscription.dart';
 import 'package:vpn_app/core/settings/providers.dart';
 import 'package:vpn_app/core/settings/settings_repository.dart';
-import 'package:vpn_app/core/store/store_api.dart';
-import 'package:vpn_app/core/store/store_controller.dart';
 import 'package:vpn_app/core/tunnel/tunnel_controller.dart';
 
 import 'fakes.dart';
@@ -64,7 +62,6 @@ ProviderScope testApp(
   required ServerRepository repo,
   FakeTunnelPlatform? platform,
   FakeIpChecker? ip,
-  StoreApi? store,
   bool batterySaver = true,
 
   /// The shop feature flag (closed by default, like the app). Shop tests open it.
@@ -84,12 +81,19 @@ ProviderScope testApp(
       // battery saver on in tests: the silk flag stands still, so pumpAndSettle can settle
       powerSaveProvider.overrideWith(() => FixedPowerSave(batterySaver)),
       shopEnabledProvider.overrideWithValue(shopOpen),
-      if (store != null) storeApiProvider.overrideWithValue(store),
       ...overrides,
     ],
     child: const App(),
   );
 }
+
+/// Sample fetched subscription used across unit, widget, and golden tests.
+FetchedSubscription sampleSub() => FetchedSubscription(
+  decoded: decodeSubscription('$sampleRealityLink\n'),
+  title: 'NOX',
+  updateHours: 12,
+  usage: const SubscriptionUsage(upload: 0, download: 1 << 30, total: 30 << 30, expire: null),
+);
 
 /// A REALITY link with made-up values (never a real server).
 const sampleRealityLink =

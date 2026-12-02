@@ -4,13 +4,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/brand/brand_config.g.dart';
 import '../../core/servers/servers_controller.dart';
 import '../../core/settings/providers.dart';
-import '../../core/store/store_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../ui/widgets.dart';
 import '../config/add_config_screen.dart';
 import '../servers/servers_screen.dart';
 import '../shell/shell.dart';
-import '../store/store_screen.dart';
 
 /// First launch (design board 00): buy a subscription, use your own config, or OpenVPN login.
 class WelcomeScreen extends ConsumerWidget {
@@ -64,8 +62,8 @@ class WelcomeScreen extends ConsumerWidget {
                     if (BrandConfig.storePayments.contains('card')) AppBadge(l.welcomeBuyTagCard),
                   ],
                   onTap: () async {
+                    ref.read(shellTabProvider.notifier).go(shopTab);
                     await ref.read(onboardedProvider.notifier).complete();
-                    if (context.mounted) await StoreScreen.open(context);
                   },
                 ),
                 const SizedBox(height: 12),

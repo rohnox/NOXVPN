@@ -24,7 +24,7 @@ try {
   if ((Test-Path $py) -and (Test-Path ..\server)) {
     Step "shop server tests" { Push-Location ..\server; try { & $py -m pytest -q -p no:cacheprovider } finally { Pop-Location } }
   } else { Write-Host "shop server tests skipped (no $py)" -ForegroundColor Yellow }
-  if ($Apk) { Step "build test APK" { flutter build apk --release --split-per-abi } }
+  if ($Apk) { Step "build test APK" { flutter build apk --release --target-platform android-arm,android-arm64,android-x64 } }
 } finally { Pop-Location }
 if ($failed.Count) { Write-Host "`nCI FAILED: $($failed -join ', ')" -ForegroundColor Red; exit 1 }
 Write-Host "`nCI OK" -ForegroundColor Green

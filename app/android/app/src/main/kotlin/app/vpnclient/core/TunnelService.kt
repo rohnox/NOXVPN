@@ -145,13 +145,29 @@ class TunnelService : VpnService(), PlatformInterface, CommandServerHandler {
 
     private fun startTunnel(config: String, xray: String?, engine: String = ENGINE_SING_BOX) {
         val s = Tunnel.snapshot.state
-        if (s == Tunnel.State.CONNECTING || s == Tunnel.State.CONNECTED) return
+        if (s == Tunnel.State.CONNECTING || s == Tunnel.State.CONNECTED) {
+            // Clean engine handoff: tear down any existing core/TUN before launching the new engine
+            // so switching between sing-box/Xray and OpenVPN never causes overlapping TUN interfaces.
+            Log.i(TAG, "switching tunnel engine to $engine; cleaning up previous session first")
+            if (ovpnActive) {
+                ovpnStopWanted = true
+                runCatching { ovpn?.stop() }
+                ovpn = null
+                ovpnActive = false
+                StatsPolicy.client = null
+                NetworkMonitor.stop()
+            }
+            if (singBoxUsed || commandServer != null || tunFd != null) {
+                runCatching { cleanup() }
+                singBoxUsed = false
+            }
+        }
         if (engine == ENGINE_OPENVPN3) {
             startOpenVpn(config)
             return
         }
         singBoxUsed = true
-        Tunnel.update { Tunnel.Snapshot(Tunnel.State.CONNECTING, profileName = profileName) }
+        Tunnel.update { Tunnel.Snapshot(Tunnel.State.CONNECTING, profileName = profileName, engine = ENGINE_SING_BOX) }
         showNotification(connected = false)
         worker.execute {
             try {
@@ -198,6 +214,10 @@ class TunnelService : VpnService(), PlatformInterface, CommandServerHandler {
             main.postDelayed({
                 if (Tunnel.snapshot.state == Tunnel.State.DISCONNECTING) {
                     Log.w(TAG, "OpenVPN core close took > 8 s, ending the service anyway")
+                    ovpnActive = false
+                    ovpn = null
+                    StatsPolicy.client = null
+                    NetworkMonitor.stop()
                     Tunnel.set(Tunnel.State.DISCONNECTED)
                     stopForegroundCompat()
                     stopSelf()
@@ -283,6 +303,12 @@ class TunnelService : VpnService(), PlatformInterface, CommandServerHandler {
         statusClient?.disconnect()
         statusClient = null
         StatsPolicy.client = null
+        ovpn?.let {
+            ovpnStopWanted = true
+            runCatching { it.stop() }
+        }
+        ovpn = null
+        ovpnActive = false
         tunFd?.let { runCatching { it.close() } }
         tunFd = null
         commandServer?.let { server ->
@@ -290,6 +316,7 @@ class TunnelService : VpnService(), PlatformInterface, CommandServerHandler {
             runCatching { server.close() }
         }
         commandServer = null
+        singBoxUsed = false
         runCatching { Xraywrap.stop() }
         runCatching { Xraywrap.setProtector(null) }
         NetworkMonitor.stop()
@@ -458,6 +485,8 @@ class TunnelService : VpnService(), PlatformInterface, CommandServerHandler {
                 while (r6.hasNext()) r6.next().let { builder.addRoute(it.address(), it.prefix()) }
             }
         }
+        tunFd?.let { runCatching { it.close() } }
+        tunFd = null
         val pfd = builder.establish() ?: error("android: the application is not prepared or is revoked")
         tunFd = pfd
         return pfd.fd

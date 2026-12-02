@@ -5,10 +5,10 @@ library;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vpn_app/core/settings/providers.dart' show clockProvider;
 import 'package:vpn_app/core/settings/settings_repository.dart';
 import 'package:vpn_app/core/stats/stats_controller.dart';
 import 'package:vpn_app/core/stats/stats_repository.dart';
-import 'package:vpn_app/core/store/store_controller.dart' show clockProvider;
 
 import '../helpers.dart';
 import 'screens_golden_test.dart' show precacheImages;

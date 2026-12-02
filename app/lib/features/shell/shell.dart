@@ -11,10 +11,10 @@ import '../../core/android/system_surfaces.dart';
 import '../../core/fab/fab_logic.dart';
 import '../../core/fab/fab_settings.dart';
 import '../../core/servers/servers_controller.dart';
+import '../../core/settings/providers.dart' show shopEnabledProvider;
 import '../../core/shop/shop_flow.dart' show shopReturnOrderId;
 import '../../core/shop/shop_state.dart' show shopSyncProvider;
 import '../../core/stats/stats_policy.dart';
-import '../../core/store/store_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/tunnel/tunnel_controller.dart';
@@ -142,13 +142,10 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
     }
   }
 
-  /// A purchase that finished while the app was closed is added now; the account shop's subscriptions are refreshed.
+  /// Refreshes active account subscriptions when the shop is open.
   Future<void> _checkOrders() async {
     if (!ref.read(shopEnabledProvider)) return; // shop closed: nothing to look up, nothing to contact
     unawaited(ref.read(shopSyncProvider).onAppOpen());
-    final orders = ref.read(ordersProvider.notifier);
-    if (orders.openIds.isEmpty || !ref.read(storeApiProvider).configured) return;
-    await orders.refreshOpen();
   }
 
   /// Launcher shortcut "Servers" (the only route today).
@@ -275,62 +272,68 @@ class _GlassNav extends StatelessWidget {
       (Icons.tune_rounded, Icons.tune_rounded, l.navSettings),
     ];
     final r = BorderRadius.circular(height / 2);
-    return ClipRRect(
-      borderRadius: r,
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-        child: Container(
-          height: height,
-          padding: const EdgeInsets.all(5),
-          decoration: BoxDecoration(
-            borderRadius: r,
-            color: t.card.withValues(alpha: .62),
-            border: Border.all(color: t.line2),
-          ),
-          child: Row(
-            // the row follows the language direction: the first tab is on the right in RTL
-            children: [
-              for (var i = 0; i < items.length; i++)
-                Expanded(
-                  child: Semantics(
-                    selected: i == index,
-                    button: true,
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => onTap(i),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 220),
-                        curve: Curves.easeOut,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular((height - 10) / 2),
-                          color: i == index ? t.hi.withValues(alpha: .75) : const Color(0x00000000),
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              i == index ? items[i].$2 : items[i].$1,
-                              color: i == index ? t.tx : ThemeTokens.navIcon,
-                              size: 22,
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              items[i].$3,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: i == index ? FontWeight.w700 : FontWeight.w500,
-                                color: i == index ? t.tx2 : ThemeTokens.navLabel,
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: r,
+        boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 24, offset: Offset(0, 8))],
+      ),
+      child: ClipRRect(
+        borderRadius: r,
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+          child: Container(
+            height: height,
+            padding: const EdgeInsets.all(5),
+            decoration: BoxDecoration(
+              borderRadius: r,
+              color: t.card.withValues(alpha: .74),
+              border: Border.all(color: t.line2),
+            ),
+            child: Row(
+              // the row follows the language direction: the first tab is on the right in RTL
+              children: [
+                for (var i = 0; i < items.length; i++)
+                  Expanded(
+                    child: Semantics(
+                      selected: i == index,
+                      button: true,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => onTap(i),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 220),
+                          curve: Curves.easeOut,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular((height - 10) / 2),
+                            color: i == index ? t.hi.withValues(alpha: .75) : const Color(0x00000000),
+                          ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                i == index ? items[i].$2 : items[i].$1,
+                                color: i == index ? t.tx : ThemeTokens.navIcon,
+                                size: 22,
                               ),
-                            ),
-                          ],
+                              const SizedBox(height: 2),
+                              Text(
+                                items[i].$3,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: i == index ? FontWeight.w700 : FontWeight.w500,
+                                  color: i == index ? t.tx2 : ThemeTokens.navLabel,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

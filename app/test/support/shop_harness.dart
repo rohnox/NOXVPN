@@ -5,8 +5,8 @@ import 'package:vpn_app/core/security/secret_store.dart';
 import 'package:vpn_app/core/shop/shop_api.dart';
 import 'package:vpn_app/core/shop/shop_session.dart';
 import 'package:vpn_app/core/shop/shop_state.dart';
+import 'package:vpn_app/features/shop/purchase_screens.dart' show receiptPickerProvider;
 import 'package:vpn_app/features/shop/shop_webview.dart';
-import 'package:vpn_app/features/store/order_screen.dart' show receiptPickerProvider;
 
 import '../fakes.dart';
 import 'fake_shop_server.dart';

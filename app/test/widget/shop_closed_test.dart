@@ -7,14 +7,12 @@ import 'package:vpn_app/core/brand/brand_config.g.dart';
 import 'package:vpn_app/core/security/secret_store.dart';
 import 'package:vpn_app/core/settings/providers.dart';
 import 'package:vpn_app/core/settings/settings_repository.dart';
-import 'package:vpn_app/core/store/store_api.dart';
-import 'package:vpn_app/core/store/store_controller.dart';
-import 'package:vpn_app/features/store/store_screen.dart';
+import 'package:vpn_app/core/shop/shop_api.dart';
+import 'package:vpn_app/core/shop/shop_state.dart';
 import 'package:vpn_app/features/welcome/welcome_screen.dart';
 
 import '../fakes.dart';
 import '../helpers.dart';
-import '../store_fakes.dart';
 
 /// Revision 4.1, step 8: the shop is closed by a feature flag. Closed = a localized "Under
 /// development" page, no network call to the shop server, no order / receipt screen reachable, and
@@ -103,56 +101,18 @@ void main() {
       expect(find.byIcon(Icons.shopping_cart_outlined), findsNothing);
     });
 
-    testWidgets('StoreScreen.open does nothing while closed', (tester) async {
-      await phone(tester);
-      late BuildContext inner;
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [shopEnabledProvider.overrideWithValue(false)],
-          child: MaterialApp(
-            home: Builder(
-              builder: (c) {
-                inner = c;
-                return const Scaffold(body: Text('base'));
-              },
-            ),
-          ),
-        ),
-      );
-      await tester.runAsync(() => StoreScreen.open(inner));
-      await tester.pumpAndSettle();
-      expect(find.byType(StoreScreen), findsNothing);
-      expect(find.text('base'), findsOneWidget);
-    });
-
-    testWidgets('the shop server is never contacted, even with open orders on record and an address set', (
-      tester,
-    ) async {
-      await phone(tester);
-      final shop = await tester.runAsync(FakeShop.create);
-      // an API that WOULD talk (address + key set) and open orders saved from an earlier version
-      final s = await settings(tester, 'en', {'store.open': 'ORD0000001,ORD0000002'});
-      await tester.pumpWidget(
-        testApp(s, platform: FakeTunnelPlatform(), repo: (await tester.runAsync(memoryRepo))!, store: shop!.api()),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Shop'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Settings'));
-      await tester.pumpAndSettle();
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
-      expect(shop.requests, isEmpty, reason: 'nothing may reach the shop while it is closed');
-    });
-
-    test('the real (non-overridden) store API has no address at all: any call fails before the network', () async {
+    test('the real (non-overridden) shop API has no address while closed: any call fails before the network', () async {
       final secrets = MemorySecretStore();
-      final c = ProviderContainer(overrides: [secretStoreProvider.overrideWithValue(secrets)]);
+      final c = ProviderContainer(
+        overrides: [
+          secretStoreProvider.overrideWithValue(secrets),
+          shopEnabledProvider.overrideWithValue(false),
+        ],
+      );
       addTearDown(c.dispose);
-      final api = c.read(storeApiProvider);
+      final api = c.read(shopApiProvider);
       expect(api.configured, isFalse);
-      await expectLater(api.config(), throwsA(isA<StoreException>().having((e) => e.code, 'code', 'not_configured')));
-      await expectLater(api.orders(), throwsA(isA<StoreException>()));
-      expect(await secrets.read('store.device'), isNull, reason: 'no device id is even created');
+      await expectLater(api.plans(), throwsA(isA<ShopException>().having((e) => e.code, 'code', 'not_configured')));
       expect(await secrets.read('device.install'), isNull, reason: 'no install id is even created');
     });
 
@@ -218,25 +178,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('shop-dev-title')), findsNothing);
       expect(find.text('Under development'), findsNothing);
-    });
-
-    testWidgets('shop set up: Buy / My orders are there', (tester) async {
-      await phone(tester);
-      final shop = await tester.runAsync(FakeShop.create);
-      await tester.pumpWidget(
-        testApp(
-          await settings(tester, 'en'),
-          platform: FakeTunnelPlatform(),
-          repo: (await tester.runAsync(memoryRepo))!,
-          store: shop!.api(),
-          shopOpen: true,
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Shop'));
-      await tester.pumpAndSettle();
-      expect(find.text('Buy subscription'), findsWidgets);
-      expect(find.text('My orders'), findsWidgets);
     });
 
     testWidgets('privacy text mentions the shop again', (tester) async {

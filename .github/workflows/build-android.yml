@@ -25,9 +25,9 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # versionCode = this workflow's run number + VERSION_CODE_OFFSET (set the repository variable of that name
-  # if the offset must be higher, e.g. to update over an APK that was installed from an older build).
-  VERSION_CODE_OFFSET: ${{ vars.VERSION_CODE_OFFSET || '100' }}
+  # versionCode = this workflow's run number + VERSION_CODE_OFFSET (defaults to 3000 so universal APKs
+  # always upgrade cleanly over older --split-per-abi arm64-v8a builds which added +2000).
+  VERSION_CODE_OFFSET: ${{ vars.VERSION_CODE_OFFSET || '3000' }}
   STRICT: ${{ (startsWith(github.ref, 'refs/tags/v') || inputs.strict == true) && '--strict' || '' }}
 
 jobs:
@@ -64,6 +64,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Free disk space on runner
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost || true
+          find /usr/local/lib/android/sdk/ndk -mindepth 1 -maxdepth 1 ! -name '28.2.13676358' -exec sudo rm -rf {} + 2>/dev/null || true
+          df -h /
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -82,16 +88,120 @@ jobs:
           path: ~/.pub-cache
           key: pub-${{ runner.os }}-${{ hashFiles('app/pubspec.lock') }}
 
-      # The sing-box + Xray core is a prebuilt library kept in the repository (built on a Windows machine with
-      # tools/build-core.ps1: Go + gomobile + NDK). The APK build below only links it; no Go or Rust runs here.
-      - name: Check the core library (libbox.aar)
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.x'
+          cache: false
+
+      - name: Cache universal core library (libbox.aar)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/libbox
+          key: libbox-universal-1.14.4-676eaf66-v0.1.12-${{ hashFiles('core/xraywrap/**') }}
+
+      # Universal APK requires native core libraries for every Flutter Android ABI (armeabi-v7a, arm64-v8a, x86_64).
+      # Uses the committed libbox.aar if it already contains all 3 ABIs; otherwise restores from cache or builds it here.
+      - name: Ensure universal core library (libbox.aar)
         run: |
-          cd android/app/libs
-          test -f libbox.aar || { echo "::error::app/android/app/libs/libbox.aar is missing. It is built on a Windows machine with tools/build-core.ps1 and committed."; exit 1; }
-          want=$(cut -d' ' -f1 libbox.aar.sha256)
-          have=$(sha256sum libbox.aar | cut -d' ' -f1)
-          [ "$want" = "$have" ] || { echo "::error::libbox.aar does not match libbox.aar.sha256 (wanted $want, found $have)"; exit 1; }
-          echo "core library OK: $(cut -d' ' -f3- libbox.aar.sha256)"
+          set -euo pipefail
+          has_all_abis() {
+            [ -f "$1" ] || return 1
+            entries=$(unzip -Z1 "$1" 2>/dev/null) || return 1
+            echo "$entries" | grep -q '^jni/armeabi-v7a/.*\.so$' && \
+            echo "$entries" | grep -q '^jni/arm64-v8a/.*\.so$' && \
+            echo "$entries" | grep -q '^jni/x86_64/.*\.so$'
+          }
+
+          mkdir -p android/app/libs "$HOME/.cache/libbox"
+          cache_aar="$HOME/.cache/libbox/libbox-universal.aar"
+
+          if has_all_abis android/app/libs/libbox.aar; then
+            if [ -f android/app/libs/libbox.aar.sha256 ]; then
+              want=$(cut -d' ' -f1 android/app/libs/libbox.aar.sha256)
+              have=$(sha256sum android/app/libs/libbox.aar | cut -d' ' -f1)
+              [ "$want" = "$have" ] || { echo "::error::libbox.aar does not match libbox.aar.sha256 (wanted $want, found $have)"; exit 1; }
+            fi
+            echo "core library OK (repo universal): $(cut -d' ' -f3- android/app/libs/libbox.aar.sha256 2>/dev/null || echo libbox.aar)"
+          elif has_all_abis "$cache_aar"; then
+            cp "$cache_aar" android/app/libs/libbox.aar
+            echo "core library OK (restored universal libbox.aar from cache)"
+          else
+            echo "Building universal libbox.aar (armeabi-v7a, arm64-v8a, x86_64)..."
+            SINGBOX_VERSION="1.14.4"
+            XRAY_COMMIT="676eaf66f8f05d4d558ee7a74b4736623d3feeb9"
+            GOMOBILE_VERSION="v0.1.12"
+            TAGS="with_gvisor,with_quic,with_wireguard,with_utls,with_clash_api,with_openvpn,badlinkname,tfogo_checklinkname0"
+            NDK_VERSION="28.2.13676358"
+
+            if [ ! -d "$ANDROID_HOME/ndk/$NDK_VERSION" ]; then
+              SDKMANAGER=$(command -v sdkmanager || ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)
+              yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+              "$SDKMANAGER" "ndk;$NDK_VERSION"
+            fi
+            export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
+            export CGO_ENABLED=1
+            export GOTOOLCHAIN=auto
+
+            go install "github.com/sagernet/gomobile/cmd/gomobile@${GOMOBILE_VERSION}"
+            go install "github.com/sagernet/gomobile/cmd/gobind@${GOMOBILE_VERSION}"
+            export PATH="$(go env GOPATH)/bin:$PATH"
+
+            work="$RUNNER_TEMP/core-src"
+            rm -rf "$work"
+            mkdir -p "$work"
+            curl -sL --fail --retry 3 "https://github.com/SagerNet/sing-box/archive/refs/tags/v${SINGBOX_VERSION}.tar.gz" \
+              | tar -xz --strip-components=1 -C "$work"
+            cp -R ../core/xraywrap "$work/experimental/xraywrap"
+
+            stage="$RUNNER_TEMP/libbox-stage"
+            rm -rf "$stage"
+            mkdir -p "$stage/merged"
+
+            (
+              cd "$work"
+              go get "github.com/xtls/xray-core@${XRAY_COMMIT}"
+              go mod tidy
+              LD="-X github.com/sagernet/sing-box/constant.Version=${SINGBOX_VERSION} -X github.com/xtls/xray-core/core.build=nexus -X runtime.godebugDefault=multipathtcp=0,tlssha1=1 -checklinkname=0 -s -w -buildid="
+
+              first=1
+              for target in android/arm64 android/arm android/amd64; do
+                safe="${target//\//-}"
+                part="$stage/libbox-${safe}.aar"
+                echo "== gomobile bind ${target}"
+                rm -rf "$work/build"
+                gomobile bind \
+                  -o "$part" \
+                  -target "$target" \
+                  -androidapi 24 \
+                  -javapkg=io.nekohasekai \
+                  -libname=box \
+                  -trimpath \
+                  -buildvcs=false \
+                  -ldflags="$LD" \
+                  -tags="$TAGS" \
+                  ./experimental/libbox ./experimental/xraywrap
+                if [ "$first" -eq 1 ]; then
+                  unzip -q "$part" -d "$stage/merged"
+                  first=0
+                else
+                  rm -rf "$stage/part"
+                  unzip -q "$part" -d "$stage/part"
+                  cp -R "$stage/part/jni/." "$stage/merged/jni/"
+                fi
+              done
+            )
+
+            rm -f "$cache_aar"
+            (cd "$stage/merged" && zip -qr "$cache_aar" .)
+            rm -rf "$stage" "$work"
+            go clean -cache -modcache || true
+
+            has_all_abis "$cache_aar" || { echo "::error::Built libbox.aar is missing one or more required ABIs"; exit 1; }
+            cp "$cache_aar" android/app/libs/libbox.aar
+            echo "core library OK (built universal libbox.aar)"
+          fi
+          unzip -l android/app/libs/libbox.aar | grep '\.so$'
+          df -h /
 
       - name: Dependencies
         run: flutter pub get
@@ -159,17 +269,32 @@ jobs:
           echo "name=$name" >> "$GITHUB_OUTPUT"
           echo "code=$code" >> "$GITHUB_OUTPUT"
 
-      - name: Build the APK (arm64-v8a)
-        # versionName comes from pubspec.yaml; versionCode = run number + offset (Flutter adds 2000 for arm64-v8a).
-        run: >
-          flutter build apk --release --split-per-abi --target-platform android-arm64
-          --build-name ${{ steps.meta.outputs.name }} --build-number ${{ steps.meta.outputs.code }}
+      - name: Build the universal APK (all Android ABIs)
+        # Single universal APK bundling armeabi-v7a, arm64-v8a and x86_64.
+        # Configure Gradle heap and disable the daemon so 7 GB GitHub runners never OOM-kill Gradle.
+        run: |
+          mkdir -p "$HOME/.gradle"
+          cat <<'EOF' > "$HOME/.gradle/gradle.properties"
+          org.gradle.jvmargs=-Xmx3584m -XX:MaxMetaspaceSize=1024m -XX:ReservedCodeCacheSize=512m
+          org.gradle.daemon=false
+          org.gradle.workers.max=2
+          EOF
+          free -h
+          df -h /
+          flutter build apk --release --target-platform android-arm,android-arm64,android-x64 \
+            --build-name ${{ steps.meta.outputs.name }} --build-number ${{ steps.meta.outputs.code }}
 
       - name: Collect the files
         run: |
+          set -euo pipefail
           mkdir -p ../dist
-          apk=build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
-          out="../dist/${{ steps.meta.outputs.prefix }}-${{ steps.meta.outputs.name }}-b${{ github.run_number }}-arm64-v8a.apk"
+          apk=build/app/outputs/flutter-apk/app-release.apk
+          entries=$(unzip -Z1 "$apk")
+          for abi in armeabi-v7a arm64-v8a x86_64; do
+            echo "$entries" | grep -q "^lib/${abi}/libflutter\.so$" || { echo "::error::APK missing Flutter library for ${abi}"; exit 1; }
+            echo "$entries" | grep -Eq "^lib/${abi}/lib(box|gojni)\.so$" || { echo "::error::APK missing VPN core library for ${abi}"; exit 1; }
+          done
+          out="../dist/${{ steps.meta.outputs.prefix }}-${{ steps.meta.outputs.name }}-b${{ github.run_number }}-universal.apk"
           cp "$apk" "$out"
           (cd ../dist && sha256sum "$(basename "$out")" > SHA256SUMS.txt)
           ls -l ../dist
@@ -185,16 +310,17 @@ jobs:
       - name: Run summary
         run: |
           {
-            echo '### APK'
+            echo '### APK (Universal)'
             echo
             echo "- File: \`$(ls ../dist/*.apk | xargs -n1 basename)\`"
+            echo "- Supported ABIs: \`armeabi-v7a\`, \`arm64-v8a\`, \`x86_64\`"
             echo "- Signed with the release key: **${{ steps.signing.outputs.signed == 'true' && 'yes' || 'NO (debug key, test only)' }}**"
             echo "- Signer certificate SHA-256: \`${{ steps.verify.outputs.cert }}\`"
-            echo "- versionCode: ${{ steps.meta.outputs.code }} (+2000 for arm64-v8a), versionName: ${{ steps.meta.outputs.name }}"
+            echo "- versionCode: ${{ steps.meta.outputs.code }}, versionName: ${{ steps.meta.outputs.name }}"
             echo
             echo "**Download:** scroll to **Artifacts** at the bottom of [this page](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) and click \`${{ steps.meta.outputs.prefix }}-apk\`."
             echo
-            echo 'The first file inside the zip is the APK; SHA256SUMS.txt lets anyone check it.'
+            echo 'The first file inside the zip is the universal APK; SHA256SUMS.txt lets anyone check it.'
           } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
