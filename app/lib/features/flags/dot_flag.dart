@@ -383,7 +383,7 @@ const flagPillAlpha = 1.0;
 /// flag on the side opposite the text. The dots fade out before the text block, so the text sits on
 /// clean navy (plain theme colours: AA in every theme).
 class FlagBackground extends StatelessWidget {
-  const FlagBackground({super.key, required this.country, this.radius = 26});
+  const FlagBackground({super.key, required this.country, this.radius = 20});
 
   final String? country;
   final double radius;
@@ -396,7 +396,7 @@ class FlagBackground extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          ColoredBox(color: t.base2),
+          ColoredBox(color: Color.alphaBlend(t.card, t.base2)),
           ExcludeSemantics(child: DotFlag(country: country)),
         ],
       ),
@@ -404,8 +404,8 @@ class FlagBackground extends StatelessWidget {
   }
 }
 
-/// A card on the flag background: very rounded corners, a thin soft-blue glowing border and a dark
-/// navy fill; selected = thicker aqua border. The child is laid out over the flag.
+/// A frosted dark-glass card on the flag background matching the NOX web aesthetic:
+/// rounded corners, crisp white/ice glass hairline border and soft violet-ice elevation.
 class FlagCard extends StatelessWidget {
   const FlagCard({
     super.key,
@@ -413,7 +413,7 @@ class FlagCard extends StatelessWidget {
     required this.child,
     this.selected = false,
     this.onTap,
-    this.radius = 26,
+    this.radius = 20,
   });
 
   final String? country;
@@ -424,14 +424,16 @@ class FlagCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.tokens;
     final r = BorderRadius.circular(radius);
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: r,
         boxShadow: [
           BoxShadow(
-            color: (selected ? ThemeTokens.aqua : ThemeTokens.flagGlow).withValues(alpha: selected ? .22 : .16),
-            blurRadius: 10,
+            color: (selected ? ThemeTokens.aqua : ThemeTokens.flagGlow).withValues(alpha: selected ? .22 : .12),
+            blurRadius: selected ? 18 : 14,
+            offset: const Offset(0, 6),
           ),
         ],
       ),
@@ -452,8 +454,8 @@ class FlagCard extends StatelessWidget {
                     decoration: BoxDecoration(
                       borderRadius: r,
                       border: Border.all(
-                        color: selected ? ThemeTokens.aqua : ThemeTokens.flagBorder,
-                        width: selected ? 2 : 1,
+                        color: selected ? ThemeTokens.aqua : t.line2.withValues(alpha: .72),
+                        width: selected ? 1.8 : 1,
                       ),
                     ),
                   ),

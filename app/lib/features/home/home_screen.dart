@@ -18,10 +18,10 @@ import '../../core/tunnel/tunnel_state.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../ui/widgets.dart';
 import '../config/add_sheet.dart';
-import '../globe/globe.dart';
 import '../settings/logs_screen.dart';
 import '../shell/shell.dart' show serversTab, shellTabProvider, shopTab;
 import 'announcement_banner.dart';
+import 'aurora_hero.dart';
 import 'config_box.dart';
 import 'home_sizing.dart';
 import 'usage_row.dart';
@@ -137,14 +137,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       child: IgnorePointer(
         child: RepaintBoundary(
           child: ExcludeSemantics(
-            child: Globe(
+            child: NoxAuroraHero(
               key: const Key('home-globe'),
-              phase: switch (shown) {
-                TunnelState.connecting => GlobePhase.connecting,
-                TunnelState.connected => GlobePhase.connected,
-                TunnelState.disconnecting => GlobePhase.disconnecting,
-                _ => GlobePhase.idle,
-              },
+              state: shown,
               originCountry: ref.watch(globeOriginProvider),
               targetCountry: globeTargetCountry,
               animate: decorativeMotionOn(ref, context),

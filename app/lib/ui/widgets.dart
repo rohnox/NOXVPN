@@ -9,7 +9,7 @@ extension L10nContext on BuildContext {
   String get lang => Localizations.localeOf(this).languageCode;
 }
 
-/// Page background: two soft radial tints over the theme base color.
+/// Page background: website-matched deep midnight gradient with two soft velvety aurora orbs.
 class ThemedBackground extends StatelessWidget {
   const ThemedBackground({super.key, required this.child});
 
@@ -19,26 +19,33 @@ class ThemedBackground extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     return DecoratedBox(
-      decoration: BoxDecoration(color: t.base),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [t.base, t.base2],
+        ),
+      ),
       child: Stack(
         fit: StackFit.expand,
         children: [
           DecoratedBox(
             decoration: BoxDecoration(
               gradient: RadialGradient(
-                center: const Alignment(0, -1.15),
-                radius: 1.25,
+                center: const Alignment(-0.55, -1.05),
+                radius: 1.2,
                 colors: [t.tint, t.tint2, t.tint2.withValues(alpha: 0)],
-                stops: const [0, .42, .75],
+                stops: const [0, .44, .78],
               ),
             ),
           ),
           DecoratedBox(
             decoration: BoxDecoration(
               gradient: RadialGradient(
-                center: const Alignment(1.2, 1.15),
-                radius: .95,
+                center: const Alignment(0.95, 1.05),
+                radius: 1.05,
                 colors: [t.tint3, t.tint3.withValues(alpha: 0)],
+                stops: const [0, .75],
               ),
             ),
           ),
@@ -49,7 +56,7 @@ class ThemedBackground extends StatelessWidget {
   }
 }
 
-/// Rounded surface used for every card.
+/// Frosted dark-glass card surface matching NOX web `.glass-surface` and `.plan-featured-wrapper`.
 class AppCard extends StatelessWidget {
   const AppCard({super.key, required this.child, this.highlighted = false, this.padding, this.onTap});
 
@@ -61,34 +68,74 @@ class AppCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final radius = BorderRadius.circular(22);
+    final outerRadius = BorderRadius.circular(20);
+    final innerRadius = BorderRadius.circular(19);
+    final pad = padding ?? const EdgeInsets.symmetric(horizontal: 16, vertical: 15);
+
+    if (highlighted) {
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: outerRadius,
+          gradient: LinearGradient(
+            begin: AlignmentDirectional.topStart,
+            end: AlignmentDirectional.bottomEnd,
+            colors: [
+              t.a3.withValues(alpha: .46),
+              t.line.withValues(alpha: .85),
+              t.a2.withValues(alpha: .40),
+            ],
+            stops: const [0, .48, 1],
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: t.glow.withValues(alpha: .20),
+              blurRadius: 24,
+              offset: const Offset(0, 10),
+            ),
+            const BoxShadow(color: Color(0x5203050E), blurRadius: 18, offset: Offset(0, 8)),
+          ],
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(1),
+          child: Material(
+            type: MaterialType.transparency,
+            child: Ink(
+              decoration: BoxDecoration(
+                borderRadius: innerRadius,
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Color.alphaBlend(t.hi.withValues(alpha: .55), t.card),
+                    t.card,
+                  ],
+                  stops: const [0, .62],
+                ),
+              ),
+              child: InkWell(
+                borderRadius: innerRadius,
+                onTap: onTap,
+                child: Padding(padding: pad, child: child),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     return Material(
       type: MaterialType.transparency,
       child: Ink(
         decoration: BoxDecoration(
-          borderRadius: radius,
-          color: highlighted ? null : t.card,
-          gradient: highlighted
-              ? LinearGradient(
-                  begin: AlignmentDirectional.topStart,
-                  end: AlignmentDirectional.bottomEnd,
-                  colors: [t.hi, t.card],
-                  stops: const [0, .68],
-                )
-              : null,
-          border: Border.all(color: highlighted ? t.line2 : t.line),
-          boxShadow: [
-            BoxShadow(
-              color: highlighted ? t.glow2.withValues(alpha: .36) : const Color(0x40000000),
-              blurRadius: highlighted ? 24 : 16,
-              offset: const Offset(0, 8),
-            ),
-          ],
+          borderRadius: outerRadius,
+          color: t.card,
+          border: Border.all(color: t.line),
+          boxShadow: const [BoxShadow(color: Color(0x4703050E), blurRadius: 18, offset: Offset(0, 8))],
         ),
         child: InkWell(
-          borderRadius: radius,
+          borderRadius: outerRadius,
           onTap: onTap,
-          child: Padding(padding: padding ?? const EdgeInsets.symmetric(horizontal: 16, vertical: 15), child: child),
+          child: Padding(padding: pad, child: child),
         ),
       ),
     );
@@ -107,7 +154,7 @@ class PrimaryButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final h = small ? 48.0 : 52.0; // 48 dp: Android's minimum touch target
-    final r = BorderRadius.circular(small ? 12 : 16);
+    final r = BorderRadius.circular(small ? 13 : 15);
     return Semantics(
       button: true,
       enabled: onPressed != null,
@@ -120,11 +167,12 @@ class PrimaryButton extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: r,
               gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
+                begin: AlignmentDirectional.centerStart,
+                end: AlignmentDirectional.centerEnd,
                 colors: [t.btn1, t.btn2],
               ),
-              boxShadow: [BoxShadow(color: t.glow2, blurRadius: 28, offset: const Offset(0, 10))],
+              border: Border.all(color: const Color(0x26FFFFFF)),
+              boxShadow: [BoxShadow(color: t.glow.withValues(alpha: .32), blurRadius: 20, offset: const Offset(0, 8))],
             ),
             child: InkWell(
               borderRadius: r,
@@ -164,7 +212,7 @@ class GhostButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final r = BorderRadius.circular(small ? 12 : 16);
+    final r = BorderRadius.circular(small ? 13 : 15);
     return Semantics(
       button: true,
       enabled: onPressed != null,
@@ -175,7 +223,7 @@ class GhostButton extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: r,
             color: t.card,
-            border: Border.all(color: t.line2),
+            border: Border.all(color: t.line2.withValues(alpha: .7)),
           ),
           child: InkWell(
             borderRadius: r,
@@ -214,18 +262,22 @@ class AppBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final (bg, fg) = switch (tone) {
-      BadgeTone.accent => (t.hi, t.tx),
-      BadgeTone.ok => (const Color(0x24A4EBCA), ThemeTokens.ok),
-      BadgeTone.warn => (const Color(0x29E6B45A), ThemeTokens.warn),
-      BadgeTone.off => (const Color(0x24A096BE), const Color(0xFFB9B3CF)),
+    final (bg, fg, border) = switch (tone) {
+      BadgeTone.accent => (t.hi.withValues(alpha: .85), t.tx, t.line2.withValues(alpha: .55)),
+      BadgeTone.ok => (const Color(0x1F10B981), ThemeTokens.ok, const Color(0x4D10B981)),
+      BadgeTone.warn => (const Color(0x24F59E0B), ThemeTokens.warn, const Color(0x4DF59E0B)),
+      BadgeTone.off => (const Color(0x1F94A3B8), const Color(0xFFCBD5E1), const Color(0x3394A3B8)),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(8)),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(99),
+        border: Border.all(color: border),
+      ),
       child: Text(
         text,
-        style: TextStyle(color: fg, fontSize: 11, fontWeight: FontWeight.w700, height: 1.5),
+        style: TextStyle(color: fg, fontSize: 11, fontWeight: FontWeight.w700, height: 1.45),
       ),
     );
   }

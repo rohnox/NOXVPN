@@ -280,19 +280,22 @@ class _GlassNav extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: r,
-        boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 24, offset: Offset(0, 8))],
+        boxShadow: [
+          BoxShadow(color: t.glow.withValues(alpha: .16), blurRadius: 28, offset: const Offset(0, 10)),
+          const BoxShadow(color: Color(0x7A03050E), blurRadius: 24, offset: Offset(0, 10)),
+        ],
       ),
       child: ClipRRect(
         borderRadius: r,
         child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+          filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
           child: Container(
             height: height,
             padding: const EdgeInsets.all(5),
             decoration: BoxDecoration(
               borderRadius: r,
-              color: t.base2.withValues(alpha: .84),
-              border: Border.all(color: t.line2),
+              color: Color.alphaBlend(t.card, t.base2).withValues(alpha: .86),
+              border: Border.all(color: t.line2.withValues(alpha: .75)),
             ),
             child: Row(
               // the row follows the language direction: the first tab is on the right in RTL
@@ -312,12 +315,15 @@ class _GlassNav extends StatelessWidget {
                             borderRadius: BorderRadius.circular((height - 10) / 2),
                             gradient: i == index
                                 ? LinearGradient(
-                                    begin: Alignment.topCenter,
-                                    end: Alignment.bottomCenter,
-                                    colors: [t.a2.withValues(alpha: .22), t.hi.withValues(alpha: .58)],
+                                    begin: AlignmentDirectional.topStart,
+                                    end: AlignmentDirectional.bottomEnd,
+                                    colors: [
+                                      t.a3.withValues(alpha: .28),
+                                      t.a2.withValues(alpha: .18),
+                                    ],
                                   )
                                 : null,
-                            border: i == index ? Border.all(color: t.line2.withValues(alpha: .85)) : null,
+                            border: i == index ? Border.all(color: t.line2.withValues(alpha: .9)) : null,
                           ),
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,

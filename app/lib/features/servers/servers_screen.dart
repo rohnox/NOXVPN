@@ -554,7 +554,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
   }
 }
 
-/// One-tap glass action pill on the Servers screen (test ping, fastest, update subscription).
+/// One-tap frosted glass action pill on the Servers screen (test ping, fastest, update subscription).
 class _QuickPill extends StatelessWidget {
   const _QuickPill({super.key, required this.icon, required this.label, this.accent = false, this.onTap});
 
@@ -568,7 +568,7 @@ class _QuickPill extends StatelessWidget {
     final t = context.tokens;
     final r = BorderRadius.circular(14);
     final enabled = onTap != null;
-    final fg = accent ? ThemeTokens.aqua : t.tx2;
+    final fg = accent ? t.btx : t.tx;
     return Semantics(
       button: true,
       enabled: enabled,
@@ -581,8 +581,18 @@ class _QuickPill extends StatelessWidget {
           child: Ink(
             decoration: BoxDecoration(
               borderRadius: r,
-              color: accent ? ThemeTokens.aqua.withValues(alpha: .14) : t.card,
-              border: Border.all(color: accent ? ThemeTokens.aqua.withValues(alpha: .45) : t.line2),
+              color: accent ? null : t.card,
+              gradient: accent
+                  ? LinearGradient(
+                      begin: AlignmentDirectional.centerStart,
+                      end: AlignmentDirectional.centerEnd,
+                      colors: [t.btn1, t.btn2],
+                    )
+                  : null,
+              border: Border.all(color: accent ? const Color(0x2EFFFFFF) : t.line2.withValues(alpha: .72)),
+              boxShadow: accent
+                  ? [BoxShadow(color: t.glow.withValues(alpha: .26), blurRadius: 14, offset: const Offset(0, 4))]
+                  : null,
             ),
             child: InkWell(
               borderRadius: r,
@@ -599,7 +609,7 @@ class _QuickPill extends StatelessWidget {
                       Text(
                         label,
                         maxLines: 1,
-                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: accent ? t.tx2 : t.tx),
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: accent ? t.btx : t.tx2),
                       ),
                     ],
                   ),

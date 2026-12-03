@@ -179,11 +179,11 @@ class ConfigBox extends ConsumerWidget {
     );
 
     Widget panel() => DecoratedBox(
-      // one glass panel: the flag is at full strength on the far side, text must not sit on it
+      // Frosted dark glass telemetry panel matching NOX web dashboard tiles
       decoration: BoxDecoration(
-        color: t.base2.withValues(alpha: .88),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: connected ? ThemeTokens.aqua.withValues(alpha: .35) : t.line),
+        color: Color.alphaBlend(t.card, t.base).withValues(alpha: .90),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: connected ? ThemeTokens.ok.withValues(alpha: .38) : t.line),
       ),
       child: Padding(
         padding: EdgeInsets.symmetric(horizontal: 12, vertical: tight ? 6 : 8),
@@ -241,7 +241,7 @@ class ConfigBox extends ConsumerWidget {
                 Expanded(
                   child: _Speed(
                     icon: Icons.arrow_upward_rounded,
-                    tint: t.a2,
+                    tint: t.a3,
                     label: l.cfgUpSpeed,
                     rate: live ? rate(status.uplink) : (checked ? dash : rate(0)),
                     total: live ? l.cfgTotalOf(formatBytes(status.uplinkTotal, lang: lang, digits: digits)) : null,

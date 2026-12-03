@@ -34,8 +34,32 @@ class WelcomeScreen extends ConsumerWidget {
                   child: Text(l.welcomeSkip, style: TextStyle(color: t.tx)),
                 ),
               ),
-              Image.asset(BrandConfig.logoAsset, width: 88, height: 88),
-              const SizedBox(height: 8),
+              Center(
+                child: Container(
+                  width: 96,
+                  height: 96,
+                  padding: const EdgeInsets.all(1.5),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [t.a3.withValues(alpha: .72), t.a2.withValues(alpha: .62)],
+                    ),
+                    boxShadow: [
+                      BoxShadow(color: t.glow.withValues(alpha: .35), blurRadius: 28, offset: const Offset(0, 8)),
+                    ],
+                  ),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: t.base2,
+                    ),
+                    child: Center(child: Image.asset(BrandConfig.logoAsset, width: 62, height: 62)),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
               const Text(
                 BrandConfig.shortName,
                 textAlign: TextAlign.center,

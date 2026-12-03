@@ -427,23 +427,30 @@ class _FabVisual extends StatelessWidget {
       alignment: Alignment.center,
       clipBehavior: Clip.none,
       children: [
-        // Subtle ambient outer ring while idle so the centred orb feels anchored and substantial.
+        // Subtle velvety violet-to-ice outer ring while idle so the orb echoes the NOX web accent.
         if (!on && !connecting)
           OverflowBox(
             maxWidth: double.infinity,
             maxHeight: double.infinity,
             child: Container(
-              width: size + 12 * k,
-              height: size + 12 * k,
+              width: size + 14 * k,
+              height: size + 14 * k,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: const Color(0x0D22D3EE),
-                border: Border.all(color: ThemeTokens.fabOffBorder.withValues(alpha: locked ? .18 : .45)),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    const Color(0x22A78BFA).withValues(alpha: locked ? .06 : .14),
+                    const Color(0x227DD3FC).withValues(alpha: locked ? .04 : .12),
+                  ],
+                ),
+                border: Border.all(color: ThemeTokens.fabOffBorder.withValues(alpha: locked ? .20 : .55)),
               ),
             ),
           ),
         // The light behind the button: a translucent halo with a gentle breathing green glow while connected;
-        // a luminous cyan one while connecting.
+        // a velvety violet-to-sky aura while connecting.
         AnimatedBuilder(
           animation: breath,
           builder: (context, _) {
@@ -456,11 +463,11 @@ class _FabVisual extends StatelessWidget {
                 duration: dur,
                 opacity: lit ? 1 : 0,
                 child: Container(
-                  width: 86 * k,
-                  height: 86 * k,
+                  width: 88 * k,
+                  height: 88 * k,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: on ? ThemeTokens.fabHalo : const Color(0x2422D3EE),
+                    color: on ? ThemeTokens.fabHalo : const Color(0x297C3AED),
                     boxShadow: on
                         ? [
                             BoxShadow(
@@ -468,7 +475,7 @@ class _FabVisual extends StatelessWidget {
                               blurRadius: 30,
                             ),
                           ]
-                        : const [BoxShadow(color: ThemeTokens.fabConnGlow, blurRadius: 24)],
+                        : const [BoxShadow(color: ThemeTokens.fabConnGlow, blurRadius: 26)],
                   ),
                 ),
               ),
@@ -485,8 +492,8 @@ class _FabVisual extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
                 colors: on
                     ? const [ThemeTokens.fabOnTop, ThemeTokens.fabOnBottom]
                     : connecting
@@ -501,7 +508,7 @@ class _FabVisual extends StatelessWidget {
                     : ThemeTokens.fabOffBorder,
                 width: 1.75,
               ),
-              boxShadow: const [BoxShadow(color: ThemeTokens.fabShadow, blurRadius: 18, offset: Offset(0, 6))],
+              boxShadow: const [BoxShadow(color: ThemeTokens.fabShadow, blurRadius: 20, offset: Offset(0, 8))],
             ),
             child: Icon(Icons.power_settings_new_rounded, size: size * .46, color: ThemeTokens.fabIcon),
           ),

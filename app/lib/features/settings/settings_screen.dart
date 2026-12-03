@@ -53,10 +53,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [t.a2.withValues(alpha: .22), t.hi.withValues(alpha: .42)],
+            colors: [t.a3.withValues(alpha: .28), t.a2.withValues(alpha: .16)],
           ),
           borderRadius: BorderRadius.circular(13),
-          border: Border.all(color: t.line2.withValues(alpha: .7)),
+          border: Border.all(color: t.line2.withValues(alpha: .65)),
         ),
         child: Icon(groupIcon(g), color: t.a1, size: 21),
       ),

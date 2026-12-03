@@ -54,26 +54,26 @@ class ThemeTokens {
   /// Primary button gradient (top, bottom) and its text color.
   final Color btn1, btn2, btx;
 
-  // Shared, theme-independent colors.
-  static const Color text = Color(0xFFEEEAF7);
-  static const Color muted = Color(0xFFB8B2CE); // 4.5:1 on every theme's glow (theme_tokens_test)
+  // Shared, theme-independent colors (aligned with the NOX Aurora Dark Glass web palette).
+  static const Color text = Color(0xFFF8FAFC);
+  static const Color muted = Color(0xFFB8C0D4); // 4.5:1 on every theme's glow (theme_tokens_test)
   static const Color ok = Color(0xFFA4EBCA);
   static const Color warn = Color(0xFFF2D293);
   static const Color err = Color(0xFFF3B9AE);
 
   /// Bottom bar, tabs not selected (icon, label). Checked for contrast in theme_tokens_test.
-  static const Color navIcon = Color(0xFF8C86A8);
-  static const Color navLabel = Color(0xFFA29CBC);
+  static const Color navIcon = Color(0xFF94A3B8);
+  static const Color navLabel = Color(0xFFA8B5CC);
 
-  // Floating connect button (revision 5). Theme-independent: it must look the same on every theme.
-  /// Off: ultra-dark glass gradient, hairline border and crisp icon.
-  static const Color fabOffTop = Color(0xFF151C2B);
-  static const Color fabOffBottom = Color(0xFF0B0E14);
-  static const Color fabOffBorder = Color(0x3322D3EE);
+  // Floating connect orb (NOX Aurora Dark Glass). Theme-independent so state meaning stays unmistakable.
+  /// Off: midnight frosted glass gradient with subtle violet-ice hairline border and crisp icon.
+  static const Color fabOffTop = Color(0xFF171E38);
+  static const Color fabOffBottom = Color(0xFF0B0F1E);
+  static const Color fabOffBorder = Color(0x66A78BFA);
   static const Color fabIcon = Color(0xFFFFFFFF);
-  static const Color fabOnBorder = Color(0x4DFFFFFF);
-  static const Color fabShadow = Color(0x73000000);
-  static const Color pillButtonFill = Color(0x14FFFFFF);
+  static const Color fabOnBorder = Color(0x59FFFFFF);
+  static const Color fabShadow = Color(0x8003050E);
+  static const Color pillButtonFill = Color(0x18FFFFFF);
 
   /// Connected: emerald gradient, halo ring and breathing glow.
   static const Color fabOnTop = Color(0xFF10B981);
@@ -81,25 +81,25 @@ class ThemeTokens {
   static const Color fabHalo = Color(0x3D10B981);
   static const Color fabGlow = Color(0x7A10B981);
 
-  /// Connecting: luminous cyan disc (emerald comes only when the tunnel is really up).
-  static const Color fabConnTop = Color(0xFF38BDF8);
-  static const Color fabConnBottom = Color(0xFF06B6D4);
-  static const Color fabConnBorder = Color(0x66FFFFFF);
-  static const Color fabConnRing = Color(0xFFCFFAFE);
-  static const Color fabConnGlow = Color(0x6622D3EE);
+  /// Connecting: NOX signature Violet -> Ice-Blue gradient with sky ring.
+  static const Color fabConnTop = Color(0xFF7C3AED);
+  static const Color fabConnBottom = Color(0xFF0EA5E9);
+  static const Color fabConnBorder = Color(0x73FFFFFF);
+  static const Color fabConnRing = Color(0xFF7DD3FC);
+  static const Color fabConnGlow = Color(0x667C3AED);
 
   /// Failed ring (warm, short) and the Ping pill.
   static const Color fabFailed = Color(0xFFE8935A);
-  static const Color fabPingFill = Color(0xE60B0E14);
-  static const Color fabPingBorder = Color(0x3322D3EE);
+  static const Color fabPingFill = Color(0xE6101426);
+  static const Color fabPingBorder = Color(0x4D7DD3FC);
 
-  /// Usage pill on Home: cyan outline and aqua "data left" number.
-  static const Color aqua = Color(0xFF22D3EE);
-  static const Color pillFill = Color(0xB30B0E14);
+  /// Usage pill on Home: website ice-blue outline and frosted midnight glass fill.
+  static const Color aqua = Color(0xFF7DD3FC);
+  static const Color pillFill = Color(0xD9101426);
 
-  /// Flag cards: thin cyan-tinted glass border and glow.
-  static const Color flagBorder = Color(0x5922D3EE);
-  static const Color flagGlow = Color(0xFF22D3EE);
+  /// Flag cards: subtle ice-blue glass border and velvety violet ambient glow.
+  static const Color flagBorder = Color(0x3D7DD3FC);
+  static const Color flagGlow = Color(0xFF7C3AED);
 
   static ThemeTokens byId(String id) => all.firstWhere((t) => t.id == id, orElse: () => softPurple);
 
@@ -220,28 +220,28 @@ class ThemeTokens {
     btx: const Color(0xFFFFFFFF),
   );
 
-  /// NOX Ultra-Dark Glassmorphism palette (#070A10 / #0B0E14 + Cyan #22D3EE & Emerald #10B981).
+  /// NOX Website Aurora Frosted Dark Glass palette (#070913 / #0B0F1E + Velvety Violet #6D28D9 & Ice Blue #7DD3FC).
   static final aurora = ThemeTokens(
     id: 'aurora',
-    a1: const Color(0xFFCFFAFE),
-    a2: const Color(0xFF22D3EE),
-    a3: const Color(0xFF10B981),
-    tx: const Color(0xFF67E8F9),
-    tx2: const Color(0xFFCFFAFE),
-    tint: _c(34, 211, 238, .16),
-    tint2: _c(16, 185, 129, .12),
-    tint3: _c(16, 185, 129, .2),
-    base: const Color(0xFF070A10),
-    base2: const Color(0xFF0B0E14),
-    card: _c(11, 14, 20, .82),
-    hi: _c(34, 211, 238, .14),
-    line: _c(34, 211, 238, .12),
-    line2: _c(34, 211, 238, .26),
-    glow: _c(34, 211, 238, .4),
-    glow2: _c(16, 185, 129, .24),
-    btn1: const Color(0xFF22D3EE),
-    btn2: const Color(0xFF10B981),
-    btx: const Color(0xFF041114),
+    a1: const Color(0xFFE0F2FE),
+    a2: const Color(0xFF7DD3FC),
+    a3: const Color(0xFFA78BFA),
+    tx: const Color(0xFF7DD3FC),
+    tx2: const Color(0xFFE2E8F0),
+    tint: _c(109, 40, 217, .34),
+    tint2: _c(109, 40, 217, .12),
+    tint3: _c(56, 189, 248, .22),
+    base: const Color(0xFF070913),
+    base2: const Color(0xFF0B0F1E),
+    card: _c(16, 20, 38, .74),
+    hi: _c(109, 40, 217, .28),
+    line: _c(255, 255, 255, .09),
+    line2: _c(125, 211, 252, .28),
+    glow: _c(109, 40, 217, .46),
+    glow2: _c(56, 189, 248, .24),
+    btn1: const Color(0xFF6D28D9),
+    btn2: const Color(0xFF0369A1),
+    btx: const Color(0xFFFFFFFF),
   );
 
   static final oled = ThemeTokens(

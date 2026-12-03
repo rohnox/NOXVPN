@@ -66,12 +66,75 @@ ThemeData buildTheme(ThemeTokens t) {
     ),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith(
-        (s) => s.contains(WidgetState.selected) ? Colors.white : const Color(0xFF8D87A8),
+        (s) => s.contains(WidgetState.selected) ? Colors.white : const Color(0xFF94A3B8),
       ),
       trackColor: WidgetStateProperty.resolveWith(
-        (s) => s.contains(WidgetState.selected) ? t.btn2 : const Color(0xFF2B2545),
+        (s) => s.contains(WidgetState.selected) ? t.btn1 : const Color(0xFF1A203A),
       ),
-      trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
+      trackOutlineColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? t.line2 : t.line,
+      ),
+    ),
+    chipTheme: ChipThemeData(
+      backgroundColor: t.card,
+      selectedColor: t.hi,
+      disabledColor: t.card.withValues(alpha: .45),
+      side: BorderSide(color: t.line),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99)),
+      labelStyle: const TextStyle(
+        fontFamily: 'Vazirmatn',
+        fontSize: 12.5,
+        fontWeight: FontWeight.w600,
+        color: ThemeTokens.text,
+      ),
+      secondaryLabelStyle: TextStyle(
+        fontFamily: 'Vazirmatn',
+        fontSize: 12.5,
+        fontWeight: FontWeight.w700,
+        color: t.a1,
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+    ),
+    inputDecorationTheme: InputDecorationThemeData(
+      filled: true,
+      fillColor: t.card,
+      hintStyle: const TextStyle(color: ThemeTokens.muted, fontSize: 13.5),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: t.line),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: t.line2, width: 1.3),
+      ),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: t.line),
+      ),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: t.base2,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: t.line2),
+      ),
+    ),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: t.base2,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        side: BorderSide(color: t.line2),
+      ),
+    ),
+    popupMenuTheme: PopupMenuThemeData(
+      color: t.base2,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: t.line2),
+      ),
     ),
     snackBarTheme: SnackBarThemeData(
       backgroundColor: t.base2,

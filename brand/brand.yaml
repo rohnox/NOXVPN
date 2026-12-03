@@ -28,15 +28,15 @@ socials: []                  # list of {name, url}
 copyright: "© 2026 NOX VPN"
 
 # Colors, "#RRGGBB"
-primary_color: "#22D3EE"        # main brand color (Ultra-Dark Cyan accent)
-accent_color: "#10B981"         # second color (Emerald connected accent)
-notification_color: "#22D3EE"   # tint of the status-bar notification icon
+primary_color: "#7C3AED"        # main brand color (Velvety Violet matching NOX web)
+accent_color: "#38BDF8"         # second color (Ice Sky Blue matching NOX web)
+notification_color: "#7DD3FC"   # tint of the status-bar notification icon
 
 # Images (paths relative to this folder). Keep each file small (under 2 MB) so uploading in the browser works.
 logo: logo.png                          # in-app logo: transparent PNG, square, >= 256 px (512 is fine)
 icon: icon.png                          # classic/round launcher icon: square PNG, >= 512 px, full background (1024 is best)
 icon_foreground: icon_foreground.png    # adaptive icon front: transparent PNG, square, >= 512 px, artwork inside the middle 66%
-icon_background: "#070A10"              # adaptive icon back: a color "#RRGGBB" OR an image file name (square PNG)
+icon_background: "#070913"              # adaptive icon back: a color "#RRGGBB" OR an image file name (square PNG)
 icon_monochrome: icon_monochrome.png    # Android 13 themed icon: transparent PNG, square, >= 432 px, one solid color shape
 notification_icon: notification_icon.png  # status-bar icon: WHITE silhouette on transparent PNG, square, 48-512 px, simple shapes
 

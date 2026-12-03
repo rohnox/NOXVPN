@@ -217,11 +217,25 @@ class UsageCard extends ConsumerWidget {
             const SizedBox(height: 8),
             ClipRRect(
               borderRadius: BorderRadius.circular(99),
-              child: LinearProgressIndicator(
-                value: ratio,
-                minHeight: 8,
-                backgroundColor: t.line,
-                color: low ? ThemeTokens.warn : t.a2,
+              child: Container(
+                height: 8,
+                color: t.line.withValues(alpha: .95),
+                alignment: AlignmentDirectional.centerStart,
+                child: FractionallySizedBox(
+                  widthFactor: ratio,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(99),
+                      gradient: low
+                          ? const LinearGradient(colors: [ThemeTokens.warn, ThemeTokens.err])
+                          : LinearGradient(
+                              begin: AlignmentDirectional.centerStart,
+                              end: AlignmentDirectional.centerEnd,
+                              colors: [t.a3, t.a2],
+                            ),
+                    ),
+                  ),
+                ),
               ),
             ),
           ],
