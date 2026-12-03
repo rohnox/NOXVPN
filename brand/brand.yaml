@@ -78,7 +78,7 @@ panel_profile:
 
 # NOX Go backend API & embedded Mini-Store base URL (replace with your production domain before release;
 # can also be overridden at runtime in Settings -> Account -> Advanced -> NOX API URL).
-api_base_url: "https://my.noxapp.ir/mini-store?token=nox_live_1b50fc320ca488581816c535b60b22592c95a5e512df2722"
+api_base_url: "https://my.noxapp.ir/mini-store?token={MINI_STORE_TOKEN}"
 
 # Feature switches
 # The shop (buy / renew subscriptions inside the app). FALSE = the Shop tab shows a localized
