@@ -2,8 +2,8 @@ name: Build Android
 
 # Builds the app from the brand/ folder.
 #   * every push and pull request: the brand is validated first (seconds), then the checks run
-#   * push to main (when brand/** or the source changed), version tags (v*) and the "Run workflow" button: also builds the APK
-#   * version tags attach the APK to a GitHub Release and demand a REAL brand (placeholders are errors)
+#   * push to main (when brand/** or the source changed), version tags (v*) and the "Run workflow" button: builds all 4 APKs and publishes a GitHub Release
+#   * version tags additionally demand a REAL brand (placeholders are errors)
 # How to use it without a computer: brand/README.md
 on:
   push:
@@ -58,6 +58,8 @@ jobs:
     timeout-minutes: 60
     outputs:
       prefix: ${{ steps.meta.outputs.prefix }}
+      version_name: ${{ steps.meta.outputs.name }}
+      version_code: ${{ steps.meta.outputs.code }}
     defaults:
       run:
         working-directory: app
@@ -345,7 +347,7 @@ jobs:
             echo "- Signer certificate SHA-256: \`${{ steps.verify.outputs.cert }}\`"
             echo "- versionCode: ${{ steps.meta.outputs.code }}, versionName: ${{ steps.meta.outputs.name }}"
             echo
-            echo "**Download:** scroll to **Artifacts** at the bottom of [this page](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) and click \`${{ steps.meta.outputs.prefix }}-apk\`."
+            echo "**Download:** published on the [Releases page](${{ github.server_url }}/${{ github.repository }}/releases) and in **Artifacts** at the bottom of [this run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
@@ -355,10 +357,10 @@ jobs:
           retention-days: 30
           if-no-files-found: error
 
-  # ── 3. GitHub Release for version tags ─────────────────────────────────────────────────────
+  # ── 3. GitHub Release for every built output (main pushes, manual runs, and version tags) ──
   release:
     needs: build
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -367,7 +369,23 @@ jobs:
         with:
           name: ${{ needs.build.outputs.prefix }}-apk
           path: dist
+      - name: Determine release tag and title
+        id: rel
+        run: |
+          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            tag="${{ github.ref_name }}"
+            title="${{ github.ref_name }}"
+          else
+            tag="v${{ needs.build.outputs.version_name }}-b${{ github.run_number }}"
+            title="v${{ needs.build.outputs.version_name }} (Build ${{ github.run_number }})"
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "title=$title" >> "$GITHUB_OUTPUT"
       - uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ steps.rel.outputs.tag }}
+          name: ${{ steps.rel.outputs.title }}
+          target_commitish: ${{ github.sha }}
+          make_latest: 'true'
           files: dist/*
           generate_release_notes: true
