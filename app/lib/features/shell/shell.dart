@@ -237,7 +237,12 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
                 // above every tab, below dialogs and sheets (those are routes on top of the shell)
                 if (fab.everywhere || tab == homeTab)
                   Positioned.fill(
-                    child: FloatingConnectButton(area: area, onNeedServer: _needServer, onLocked: _locked),
+                    child: FloatingConnectButton(
+                      area: area,
+                      onNeedServer: _needServer,
+                      onLocked: _locked,
+                      centerDefault: tab == homeTab,
+                    ),
                   ),
               ],
             );

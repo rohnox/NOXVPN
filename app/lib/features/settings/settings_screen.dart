@@ -96,11 +96,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ),
         Expanded(
           child: ListView(
-            padding: EdgeInsets.fromLTRB(18, 12, 18, 28 + MediaQuery.paddingOf(context).bottom),
+            padding: const EdgeInsets.fromLTRB(18, 10, 18, 24),
             children: [
               if (!searching) ...[
                 for (var i = 0; i < sections.length; i++) ...[
-                  if (i > 0) const SizedBox(height: 12),
+                  if (i > 0) const SizedBox(height: 10),
                   SectionLabel(sections[i].$1),
                   ListGroup(children: [for (final g in sections[i].$2) groupTile(g)]),
                 ],
@@ -131,6 +131,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ],
           ),
         ),
+        SizedBox(height: MediaQuery.paddingOf(context).bottom),
       ],
     );
   }

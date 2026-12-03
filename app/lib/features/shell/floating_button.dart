@@ -41,7 +41,13 @@ FabLook fabLookFor(TunnelState shown, {required bool failedFlash, required bool 
 /// lives in the shell above every tab. Tap = connect / disconnect (a touch that moves less than
 /// 6 dp is a tap), drag = move, release = spring to the nearest left / right edge.
 class FloatingConnectButton extends ConsumerStatefulWidget {
-  const FloatingConnectButton({super.key, required this.area, required this.onNeedServer, required this.onLocked});
+  const FloatingConnectButton({
+    super.key,
+    required this.area,
+    required this.onNeedServer,
+    required this.onLocked,
+    this.centerDefault = true,
+  });
 
   /// The room the button may move in (inside the safe area, above the bottom menu).
   final Rect area;
@@ -51,6 +57,10 @@ class FloatingConnectButton extends ConsumerStatefulWidget {
 
   /// Tapped while the subscription has run out: the shell opens the usage details or the shop page.
   final VoidCallback onLocked;
+
+  /// True on Home: the unplaced default rests centred under the config box. On scrolling tabs
+  /// (Servers, Shop, Settings) it parks at the side margin so it never covers list rows.
+  final bool centerDefault;
 
   @override
   ConsumerState<FloatingConnectButton> createState() => _FloatingConnectButtonState();
@@ -116,16 +126,16 @@ class _FloatingConnectButtonState extends ConsumerState<FloatingConnectButton> w
     );
   }
 
-  /// Where the button rests when it is not being dragged: where the user left it, else the default
-  /// place - horizontally centred (button + pill) in the free zone under the config box.
+  /// Where the button rests when it is not being dragged: where the user left it, else centred in
+  /// the free zone under the config box on Home (or parked on the side edge on other tabs).
   Offset _restingPos(FabGeometry g, FabSettings cfg) {
     if (cfg.placed) return g.positionFor(cfg.fx, cfg.fy);
     final top = ref.read(homeZoneProvider);
-    final centerX = widget.area.left + (widget.area.width - g.size) / 2;
-    if (top == null) return g.clamp(Offset(centerX, g.positionFor(cfg.fx, cfg.fy).dy));
+    final defaultX = widget.centerDefault ? widget.area.left + (widget.area.width - g.size) / 2 : g.minX;
+    if (top == null) return g.clamp(Offset(defaultX, g.positionFor(cfg.fx, cfg.fy).dy));
     final group = g.size + (cfg.showPing ? _pillGap + _pillH : 0);
     final y = top + (widget.area.bottom - top - group) / 2;
-    return g.clamp(Offset(centerX, y));
+    return g.clamp(Offset(defaultX, y));
   }
 
   // ── idle dimming ───────────────────────────────────────────────────────────────────────────
