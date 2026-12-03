@@ -114,18 +114,16 @@ class ConnectionWatchdog {
   ConnectionWatchdog({
     this.interval = const Duration(seconds: 45),
     this.maxConsecutiveFailures = 2,
-    required Future<bool> Function() probe,
-    required Future<void> Function() onStalled,
-    bool Function()? shouldCheck,
-  }) : _probe = probe,
-       _onStalled = onStalled,
-       _shouldCheck = shouldCheck;
+    required this.probe,
+    required this.onStalled,
+    this.shouldCheck,
+  });
 
   final Duration interval;
   final int maxConsecutiveFailures;
-  final Future<bool> Function() _probe;
-  final Future<void> Function() _onStalled;
-  final bool Function()? _shouldCheck;
+  final Future<bool> Function() probe;
+  final Future<void> Function() onStalled;
+  final bool Function()? shouldCheck;
 
   Timer? _timer;
   bool _running = false;
@@ -149,10 +147,11 @@ class ConnectionWatchdog {
   /// Executes one health probe tick (also callable directly in unit tests).
   Future<void> tick() async {
     if (_running) return;
-    if (_shouldCheck != null && !_shouldCheck()) return;
+    final check = shouldCheck;
+    if (check != null && !check()) return;
     _running = true;
     try {
-      final ok = await _probe();
+      final ok = await probe();
       if (ok) {
         _consecutiveFailures = 0;
         return;
@@ -160,7 +159,7 @@ class ConnectionWatchdog {
       _consecutiveFailures++;
       if (_consecutiveFailures >= maxConsecutiveFailures) {
         _consecutiveFailures = 0;
-        await _onStalled();
+        await onStalled();
       }
     } on Object {
       // Watchdog errors must never crash the active tunnel state machine.

@@ -269,11 +269,12 @@ jobs:
           echo "name=$name" >> "$GITHUB_OUTPUT"
           echo "code=$code" >> "$GITHUB_OUTPUT"
 
-      - name: Build the universal APK (all Android ABIs)
-        # Single universal APK bundling armeabi-v7a, arm64-v8a and x86_64.
+      - name: Build Android APKs (Universal + 3 split ABIs)
+        # Builds 4 release APKs: universal (all ABIs) + arm64-v8a + armeabi-v7a + x86_64.
         # Configure Gradle heap and disable the daemon so 7 GB GitHub runners never OOM-kill Gradle.
         run: |
-          mkdir -p "$HOME/.gradle"
+          set -euo pipefail
+          mkdir -p "$HOME/.gradle" ../dist
           cat <<'EOF' > "$HOME/.gradle/gradle.properties"
           org.gradle.jvmargs=-Xmx3584m -XX:MaxMetaspaceSize=1024m -XX:ReservedCodeCacheSize=512m
           org.gradle.daemon=false
@@ -281,46 +282,70 @@ jobs:
           EOF
           free -h
           df -h /
+
+          base="${{ steps.meta.outputs.prefix }}-${{ steps.meta.outputs.name }}-b${{ github.run_number }}"
+
+          echo "== Building Universal APK (armeabi-v7a, arm64-v8a, x86_64)..."
           flutter build apk --release --target-platform android-arm,android-arm64,android-x64 \
             --build-name ${{ steps.meta.outputs.name }} --build-number ${{ steps.meta.outputs.code }}
+          cp build/app/outputs/flutter-apk/app-release.apk "../dist/${base}-universal.apk"
 
-      - name: Collect the files
+          echo "== Building Split-ABI APKs (arm64-v8a, armeabi-v7a, x86_64)..."
+          flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64,android-x64 \
+            --build-name ${{ steps.meta.outputs.name }} --build-number ${{ steps.meta.outputs.code }}
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "../dist/${base}-arm64-v8a.apk"
+          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk "../dist/${base}-armeabi-v7a.apk"
+          cp build/app/outputs/flutter-apk/app-x86_64-release.apk "../dist/${base}-x86_64.apk"
+
+      - name: Collect and verify all 4 APKs
         run: |
           set -euo pipefail
-          mkdir -p ../dist
-          apk=build/app/outputs/flutter-apk/app-release.apk
-          entries=$(unzip -Z1 "$apk")
-          for abi in armeabi-v7a arm64-v8a x86_64; do
-            echo "$entries" | grep -q "^lib/${abi}/libflutter\.so$" || { echo "::error::APK missing Flutter library for ${abi}"; exit 1; }
-            echo "$entries" | grep -Eq "^lib/${abi}/lib(box|gojni)\.so$" || { echo "::error::APK missing VPN core library for ${abi}"; exit 1; }
-          done
-          out="../dist/${{ steps.meta.outputs.prefix }}-${{ steps.meta.outputs.name }}-b${{ github.run_number }}-universal.apk"
-          cp "$apk" "$out"
-          (cd ../dist && sha256sum "$(basename "$out")" > SHA256SUMS.txt)
-          ls -l ../dist
+          base="${{ steps.meta.outputs.prefix }}-${{ steps.meta.outputs.name }}-b${{ github.run_number }}"
 
-      - name: Check the signature
+          # Verify universal APK bundles all 3 ABIs
+          u_entries=$(unzip -Z1 "../dist/${base}-universal.apk")
+          for abi in armeabi-v7a arm64-v8a x86_64; do
+            echo "$u_entries" | grep -q "^lib/${abi}/libflutter\.so$" || { echo "::error::Universal APK missing Flutter library for ${abi}"; exit 1; }
+            echo "$u_entries" | grep -Eq "^lib/${abi}/lib(box|gojni)\.so$" || { echo "::error::Universal APK missing VPN core library for ${abi}"; exit 1; }
+          done
+
+          # Verify each split APK bundles its target ABI
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            entries=$(unzip -Z1 "../dist/${base}-${abi}.apk")
+            echo "$entries" | grep -q "^lib/${abi}/libflutter\.so$" || { echo "::error::${abi} APK missing Flutter library"; exit 1; }
+            echo "$entries" | grep -Eq "^lib/${abi}/lib(box|gojni)\.so$" || { echo "::error::${abi} APK missing VPN core library"; exit 1; }
+          done
+
+          (cd ../dist && sha256sum *.apk > SHA256SUMS.txt)
+          ls -lh ../dist
+
+      - name: Check signatures of all 4 APKs
         id: verify
         run: |
+          set -euo pipefail
           apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
-          "$apksigner" verify --verbose --print-certs ../dist/*.apk | tee "$RUNNER_TEMP/apksigner.txt" | head -12
+          for apk in ../dist/*.apk; do
+            echo "== Verifying $(basename "$apk")"
+            "$apksigner" verify --verbose --print-certs "$apk" | tee "$RUNNER_TEMP/apksigner.txt" | head -12
+          done
           cert=$(sed -n 's/.*certificate SHA-256 digest: //p' "$RUNNER_TEMP/apksigner.txt" | head -1)
           echo "cert=$cert" >> "$GITHUB_OUTPUT"
 
       - name: Run summary
         run: |
           {
-            echo '### APK (Universal)'
+            echo '### Android APKs (Universal + 3 Split ABIs)'
             echo
-            echo "- File: \`$(ls ../dist/*.apk | xargs -n1 basename)\`"
-            echo "- Supported ABIs: \`armeabi-v7a\`, \`arm64-v8a\`, \`x86_64\`"
+            for apk in ../dist/*.apk; do
+              size=$(du -h "$apk" | cut -f1)
+              echo "- \`$(basename "$apk")\` (${size})"
+            done
+            echo
             echo "- Signed with the release key: **${{ steps.signing.outputs.signed == 'true' && 'yes' || 'NO (debug key, test only)' }}**"
             echo "- Signer certificate SHA-256: \`${{ steps.verify.outputs.cert }}\`"
             echo "- versionCode: ${{ steps.meta.outputs.code }}, versionName: ${{ steps.meta.outputs.name }}"
             echo
             echo "**Download:** scroll to **Artifacts** at the bottom of [this page](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) and click \`${{ steps.meta.outputs.prefix }}-apk\`."
-            echo
-            echo 'The first file inside the zip is the universal APK; SHA256SUMS.txt lets anyone check it.'
           } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4

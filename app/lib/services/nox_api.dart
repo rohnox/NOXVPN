@@ -170,13 +170,12 @@ String? validateNoxApiBaseUrl(String raw) {
 
 /// Clean client for the NOX Go Fiber backend (`/api/v1/*`) and embedded Mini-Store (`/mini-store`).
 class NoxApi {
-  NoxApi({required String baseUrl, required SecretStore secrets, NoxHttpTransport? transport})
+  NoxApi({required String baseUrl, required this.secrets, NoxHttpTransport? transport})
     : _baseUrl = _normalizeBase(baseUrl),
-      _secrets = secrets,
       _transport = transport ?? IoNoxHttpTransport();
 
   final String _baseUrl;
-  final SecretStore _secrets;
+  final SecretStore secrets;
   final NoxHttpTransport _transport;
 
   String get baseUrl => _baseUrl;
@@ -203,7 +202,7 @@ class NoxApi {
     if (token.isEmpty || rawUser is! Map<String, dynamic>) {
       throw const NoxApiException('Invalid login response', code: 'bad_answer');
     }
-    await _secrets.write(_noxJwtKey, token);
+    await secrets.write(_noxJwtKey, token);
     return NoxAuthResult(token: token, user: NoxUser.fromJson(rawUser));
   }
 
@@ -225,9 +224,9 @@ class NoxApi {
     return [for (final item in raw.whereType<Map<String, dynamic>>()) NoxSubscription.fromJson(item)];
   }
 
-  Future<String?> readToken() => _secrets.read(_noxJwtKey);
+  Future<String?> readToken() => secrets.read(_noxJwtKey);
 
-  Future<void> logout() => _secrets.delete(_noxJwtKey);
+  Future<void> logout() => secrets.delete(_noxJwtKey);
 
   /// Builds the embedded Mini-Store URL with automatic user token handoff (`/mini-store?token=...`).
   Uri? miniStoreUri({String? miniStoreToken}) {

@@ -13,6 +13,14 @@ import '../shell/shell.dart' show shellTabProvider, shopTab;
 import 'subscription_edit_screen.dart';
 import 'usage_card.dart';
 
+VoidCallback? _renewCallback(BuildContext context, WidgetRef ref) {
+  if (!ref.watch(shopEnabledProvider)) return null;
+  return () {
+    ref.read(shellTabProvider.notifier).go(shopTab);
+    Navigator.of(context).popUntil((route) => route.isFirst);
+  };
+}
+
 /// Design board 09: all subscriptions with their real usage.
 class SubscriptionsScreen extends ConsumerWidget {
   const SubscriptionsScreen({super.key});
@@ -31,12 +39,7 @@ class SubscriptionsScreen extends ConsumerWidget {
           UsageCard(
             sub: sub,
             onTap: () => push(SubscriptionDetailScreen(subscriptionId: sub.id)),
-            onRenew: ref.watch(shopEnabledProvider)
-                ? () {
-                    ref.read(shellTabProvider.notifier).go(shopTab);
-                    Navigator.of(context).popUntil((route) => route.isFirst);
-                  }
-                : null,
+            onRenew: _renewCallback(context, ref),
           ),
           SubscriptionActions(sub: sub),
           const SizedBox(height: 6),
@@ -159,7 +162,7 @@ class _SubscriptionDetailScreenState extends ConsumerState<SubscriptionDetailScr
     return SubPage(
       title: sub.name,
       children: [
-        UsageCard(sub: sub, onRenew: renewAction(context, ref, sub)),
+        UsageCard(sub: sub, onRenew: _renewCallback(context, ref)),
         SubscriptionActions(
           sub: sub,
           onDeleted: () {
