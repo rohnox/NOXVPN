@@ -114,7 +114,7 @@ class ConfigBox extends ConsumerWidget {
             softWrap: false,
             style: const TextStyle(color: ThemeTokens.ok, fontWeight: FontWeight.w800, fontSize: 12.5),
           ),
-        ] else if (status.state == TunnelState.connecting) ...[
+        ] else if (status.state == TunnelState.connecting)
           Container(
             width: 8,
             height: 8,
@@ -124,14 +124,6 @@ class ConfigBox extends ConsumerWidget {
               boxShadow: [BoxShadow(color: ThemeTokens.aqua.withValues(alpha: .65), blurRadius: 8)],
             ),
           ),
-          const SizedBox(width: 6),
-          Text(
-            l.homeConnecting,
-            maxLines: 1,
-            softWrap: false,
-            style: const TextStyle(color: ThemeTokens.aqua, fontWeight: FontWeight.w700, fontSize: 12),
-          ),
-        ],
         // the core badge and the ping, at the end of the row; they shrink a little before they can overflow
         Expanded(
           child: Padding(
