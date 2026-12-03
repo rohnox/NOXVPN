@@ -20,11 +20,7 @@ class ThemedBackground extends StatelessWidget {
     final t = context.tokens;
     return DecoratedBox(
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [t.base, t.base2],
-        ),
+        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [t.base, t.base2]),
       ),
       child: Stack(
         fit: StackFit.expand,
@@ -79,19 +75,11 @@ class AppCard extends StatelessWidget {
           gradient: LinearGradient(
             begin: AlignmentDirectional.topStart,
             end: AlignmentDirectional.bottomEnd,
-            colors: [
-              t.a3.withValues(alpha: .46),
-              t.line.withValues(alpha: .85),
-              t.a2.withValues(alpha: .40),
-            ],
+            colors: [t.a3.withValues(alpha: .46), t.line.withValues(alpha: .85), t.a2.withValues(alpha: .40)],
             stops: const [0, .48, 1],
           ),
           boxShadow: [
-            BoxShadow(
-              color: t.glow.withValues(alpha: .20),
-              blurRadius: 24,
-              offset: const Offset(0, 10),
-            ),
+            BoxShadow(color: t.glow.withValues(alpha: .20), blurRadius: 24, offset: const Offset(0, 10)),
             const BoxShadow(color: Color(0x5203050E), blurRadius: 18, offset: Offset(0, 8)),
           ],
         ),
@@ -105,10 +93,7 @@ class AppCard extends StatelessWidget {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [
-                    Color.alphaBlend(t.hi.withValues(alpha: .55), t.card),
-                    t.card,
-                  ],
+                  colors: [Color.alphaBlend(t.hi.withValues(alpha: .55), t.card), t.card],
                   stops: const [0, .62],
                 ),
               ),

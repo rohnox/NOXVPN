@@ -30,10 +30,7 @@ class NoxAuroraHero extends StatefulWidget {
 }
 
 class _NoxAuroraHeroState extends State<NoxAuroraHero> with SingleTickerProviderStateMixin {
-  late final AnimationController _ctrl = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 2600),
-  );
+  late final AnimationController _ctrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 2600));
 
   bool get _shouldAnimate =>
       widget.animate &&
@@ -99,6 +96,8 @@ class _NoxAuroraHeroState extends State<NoxAuroraHero> with SingleTickerProvider
         final ringSize = math.min(h * .88, w * .82).clamp(112.0, 236.0);
         final medallion = (ringSize * .44).clamp(52.0, 96.0);
         final logoSize = (medallion * .58).clamp(30.0, 56.0);
+        final fallback = Icon(Icons.shield_rounded, size: logoSize * .72, color: secondaryAccent);
+        final pillBorder = connected ? ThemeTokens.ok.withValues(alpha: .45) : t.line2.withValues(alpha: .72);
 
         return Center(
           child: SizedBox(
@@ -172,10 +171,7 @@ class _NoxAuroraHeroState extends State<NoxAuroraHero> with SingleTickerProvider
                             gradient: LinearGradient(
                               begin: Alignment.topCenter,
                               end: Alignment.bottomCenter,
-                              colors: [
-                                Color.alphaBlend(t.hi.withValues(alpha: .42), t.base2),
-                                t.base,
-                              ],
+                              colors: [Color.alphaBlend(t.hi.withValues(alpha: .42), t.base2), t.base],
                             ),
                           ),
                           child: Center(
@@ -184,11 +180,7 @@ class _NoxAuroraHeroState extends State<NoxAuroraHero> with SingleTickerProvider
                               width: logoSize,
                               height: logoSize,
                               fit: BoxFit.contain,
-                              errorBuilder: (_, _, _) => Icon(
-                                Icons.shield_rounded,
-                                size: logoSize * .72,
-                                color: secondaryAccent,
-                              ),
+                              errorBuilder: (_, _, _) => fallback,
                             ),
                           ),
                         ),
@@ -199,11 +191,7 @@ class _NoxAuroraHeroState extends State<NoxAuroraHero> with SingleTickerProvider
                         decoration: BoxDecoration(
                           color: Color.alphaBlend(t.card, t.base2).withValues(alpha: .90),
                           borderRadius: BorderRadius.circular(99),
-                          border: Border.all(
-                            color: connected
-                                ? ThemeTokens.ok.withValues(alpha: .45)
-                                : t.line2.withValues(alpha: .72),
-                          ),
+                          border: Border.all(color: pillBorder),
                         ),
                         child: Directionality(
                           textDirection: TextDirection.ltr,

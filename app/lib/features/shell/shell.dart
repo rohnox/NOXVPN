@@ -317,10 +317,7 @@ class _GlassNav extends StatelessWidget {
                                 ? LinearGradient(
                                     begin: AlignmentDirectional.topStart,
                                     end: AlignmentDirectional.bottomEnd,
-                                    colors: [
-                                      t.a3.withValues(alpha: .28),
-                                      t.a2.withValues(alpha: .18),
-                                    ],
+                                    colors: [t.a3.withValues(alpha: .28), t.a2.withValues(alpha: .18)],
                                   )
                                 : null,
                             border: i == index ? Border.all(color: t.line2.withValues(alpha: .9)) : null,

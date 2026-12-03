@@ -427,7 +427,7 @@ class _FabVisual extends StatelessWidget {
       alignment: Alignment.center,
       clipBehavior: Clip.none,
       children: [
-        // Subtle velvety violet-to-ice outer ring while idle so the orb echoes the NOX web accent.
+        // Subtle deep-blue to sky-blue outer ring while idle so the orb echoes the NOX web accent.
         if (!on && !connecting)
           OverflowBox(
             maxWidth: double.infinity,
@@ -441,8 +441,8 @@ class _FabVisual extends StatelessWidget {
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: [
-                    const Color(0x22A78BFA).withValues(alpha: locked ? .06 : .14),
-                    const Color(0x227DD3FC).withValues(alpha: locked ? .04 : .12),
+                    const Color(0x263B82F6).withValues(alpha: locked ? .06 : .16),
+                    const Color(0x2438BDF8).withValues(alpha: locked ? .04 : .14),
                   ],
                 ),
                 border: Border.all(color: ThemeTokens.fabOffBorder.withValues(alpha: locked ? .20 : .55)),
@@ -450,7 +450,7 @@ class _FabVisual extends StatelessWidget {
             ),
           ),
         // The light behind the button: a translucent halo with a gentle breathing green glow while connected;
-        // a velvety violet-to-sky aura while connecting.
+        // a deep royal-blue to sky-blue aura while connecting.
         AnimatedBuilder(
           animation: breath,
           builder: (context, _) {
@@ -467,7 +467,7 @@ class _FabVisual extends StatelessWidget {
                   height: 88 * k,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: on ? ThemeTokens.fabHalo : const Color(0x297C3AED),
+                    color: on ? ThemeTokens.fabHalo : const Color(0x2B1D4ED8),
                     boxShadow: on
                         ? [
                             BoxShadow(

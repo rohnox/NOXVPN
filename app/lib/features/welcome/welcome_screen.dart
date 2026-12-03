@@ -51,10 +51,7 @@ class WelcomeScreen extends ConsumerWidget {
                     ],
                   ),
                   child: Container(
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: t.base2,
-                    ),
+                    decoration: BoxDecoration(shape: BoxShape.circle, color: t.base2),
                     child: Center(child: Image.asset(BrandConfig.logoAsset, width: 62, height: 62)),
                   ),
                 ),

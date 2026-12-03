@@ -69,11 +69,9 @@ ThemeData buildTheme(ThemeTokens t) {
         (s) => s.contains(WidgetState.selected) ? Colors.white : const Color(0xFF94A3B8),
       ),
       trackColor: WidgetStateProperty.resolveWith(
-        (s) => s.contains(WidgetState.selected) ? t.btn1 : const Color(0xFF1A203A),
+        (s) => s.contains(WidgetState.selected) ? t.btn1 : const Color(0xFF122346),
       ),
-      trackOutlineColor: WidgetStateProperty.resolveWith(
-        (s) => s.contains(WidgetState.selected) ? t.line2 : t.line,
-      ),
+      trackOutlineColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? t.line2 : t.line),
     ),
     chipTheme: ChipThemeData(
       backgroundColor: t.card,
@@ -87,12 +85,7 @@ ThemeData buildTheme(ThemeTokens t) {
         fontWeight: FontWeight.w600,
         color: ThemeTokens.text,
       ),
-      secondaryLabelStyle: TextStyle(
-        fontFamily: 'Vazirmatn',
-        fontSize: 12.5,
-        fontWeight: FontWeight.w700,
-        color: t.a1,
-      ),
+      secondaryLabelStyle: TextStyle(fontFamily: 'Vazirmatn', fontSize: 12.5, fontWeight: FontWeight.w700, color: t.a1),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
     ),
     inputDecorationTheme: InputDecorationThemeData(
