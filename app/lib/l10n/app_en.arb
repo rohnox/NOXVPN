@@ -1062,9 +1062,7 @@
   "serversNoMatch": "Nothing matches.",
   "serversUdpReady": "UDP · ready",
   "settingsSearch": "Search settings, e.g. DNS",
-  "settingsModeSimple": "Simple",
   "settingsNoMatch": "No setting matches.",
-  "settingsSimpleHint": "Simple shows the everyday settings. Switch to Advanced to see all of them; search always finds every setting.",
   "groupAccount": "Account and subscription",
   "groupAccountBody": "Subscriptions, globe origin, server info",
   "groupConnectionBody": "Kill switch, start on boot, automatic connection, proxy sharing",
@@ -1082,7 +1080,6 @@
   "groupSupport": "Support and about",
   "groupSupportBody": "Contact, connection log, licenses, version",
   "settingsEmptyGroup": "Everything on this page is under Advanced. Switch to Advanced at the top of Settings.",
-  "settingsMoreAdvanced": "More options are shown in Advanced mode.",
   "settingsPrivacyBody": "What the app stores and sends",
   "testUrlsTitle": "Test addresses",
   "testUrlsIntro": "Used only for measuring: the real delay through each server and the exit IP / country after connecting. Only http and https addresses are accepted.",
@@ -1261,8 +1258,6 @@
                                                                 }
                                               }
                          },
-  "serversCoreTitle": "Core",
-  "serversSourceTitle": "Configs \u0026 subscriptions",
   "serversSortPing": "Sort: ping",
   "serversSortList": "Sort: list order",
   "settingsSendDevice": "Send device info to the subscription provider",
