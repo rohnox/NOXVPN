@@ -95,40 +95,43 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
         ),
         Expanded(
-          child: ListView(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(18, 10, 18, 24),
-            children: [
-              if (!searching) ...[
-                for (var i = 0; i < sections.length; i++) ...[
-                  if (i > 0) const SizedBox(height: 10),
-                  SectionLabel(sections[i].$1),
-                  ListGroup(children: [for (final g in sections[i].$2) groupTile(g)]),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (!searching) ...[
+                  for (var i = 0; i < sections.length; i++) ...[
+                    if (i > 0) const SizedBox(height: 10),
+                    SectionLabel(sections[i].$1),
+                    ListGroup(children: [for (final g in sections[i].$2) groupTile(g)]),
+                  ],
+                ] else if (entries.isEmpty && groups.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 18),
+                    child: Text(
+                      l.settingsNoMatch,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  )
+                else ...[
+                  if (groups.isNotEmpty) ListGroup(children: [for (final g in groups) groupTile(g)]),
+                  if (groups.isNotEmpty && entries.isNotEmpty) const SizedBox(height: 12),
+                  if (entries.isNotEmpty)
+                    ListGroup(
+                      children: [
+                        for (final e in entries)
+                          ListRow(
+                            title: e.title(l),
+                            subtitle: [groupTitle(l, rowById(e.row).group), ?e.body?.call(l)].join(' · '),
+                            onTap: () => openSettingsGroup(context, rowById(e.row).group, focusRow: e.row),
+                          ),
+                      ],
+                    ),
                 ],
-              ] else if (entries.isEmpty && groups.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 18),
-                  child: Text(
-                    l.settingsNoMatch,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                )
-              else ...[
-                if (groups.isNotEmpty) ListGroup(children: [for (final g in groups) groupTile(g)]),
-                if (groups.isNotEmpty && entries.isNotEmpty) const SizedBox(height: 12),
-                if (entries.isNotEmpty)
-                  ListGroup(
-                    children: [
-                      for (final e in entries)
-                        ListRow(
-                          title: e.title(l),
-                          subtitle: [groupTitle(l, rowById(e.row).group), ?e.body?.call(l)].join(' · '),
-                          onTap: () => openSettingsGroup(context, rowById(e.row).group, focusRow: e.row),
-                        ),
-                    ],
-                  ),
               ],
-            ],
+            ),
           ),
         ),
         SizedBox(height: MediaQuery.paddingOf(context).bottom),
