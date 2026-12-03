@@ -208,7 +208,7 @@ void main() {
     test('settings always expose the full set regardless of legacy stored mode', () async {
       for (final stored in [null, 'simple', 'full', 'advanced']) {
         expect(isAdvancedValue(stored), isTrue);
-        final c = container(await memorySettings({if (stored != null) settingsModeKey: stored}));
+        final c = container(await memorySettings({settingsModeKey: ?stored}));
         addTearDown(c.dispose);
         expect(c.read(settingsAdvancedProvider), isTrue, reason: '$stored');
       }
