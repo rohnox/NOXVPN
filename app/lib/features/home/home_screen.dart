@@ -362,16 +362,39 @@ class _EmptyCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
+    final t = context.tokens;
     return AppCard(
       highlighted: true,
       onTap: () => ref.read(shellTabProvider.notifier).go(serversTab),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(l.cfgChooseServer, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-          const SizedBox(height: 2),
-          Text(l.cfgChooseServerBody, style: Theme.of(context).textTheme.bodySmall),
-          const SizedBox(height: 12),
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  color: t.a2.withValues(alpha: .16),
+                  border: Border.all(color: t.line2),
+                ),
+                child: Icon(Icons.public_rounded, color: t.tx, size: 22),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l.cfgChooseServer, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                    const SizedBox(height: 2),
+                    Text(l.cfgChooseServerBody, style: Theme.of(context).textTheme.bodySmall),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
           Row(
             children: [
               if (ref.watch(shopEnabledProvider)) ...[
@@ -385,7 +408,7 @@ class _EmptyCard extends ConsumerWidget {
                 const SizedBox(width: 10),
               ],
               Expanded(
-                child: GhostButton(small: true, label: l.homeAddConfig, onPressed: onAdd),
+                child: GhostButton(small: true, icon: Icons.add_rounded, label: l.homeAddConfig, onPressed: onAdd),
               ),
             ],
           ),

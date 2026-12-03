@@ -185,12 +185,27 @@ class _NoxStoreViewState extends ConsumerState<NoxStoreView> {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
           child: AppCard(
             highlighted: true,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             child: Row(
               children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(13),
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [t.a2.withValues(alpha: .24), t.hi.withValues(alpha: .46)],
+                    ),
+                    border: Border.all(color: t.line2),
+                  ),
+                  child: Icon(Icons.person_rounded, color: t.a1, size: 21),
+                ),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -199,8 +214,9 @@ class _NoxStoreViewState extends ConsumerState<NoxStoreView> {
                         user.displayName.isNotEmpty ? user.displayName : user.email,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
+                        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
                       ),
+                      const SizedBox(height: 2),
                       Text('$walletText T', style: walletStyle),
                     ],
                   ),

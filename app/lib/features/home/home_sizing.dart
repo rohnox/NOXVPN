@@ -7,8 +7,8 @@ const homeReferenceSize = (width: 360.0, height: 780.0);
 /// The content column is never wider than this; on tablets and unfolded foldables it is centred.
 const homeMaxContentWidth = 440.0;
 
-/// The free zone under the config box (down to the bottom menu): button 64 + 6 gap + Ping pill 34 + 10.
-const homeButtonZone = 114.0;
+/// The free zone under the config box (down to the bottom menu): button 64 + 6 gap + Ping pill 34 + 12.
+const homeButtonZone = 116.0;
 
 /// Height of the usage pill.
 const homeUsageHeight = 37.0;
@@ -16,8 +16,8 @@ const homeUsageHeight = 37.0;
 /// One of the 4 gaps between banner / usage pill / globe / config box / button zone.
 const homeGap = 10.0;
 
-const _globeMin = 160.0, _globeFloor = 180.0, _globeCap = 300.0;
-const _boxMin = 150.0, _boxCap = 190.0;
+const _globeMin = 156.0, _globeFloor = 176.0, _globeCap = 260.0;
+const _boxMin = 150.0, _boxCap = 192.0;
 
 /// The result of [homeSizing] (all dp).
 class HomeSizing {
@@ -54,8 +54,8 @@ class HomeSizing {
 /// * [fontScale] - the system text scale as the config box sees it (capped at 1.3 by the caller): a bigger
 ///   text lets the box grow, up to 1.25 x, before the globe shrinks.
 ///
-/// 1. Normal: globe = clamp(0.60 B, 180, min(300, 0.78 width)); box = clamp(B - globe, 150, 190).
-/// 2. Tight: the box shrinks first (compact layout, down to 150), then the globe down to 160; if it still
+/// 1. Normal: globe = clamp(0.55 B, 176, min(260, 0.76 width)); box = clamp(B - globe, 150, 192).
+/// 2. Tight: the box shrinks first (compact layout, down to 150), then the globe down to 156; if it still
 ///    does not fit, the content scrolls.
 /// 3. Tall: the globe grows to its cap, then the box to its cap, then the rest becomes extra spacing
 ///    (at most +50 % of each gap).
@@ -71,9 +71,9 @@ HomeSizing homeSizing({
   final boxMin = _boxMin * k, boxCap = _boxCap * k;
   final fixed = bannerHeight + usageHeight + homeButtonZone;
   final b = availableHeight - fixed - 4 * homeGap;
-  final globeCap = math.min(_globeCap, .78 * contentWidth);
+  final globeCap = math.min(_globeCap, .76 * contentWidth);
 
-  var globe = (.60 * b).clamp(math.min(_globeFloor, globeCap), globeCap).toDouble();
+  var globe = (.55 * b).clamp(math.min(_globeFloor, globeCap), globeCap).toDouble();
   var box = (b - globe).clamp(boxMin, boxCap).toDouble();
   var gap = homeGap;
   var scrolls = false;

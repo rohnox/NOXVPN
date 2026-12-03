@@ -45,8 +45,7 @@ void main() {
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
   }
 
-  // the Settings tab: ten groups, the rarer rows are behind the Advanced switch
-  const advanced = 'پیشرفته';
+  // the Settings tab: ten organized groups, all options always visible
   final screens = <String, List<String>>{
     'home': [],
     'servers': ['سرورها'],
@@ -54,21 +53,19 @@ void main() {
     'shop': ['فروشگاه'],
     'stats': ['تنظیمات', 'داده و پشتیبان‌گیری', 'آمار'],
     'settings': ['تنظیمات'],
-    'settings advanced': ['تنظیمات', advanced],
-    'group account': ['تنظیمات', advanced, 'حساب و اشتراک'],
-    'group connection': ['تنظیمات', advanced, 'اتصال'],
-    'group routing': ['تنظیمات', advanced, 'مسیریابی و DNS'],
-    'group cores': ['تنظیمات', advanced, 'هسته‌ها و پروتکل‌ها'],
-    'group floating': ['تنظیمات', advanced, 'دکمه‌ی شناور'],
-    'group appearance': ['تنظیمات', advanced, 'ظاهر و زبان'],
-    'group notifications': ['تنظیمات', advanced, 'اعلان‌ها'],
-    'group security': ['تنظیمات', advanced, 'امنیت و حریم خصوصی'],
-    'group data': ['تنظیمات', advanced, 'داده و پشتیبان‌گیری'],
-    'group support': ['تنظیمات', advanced, 'پشتیبانی و درباره'],
-    'group connection (simple)': ['تنظیمات', 'اتصال'],
-    'protocols': ['تنظیمات', advanced, 'هسته‌ها و پروتکل‌ها', 'تنظیمات پروتکل‌ها'],
-    'share': ['تنظیمات', advanced, 'اتصال', 'اشتراک‌گذاری پراکسی'],
-    'test urls': ['تنظیمات', advanced, 'اتصال', 'آدرس تست تأخیر واقعی'],
+    'group account': ['تنظیمات', 'حساب و اشتراک'],
+    'group connection': ['تنظیمات', 'اتصال'],
+    'group routing': ['تنظیمات', 'مسیریابی و DNS'],
+    'group cores': ['تنظیمات', 'هسته‌ها و پروتکل‌ها'],
+    'group floating': ['تنظیمات', 'دکمه‌ی شناور'],
+    'group appearance': ['تنظیمات', 'ظاهر و زبان'],
+    'group notifications': ['تنظیمات', 'اعلان‌ها'],
+    'group security': ['تنظیمات', 'امنیت و حریم خصوصی'],
+    'group data': ['تنظیمات', 'داده و پشتیبان‌گیری'],
+    'group support': ['تنظیمات', 'پشتیبانی و درباره'],
+    'protocols': ['تنظیمات', 'هسته‌ها و پروتکل‌ها', 'تنظیمات پروتکل‌ها'],
+    'share': ['تنظیمات', 'اتصال', 'اشتراک‌گذاری پراکسی'],
+    'test urls': ['تنظیمات', 'اتصال', 'آدرس تست تأخیر واقعی'],
     'add sheet': ['سرورها', 'tip:افزودن اشتراک یا کانفیگ'],
     'manual config': ['سرورها', 'tip:افزودن اشتراک یا کانفیگ', 'ساخت دستی کانفیگ'],
   };

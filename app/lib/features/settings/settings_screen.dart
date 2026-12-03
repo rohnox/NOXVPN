@@ -3,14 +3,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../ui/widgets.dart';
-import 'appearance_screen.dart' show Segmented;
 import 'group_page.dart';
-import 'settings_mode.dart';
 import 'settings_registry.dart';
 
-/// The Settings tab: a search field and the Simple / Advanced switch stay on top; below them the
-/// ten groups, each opening its own page. Search looks at every setting (title and description),
-/// opens the right page and lights up the row.
+/// The Settings tab: a clean search field on top and all ten groups organized into four clear
+/// sections below (every option is always visible with no Simple / Advanced split). Search looks
+/// at every setting (title and description), opens the right page and highlights the row.
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
 
@@ -31,18 +29,36 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final t = context.tokens;
-    final advanced = ref.watch(settingsAdvancedProvider);
+    final fa = context.lang == 'fa';
     final q = _search.text.trim();
     final entries = searchEntries(l, q, available: (r) => r.available?.call(ref) ?? true);
     final groups = searchGroups(l, q);
     final searching = q.isNotEmpty;
 
+    final sections = <(String, List<SettingGroup>)>[
+      (fa ? 'حساب و اتصال' : 'Essentials', [SettingGroup.account, SettingGroup.connection]),
+      (fa ? 'شبکه و هسته‌ها' : 'Network & Engines', [SettingGroup.routing, SettingGroup.cores]),
+      (
+        fa ? 'شخصی‌سازی' : 'Personalization',
+        [SettingGroup.floating, SettingGroup.appearance, SettingGroup.notifications],
+      ),
+      (fa ? 'امنیت و سیستم' : 'Security & System', [SettingGroup.security, SettingGroup.data, SettingGroup.support]),
+    ];
+
     Widget groupTile(SettingGroup g) => ListRow(
       customLeading: Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(color: t.a2.withValues(alpha: .18), borderRadius: BorderRadius.circular(12)),
-        child: Icon(groupIcon(g), color: t.tx, size: 22),
+        width: 42,
+        height: 42,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [t.a2.withValues(alpha: .22), t.hi.withValues(alpha: .42)],
+          ),
+          borderRadius: BorderRadius.circular(13),
+          border: Border.all(color: t.line2.withValues(alpha: .7)),
+        ),
+        child: Icon(groupIcon(g), color: t.a1, size: 21),
       ),
       title: groupTitle(l, g),
       subtitle: groupSummary(l, g),
@@ -72,31 +88,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   isDense: true,
                   filled: true,
                   fillColor: t.card,
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
                 ),
               ),
-              if (!searching) ...[
-                const SizedBox(height: 10),
-                Segmented<bool>(
-                  value: advanced,
-                  options: {false: l.settingsModeSimple, true: l.settingsAdvanced},
-                  onChanged: (v) => ref.read(settingsAdvancedProvider.notifier).setAdvanced(v),
-                ),
-              ],
             ],
           ),
         ),
         Expanded(
           child: ListView(
-            padding: EdgeInsets.fromLTRB(18, 12, 18, 24 + MediaQuery.paddingOf(context).bottom),
+            padding: EdgeInsets.fromLTRB(18, 12, 18, 28 + MediaQuery.paddingOf(context).bottom),
             children: [
               if (!searching) ...[
-                ListGroup(children: [for (final g in SettingGroup.values) groupTile(g)]),
-                if (!advanced)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 12),
-                    child: Text(l.settingsSimpleHint, style: Theme.of(context).textTheme.bodySmall),
-                  ),
+                for (var i = 0; i < sections.length; i++) ...[
+                  if (i > 0) const SizedBox(height: 12),
+                  SectionLabel(sections[i].$1),
+                  ListGroup(children: [for (final g in sections[i].$2) groupTile(g)]),
+                ],
               ] else if (entries.isEmpty && groups.isEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 18),
@@ -116,7 +123,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         ListRow(
                           title: e.title(l),
                           subtitle: [groupTitle(l, rowById(e.row).group), ?e.body?.call(l)].join(' · '),
-                          badge: rowById(e.row).advanced ? l.settingsAdvanced : null,
                           onTap: () => openSettingsGroup(context, rowById(e.row).group, focusRow: e.row),
                         ),
                     ],

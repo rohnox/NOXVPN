@@ -75,9 +75,9 @@ void main() {
             final landscape = e.value.width > e.value.height;
             if (!landscape) {
               // the globe is the hero: never smaller than the minimum, never bigger than its cap; the box
-              // between 150 and 190 (x1.25 for big text) and never the bigger of the two on a normal screen
-              expect(globe.height, inInclusiveRange(160, 300));
-              expect(box.height, inInclusiveRange(150, 190 * 1.25 + .5));
+              // between 150 and 192 (x1.25 for big text) and never the bigger of the two on a normal screen
+              expect(globe.height, inInclusiveRange(156, 260));
+              expect(box.height, inInclusiveRange(150, 192 * 1.25 + .5));
               if (e.value.height >= 780) {
                 expect(box.height, lessThanOrEqualTo(globe.height), reason: 'the box must not look bigger');
               }
@@ -85,7 +85,7 @@ void main() {
               expect(box.width, lessThanOrEqualTo(homeMaxContentWidth - 36 + .5));
               expect(box.center.dx, closeTo(e.value.width / 2, 1));
               // the box is not pinned to the bottom menu: when nothing scrolls, the free zone under it holds
-              // the button, its gap, the Ping pill and 10 dp
+              // the button, its gap, the Ping pill and breathing room
               final menuTop = e.value.height - 64 - 8 - 10;
               if (e.value.height >= 780) {
                 expect(menuTop - box.bottom, greaterThanOrEqualTo(homeButtonZone - 1), reason: 'free zone');
@@ -97,9 +97,7 @@ void main() {
     }
   }
 
-  testWidgets('the button zone: the default floating button sits under the config box, at the physical left', (
-    tester,
-  ) async {
+  testWidgets('the button zone: the default floating button sits centred under the config box', (tester) async {
     tester.view.physicalSize = const Size(360, 780);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -111,7 +109,7 @@ void main() {
     await tester.pumpAndSettle();
     final box = tester.getRect(find.byType(ConfigBox));
     final fab = tester.getRect(find.byKey(const Key('floating-connect')));
-    expect(fab.left, closeTo(14, 1));
+    expect(fab.center.dx, closeTo(180, 1));
     expect(fab.top, greaterThanOrEqualTo(box.bottom - 1));
   });
 }

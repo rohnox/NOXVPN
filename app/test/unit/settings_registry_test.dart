@@ -201,34 +201,17 @@ void main() {
     });
   });
 
-  group('Simple / Advanced mode value', () {
+  group('Full settings mode', () {
     ProviderContainer container(SettingsRepository repo) =>
         ProviderContainer(overrides: [settingsRepositoryProvider.overrideWithValue(repo)]);
 
-    test('the old value `full` means Advanced, `simple` and nothing mean Simple', () async {
-      expect(isAdvancedValue('full'), isTrue);
-      expect(isAdvancedValue('advanced'), isTrue);
-      expect(isAdvancedValue('simple'), isFalse);
-      expect(isAdvancedValue(null), isFalse);
-      for (final (stored, expected) in [('full', true), ('simple', false), ('advanced', true)]) {
-        final c = container(await memorySettings({settingsModeKey: stored}));
+    test('settings always expose the full set regardless of legacy stored mode', () async {
+      for (final stored in [null, 'simple', 'full', 'advanced']) {
+        expect(isAdvancedValue(stored), isTrue);
+        final c = container(await memorySettings({if (stored != null) settingsModeKey: stored}));
         addTearDown(c.dispose);
-        expect(c.read(settingsAdvancedProvider), expected, reason: stored);
+        expect(c.read(settingsAdvancedProvider), isTrue, reason: '$stored');
       }
-      final empty = container(await memorySettings());
-      addTearDown(empty.dispose);
-      expect(empty.read(settingsAdvancedProvider), isFalse);
-    });
-
-    test('switching is saved under the same key', () async {
-      final repo = await memorySettings({settingsModeKey: 'full'});
-      final c = container(repo);
-      addTearDown(c.dispose);
-      await c.read(settingsAdvancedProvider.notifier).setAdvanced(false);
-      expect(repo.get(settingsModeKey), 'simple');
-      await c.read(settingsAdvancedProvider.notifier).setAdvanced(true);
-      expect(repo.get(settingsModeKey), 'advanced');
-      expect(c.read(settingsAdvancedProvider), isTrue);
     });
   });
 }

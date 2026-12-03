@@ -242,14 +242,6 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
       ],
     );
 
-    Widget sectionLabel(String text) => Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Text(
-        text,
-        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: t.tx2),
-      ),
-    );
-
     final moreMenu = PopupMenuButton<String>(
       key: const Key('servers-menu'),
       tooltip: l.serversMenu,
@@ -308,9 +300,9 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
     );
 
     return ListView(
-      padding: EdgeInsets.fromLTRB(18, 8, 18, 120 + MediaQuery.paddingOf(context).bottom),
+      padding: EdgeInsets.fromLTRB(18, 8, 18, 128 + MediaQuery.paddingOf(context).bottom),
       children: [
-        // ── header: title + search, add, menu (everything else lives in the menu)
+        // ── header: title + search, add, menu
         Row(
           children: [
             Expanded(
@@ -348,7 +340,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
             moreMenu,
           ],
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
         if (_searchOpen) ...[
           TextField(
             key: const Key('servers-search'),
@@ -373,8 +365,64 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
           ),
           const SizedBox(height: 10),
         ],
-        // ── group 1: the CORE (All + sing-box / Xray + WireGuard / OpenVPN whenever such a file exists)
-        sectionLabel(l.serversCoreTitle),
+        // ── 1. subscriptions & groups FIRST for effortless browsing (looking never reconnects)
+        chipRow([
+          for (final (g, name, n) in tabs)
+            GestureDetector(
+              onLongPress: g is SubscriptionGroup ? () => _push(SubscriptionDetailScreen(subscriptionId: g.id)) : null,
+              child: ChoiceChip(
+                key: Key('group-${g.key}'),
+                showCheckmark: false,
+                avatar: g.key == s.group.key
+                    ? Semantics(
+                        label: l.serverInUse,
+                        child: const Icon(Icons.circle, size: 10, color: ThemeTokens.ok),
+                      )
+                    : null,
+                label: countLabel(name, n),
+                selected: g.key == view.key,
+                onSelected: (_) => setState(() {
+                  ref.read(serversViewProvider.notifier).show(g);
+                  _core = null;
+                }),
+              ),
+            ),
+        ]),
+        // ── 2. one-tap quick actions (test ping, fastest, update subscription)
+        if (!isFiles && rows.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                _QuickPill(
+                  key: const Key('test-all'),
+                  icon: Icons.bolt_rounded,
+                  label: s.testing ? l.serversTesting : l.serversTestAll,
+                  accent: true,
+                  onTap: s.testing || cantTest ? null : () => unawaited(ctl.testGroup(group: view)),
+                ),
+                const SizedBox(width: 8),
+                _QuickPill(
+                  key: const Key('connect-fastest'),
+                  icon: Icons.flash_on_rounded,
+                  label: l.serversConnectFastest,
+                  onTap: s.testing || tunnel.state == TunnelState.connecting ? null : () => unawaited(connectFastest()),
+                ),
+                if (viewSubs.isNotEmpty) ...[
+                  const SizedBox(width: 8),
+                  _QuickPill(
+                    icon: Icons.sync_rounded,
+                    label: s.updating ? l.serversUpdating : l.serversUpdate,
+                    onTap: s.updating ? null : () => unawaited(update(viewSubs)),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+        const SizedBox(height: 8),
+        // ── 3. compact core filter strip (kept subtle so everyday users are never overwhelmed)
         chipRow([
           ChoiceChip(
             key: const Key('core-all'),
@@ -393,32 +441,6 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
             ),
         ]),
         const SizedBox(height: 10),
-        // ── group 2: configs and subscriptions (looking never reconnects)
-        sectionLabel(l.serversSourceTitle),
-        chipRow([
-          for (final (g, name, n) in tabs)
-            GestureDetector(
-              onLongPress: g is SubscriptionGroup ? () => _push(SubscriptionDetailScreen(subscriptionId: g.id)) : null,
-              child: ChoiceChip(
-                key: Key('group-${g.key}'),
-                // shown = filled chip; in use by the tunnel = green dot
-                showCheckmark: false,
-                avatar: g.key == s.group.key
-                    ? Semantics(
-                        label: l.serverInUse,
-                        child: const Icon(Icons.circle, size: 10, color: ThemeTokens.ok),
-                      )
-                    : null,
-                label: countLabel(name, n),
-                selected: g.key == view.key,
-                onSelected: (_) => setState(() {
-                  ref.read(serversViewProvider.notifier).show(g);
-                  _core = null;
-                }),
-              ),
-            ),
-        ]),
-        const SizedBox(height: 8),
         // a panel that refused this device: its own state at the head of the list, the old servers stay below
         for (final limited in viewSubs.where((x) => x.deviceLimit)) ...[
           DeviceLimitBox(sub: limited),
@@ -430,9 +452,17 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
             only: core == 'WireGuard' ? vpnKindWireGuard : (core == 'OpenVPN' ? vpnKindOpenVpn : null),
           )
         else if (rows.isEmpty && s.loaded)
-          AppCard(child: Text(l.serversEmpty))
+          AppCard(
+            child: Row(
+              children: [
+                Icon(Icons.public_off_rounded, color: t.tx2),
+                const SizedBox(width: 12),
+                Expanded(child: Text(l.serversEmpty)),
+              ],
+            ),
+          )
         else ...[
-          // ── list header: the group and its count, then sort and test
+          // ── list header: active group name + server count + sort toggle
           Row(
             key: const Key('list-header'),
             children: [
@@ -441,7 +471,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
                   viewTab.$2,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5),
                 ),
               ),
               const SizedBox(width: 8),
@@ -454,23 +484,23 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
                   alignment: AlignmentDirectional.centerEnd,
                   child: InkWell(
                     key: const Key('sort-toggle'),
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(10),
                     onTap: () => setState(() => _sortPing = !_sortPing),
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(minHeight: 48),
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.swap_vert_rounded, size: 16, color: t.tx2),
+                            Icon(Icons.swap_vert_rounded, size: 17, color: t.tx),
                             const SizedBox(width: 4),
                             Flexible(
                               child: Text(
                                 _sortPing ? l.serversSortPing : l.serversSortList,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(fontSize: 12, color: t.tx2),
+                                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: t.tx2),
                               ),
                             ),
                           ],
@@ -479,13 +509,6 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
                     ),
                   ),
                 ),
-              ),
-              IconButton(
-                key: const Key('test-all'),
-                tooltip: s.testing ? l.serversTesting : l.serversTestAll,
-                color: ThemeTokens.aqua,
-                icon: const Icon(Icons.bolt_rounded),
-                onPressed: s.testing || cantTest ? null : () => ctl.testGroup(group: view),
               ),
             ],
           ),
@@ -511,7 +534,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
           for (final text in infos) _InfoCard(text: text),
           for (final r in shownRows)
             Padding(
-              padding: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.only(bottom: 10),
               child: _ServerCard(
                 key: ValueKey('server-${r.id}'),
                 row: r,
@@ -527,6 +550,65 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
           if (shownRows.isEmpty) AppCard(child: Text(l.serversNoMatch)),
         ],
       ],
+    );
+  }
+}
+
+/// One-tap glass action pill on the Servers screen (test ping, fastest, update subscription).
+class _QuickPill extends StatelessWidget {
+  const _QuickPill({super.key, required this.icon, required this.label, this.accent = false, this.onTap});
+
+  final IconData icon;
+  final String label;
+  final bool accent;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final r = BorderRadius.circular(14);
+    final enabled = onTap != null;
+    final fg = accent ? ThemeTokens.aqua : t.tx2;
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: label,
+      excludeSemantics: true,
+      child: Opacity(
+        opacity: enabled ? 1 : .48,
+        child: Material(
+          type: MaterialType.transparency,
+          child: Ink(
+            decoration: BoxDecoration(
+              borderRadius: r,
+              color: accent ? ThemeTokens.aqua.withValues(alpha: .14) : t.card,
+              border: Border.all(color: accent ? ThemeTokens.aqua.withValues(alpha: .45) : t.line2),
+            ),
+            child: InkWell(
+              borderRadius: r,
+              onTap: onTap,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(icon, size: 18, color: fg),
+                      const SizedBox(width: 7),
+                      Text(
+                        label,
+                        maxLines: 1,
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: accent ? t.tx2 : t.tx),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -566,7 +648,7 @@ class _AutoCard extends StatelessWidget {
     final t = context.tokens;
     final r = BorderRadius.circular(20);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: 10),
       child: Semantics(
         button: true,
         selected: selected,
@@ -575,14 +657,22 @@ class _AutoCard extends StatelessWidget {
           child: Ink(
             decoration: BoxDecoration(
               borderRadius: r,
-              color: t.card,
+              color: selected ? null : t.card,
+              gradient: selected
+                  ? LinearGradient(
+                      begin: AlignmentDirectional.topStart,
+                      end: AlignmentDirectional.bottomEnd,
+                      colors: [t.hi, t.card],
+                    )
+                  : null,
               border: Border.all(color: selected ? ThemeTokens.aqua : t.line, width: selected ? 2 : 1),
+              boxShadow: selected ? [BoxShadow(color: ThemeTokens.aqua.withValues(alpha: .16), blurRadius: 14)] : null,
             ),
             child: InkWell(
               borderRadius: r,
               onTap: onTap,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                padding: const EdgeInsets.fromLTRB(14, 13, 14, 13),
                 child: Row(
                   children: [
                     Icon(
@@ -591,13 +681,22 @@ class _AutoCard extends StatelessWidget {
                       size: 22,
                     ),
                     const SizedBox(width: 12),
-                    Icon(Icons.auto_awesome_rounded, color: t.tx, size: 20),
-                    const SizedBox(width: 10),
+                    Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(11),
+                        color: (selected ? ThemeTokens.aqua : t.a2).withValues(alpha: .16),
+                      ),
+                      child: Icon(Icons.auto_awesome_rounded, color: selected ? ThemeTokens.aqua : t.tx, size: 20),
+                    ),
+                    const SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+                          Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                          const SizedBox(height: 2),
                           Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
                         ],
                       ),
@@ -695,106 +794,94 @@ class _ServerCard extends StatelessWidget {
             radius: 20,
             onTap: onTap,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 72),
+              constraints: const BoxConstraints(minHeight: 76),
               child: Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(14, 8, 4, 8),
+                padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 4, 10),
                 child: Row(
                   children: [
-                    // the text side: radio, name and the core / protocol line stay on the dark part
-                    Expanded(
-                      flex: 62,
-                      child: Row(
-                        children: [
-                          Icon(
-                            selected ? Icons.radio_button_checked_rounded : Icons.radio_button_unchecked_rounded,
-                            color: selected ? ThemeTokens.aqua : t.tx2,
-                            size: 22,
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Row(
-                                  children: [
-                                    if (row.favorite) ...[
-                                      const Icon(Icons.star_rounded, size: 15, color: ThemeTokens.warn),
-                                      const SizedBox(width: 3),
-                                    ],
-                                    Flexible(
-                                      child: Text(
-                                        cleanServerName(row.name),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 5),
-                                Row(
-                                  children: [
-                                    Flexible(
-                                      flex: 3,
-                                      child: FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        alignment: AlignmentDirectional.centerStart,
-                                        child: AppBadge(coreLabelFor(row, openvpnCore: openvpnCore)),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 6),
-                                    Flexible(
-                                      flex: 5,
-                                      child: Text(
-                                        row.label,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        textDirection: TextDirection.ltr,
-                                        style: Theme.of(context).textTheme.bodySmall?.copyWith(color: t.tx2),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
+                    Icon(
+                      selected ? Icons.radio_button_checked_rounded : Icons.radio_button_unchecked_rounded,
+                      color: selected ? ThemeTokens.aqua : t.tx2,
+                      size: 22,
                     ),
-                    // the flag side: the latency pill and the menu
+                    const SizedBox(width: 10),
+                    // spacious text block: full cleaned server name + crisp protocol & core metadata
                     Expanded(
-                      flex: 38,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          Flexible(
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Container(
-                                key: const Key('latency-pill'),
-                                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(99),
-                                  color: t.base.withValues(alpha: flagPillAlpha),
-                                ),
+                          Row(
+                            children: [
+                              if (row.favorite) ...[
+                                const Icon(Icons.star_rounded, size: 15, color: ThemeTokens.warn),
+                                const SizedBox(width: 4),
+                              ],
+                              Flexible(
                                 child: Text(
-                                  delayText,
+                                  cleanServerName(row.name),
                                   maxLines: 1,
-                                  style: TextStyle(
-                                    color: delayColor,
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w800,
-                                    fontFeatures: tabular,
-                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
                                 ),
                               ),
-                            ),
+                            ],
                           ),
-                          _CardMenu(row: row, onDetails: onDetails, onFavorite: onFavorite),
+                          const SizedBox(height: 5),
+                          Row(
+                            children: [
+                              Flexible(
+                                flex: 3,
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: AlignmentDirectional.centerStart,
+                                  child: AppBadge(coreLabelFor(row, openvpnCore: openvpnCore)),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                flex: 5,
+                                child: Text(
+                                  row.label,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  textDirection: TextDirection.ltr,
+                                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: t.tx2, fontSize: 12),
+                                ),
+                              ),
+                            ],
+                          ),
                         ],
                       ),
                     ),
+                    const SizedBox(width: 8),
+                    // clear color-coded latency badge + menu on the flag side
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 88),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Container(
+                          key: const Key('latency-pill'),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(99),
+                            color: t.base.withValues(alpha: flagPillAlpha),
+                            border: Border.all(color: delayColor.withValues(alpha: .4)),
+                          ),
+                          child: Text(
+                            delayText,
+                            maxLines: 1,
+                            style: TextStyle(
+                              color: delayColor,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                              fontFeatures: tabular,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    _CardMenu(row: row, onDetails: onDetails, onFavorite: onFavorite),
                   ],
                 ),
               ),

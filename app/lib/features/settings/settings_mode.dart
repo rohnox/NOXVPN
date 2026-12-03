@@ -4,20 +4,19 @@ import '../../core/settings/providers.dart';
 
 const settingsModeKey = 'settings.mode';
 
-/// Simple (the everyday rows) or Advanced (every row, each with an "Advanced" tag). Search always
-/// looks at all rows. Stored under the old key: before 0.17.0-31 the values were `simple` / `full`,
-/// and `full` still means Advanced.
+/// Settings always expose every option in one clean, organized layout (no Simple / Advanced split).
+/// Kept for compatibility with stored preferences from earlier versions.
 class SettingsModeController extends Notifier<bool> {
   @override
-  bool build() => isAdvancedValue(ref.read(settingsRepositoryProvider).get(settingsModeKey));
+  bool build() => true;
 
   Future<void> setAdvanced(bool advanced) async {
-    await ref.read(settingsRepositoryProvider).set(settingsModeKey, advanced ? 'advanced' : 'simple');
-    state = advanced;
+    await ref.read(settingsRepositoryProvider).set(settingsModeKey, 'advanced');
+    state = true;
   }
 }
 
-bool isAdvancedValue(String? stored) => stored == 'advanced' || stored == 'full';
+bool isAdvancedValue(String? stored) => true;
 
-/// True while Settings shows the Advanced rows too.
+/// Always true: every setting is directly accessible without toggling a separate mode.
 final settingsAdvancedProvider = NotifierProvider<SettingsModeController, bool>(SettingsModeController.new);

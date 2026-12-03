@@ -117,14 +117,15 @@ class _FloatingConnectButtonState extends ConsumerState<FloatingConnectButton> w
   }
 
   /// Where the button rests when it is not being dragged: where the user left it, else the default
-  /// place - the physical left edge, centred (button + pill) in the free zone under the config box.
+  /// place - horizontally centred (button + pill) in the free zone under the config box.
   Offset _restingPos(FabGeometry g, FabSettings cfg) {
     if (cfg.placed) return g.positionFor(cfg.fx, cfg.fy);
     final top = ref.read(homeZoneProvider);
-    if (top == null) return g.positionFor(cfg.fx, cfg.fy);
+    final centerX = widget.area.left + (widget.area.width - g.size) / 2;
+    if (top == null) return g.clamp(Offset(centerX, g.positionFor(cfg.fx, cfg.fy).dy));
     final group = g.size + (cfg.showPing ? _pillGap + _pillH : 0);
     final y = top + (widget.area.bottom - top - group) / 2;
-    return g.clamp(Offset(g.minX, y));
+    return g.clamp(Offset(centerX, y));
   }
 
   // ── idle dimming ───────────────────────────────────────────────────────────────────────────
@@ -416,8 +417,23 @@ class _FabVisual extends StatelessWidget {
       alignment: Alignment.center,
       clipBehavior: Clip.none,
       children: [
+        // Subtle ambient outer ring while idle so the centred orb feels anchored and substantial.
+        if (!on && !connecting)
+          OverflowBox(
+            maxWidth: double.infinity,
+            maxHeight: double.infinity,
+            child: Container(
+              width: size + 12 * k,
+              height: size + 12 * k,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: const Color(0x0D22D3EE),
+                border: Border.all(color: ThemeTokens.fabOffBorder.withValues(alpha: locked ? .18 : .45)),
+              ),
+            ),
+          ),
         // The light behind the button: a translucent halo with a gentle breathing green glow while connected;
-        // a faint blue one while connecting.
+        // a luminous cyan one while connecting.
         AnimatedBuilder(
           animation: breath,
           builder: (context, _) {
@@ -430,19 +446,19 @@ class _FabVisual extends StatelessWidget {
                 duration: dur,
                 opacity: lit ? 1 : 0,
                 child: Container(
-                  width: 82 * k,
-                  height: 82 * k,
+                  width: 86 * k,
+                  height: 86 * k,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: on ? ThemeTokens.fabHalo : const Color(0x1F4F86E0),
+                    color: on ? ThemeTokens.fabHalo : const Color(0x2422D3EE),
                     boxShadow: on
                         ? [
                             BoxShadow(
                               color: ThemeTokens.fabGlow.withValues(alpha: ThemeTokens.fabGlow.a * glow),
-                              blurRadius: 28,
+                              blurRadius: 30,
                             ),
                           ]
-                        : const [BoxShadow(color: ThemeTokens.fabConnGlow, blurRadius: 22)],
+                        : const [BoxShadow(color: ThemeTokens.fabConnGlow, blurRadius: 24)],
                   ),
                 ),
               ),
@@ -473,11 +489,11 @@ class _FabVisual extends StatelessWidget {
                     : connecting
                     ? ThemeTokens.fabConnBorder
                     : ThemeTokens.fabOffBorder,
-                width: 1.5,
+                width: 1.75,
               ),
-              boxShadow: const [BoxShadow(color: ThemeTokens.fabShadow, blurRadius: 14, offset: Offset(0, 5))],
+              boxShadow: const [BoxShadow(color: ThemeTokens.fabShadow, blurRadius: 18, offset: Offset(0, 6))],
             ),
-            child: Icon(Icons.power_settings_new_rounded, size: size * .44, color: ThemeTokens.fabIcon),
+            child: Icon(Icons.power_settings_new_rounded, size: size * .46, color: ThemeTokens.fabIcon),
           ),
         ),
         // connecting arc / failed ring

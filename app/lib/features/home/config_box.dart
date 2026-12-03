@@ -96,25 +96,37 @@ class ConfigBox extends ConsumerWidget {
 
     Widget statusAndBadges() => Row(
       children: [
-        if (connected) ...[
+        if (connected)
           Container(
-            width: 8,
-            height: 8,
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
             decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: ThemeTokens.ok,
-              boxShadow: [BoxShadow(color: ThemeTokens.ok.withValues(alpha: .65), blurRadius: 8)],
+              color: ThemeTokens.ok.withValues(alpha: .14),
+              borderRadius: BorderRadius.circular(99),
+              border: Border.all(color: ThemeTokens.ok.withValues(alpha: .42)),
             ),
-          ),
-          const SizedBox(width: 6),
-          // plain (not Flexible), so the badge side below takes ALL the rest of the row and sits at its end
-          Text(
-            l.homeConnectedWord,
-            maxLines: 1,
-            softWrap: false,
-            style: const TextStyle(color: ThemeTokens.ok, fontWeight: FontWeight.w800, fontSize: 12.5),
-          ),
-        ] else if (status.state == TunnelState.connecting)
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 7,
+                  height: 7,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: ThemeTokens.ok,
+                    boxShadow: [BoxShadow(color: ThemeTokens.ok.withValues(alpha: .7), blurRadius: 8)],
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  l.homeConnectedWord,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: const TextStyle(color: ThemeTokens.ok, fontWeight: FontWeight.w800, fontSize: 12),
+                ),
+              ],
+            ),
+          )
+        else if (status.state == TunnelState.connecting)
           Container(
             width: 8,
             height: 8,
@@ -169,12 +181,12 @@ class ConfigBox extends ConsumerWidget {
     Widget panel() => DecoratedBox(
       // one glass panel: the flag is at full strength on the far side, text must not sit on it
       decoration: BoxDecoration(
-        color: t.base2.withValues(alpha: .84),
+        color: t.base2.withValues(alpha: .88),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: connected ? t.line2 : t.line),
+        border: Border.all(color: connected ? ThemeTokens.aqua.withValues(alpha: .35) : t.line),
       ),
       child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 10, vertical: tight ? 5 : 7),
+        padding: EdgeInsets.symmetric(horizontal: 12, vertical: tight ? 6 : 8),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -212,13 +224,14 @@ class ConfigBox extends ConsumerWidget {
                 ),
               ],
             ),
-            Divider(height: tight ? 8 : 10, thickness: 1, color: t.line),
+            Divider(height: tight ? 10 : 12, thickness: 1, color: t.line),
             // download | upload: the live speed and the session total
             Row(
               children: [
                 Expanded(
                   child: _Speed(
                     icon: Icons.arrow_downward_rounded,
+                    tint: ThemeTokens.aqua,
                     label: l.cfgDownSpeed,
                     rate: live ? rate(status.downlink) : (checked ? dash : rate(0)),
                     total: live ? l.cfgTotalOf(formatBytes(status.downlinkTotal, lang: lang, digits: digits)) : null,
@@ -228,6 +241,7 @@ class ConfigBox extends ConsumerWidget {
                 Expanded(
                   child: _Speed(
                     icon: Icons.arrow_upward_rounded,
+                    tint: t.a2,
                     label: l.cfgUpSpeed,
                     rate: live ? rate(status.uplink) : (checked ? dash : rate(0)),
                     total: live ? l.cfgTotalOf(formatBytes(status.uplinkTotal, lang: lang, digits: digits)) : null,
@@ -251,13 +265,21 @@ class ConfigBox extends ConsumerWidget {
             // row 1: green status with its dot at the start; core badge and ping at the end. Not connected:
             // no status word, the badge and ping alone.
             statusAndBadges(),
-            SizedBox(height: tight ? 3 : 5),
-            // row 2: the name, one line
-            Text(
-              name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
+            SizedBox(height: tight ? 4 : 6),
+            // row 2: server name + subtle chevron indicating details screen
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16.5),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Icon(Icons.chevron_right, size: 18, color: t.tx2.withValues(alpha: .75)),
+              ],
             ),
             SizedBox(height: rowGap),
             panel(),
@@ -354,9 +376,10 @@ class _InfoCell extends StatelessWidget {
 }
 
 class _Speed extends StatelessWidget {
-  const _Speed({required this.icon, required this.label, required this.rate, required this.total});
+  const _Speed({required this.icon, required this.tint, required this.label, required this.rate, required this.total});
 
   final IconData icon;
+  final Color tint;
   final String label, rate;
   final String? total;
 
@@ -367,8 +390,13 @@ class _Speed extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
       child: Row(
         children: [
-          Icon(icon, size: 16, color: t.tx2),
-          const SizedBox(width: 6),
+          Container(
+            width: 24,
+            height: 24,
+            decoration: BoxDecoration(color: tint.withValues(alpha: .14), borderRadius: BorderRadius.circular(8)),
+            child: Icon(icon, size: 14, color: tint),
+          ),
+          const SizedBox(width: 8),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -383,7 +411,7 @@ class _Speed extends StatelessWidget {
                     maxLines: 1,
                     style: TextStyle(
                       fontWeight: FontWeight.w700,
-                      fontSize: 15,
+                      fontSize: 14.5,
                       height: 1.15,
                       color: t.tx,
                       fontFeatures: tabular,

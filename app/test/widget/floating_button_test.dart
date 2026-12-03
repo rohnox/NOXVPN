@@ -49,14 +49,12 @@ void main() {
   Finder face(String label) => find.descendant(of: find.byType(FloatingConnectButton), matching: button(label));
   final anyFace = find.byKey(const Key('floating-connect'));
 
-  testWidgets('one floating button, inside the safe area, at the physical left edge under the config box', (
-    tester,
-  ) async {
+  testWidgets('one floating button, inside the safe area, centred under the config box', (tester) async {
     await boot(tester);
     expect(find.byType(FloatingConnectButton), findsOneWidget);
     final c = tester.getRect(face('Connect'));
     expect(c.width, greaterThanOrEqualTo(48), reason: 'minimum touch target');
-    expect(c.left, closeTo(14, 1), reason: 'physical left edge with the 14 dp margin');
+    expect(c.center.dx, closeTo(1080 / 2.75 / 2, 1), reason: 'horizontally centred in the free zone');
     expect(c.top, greaterThanOrEqualTo(0));
     expect(c.bottom, lessThan(872 - 64), reason: 'above the floating menu');
     // the default place is the free zone directly under the config box: it covers no Home content
@@ -207,7 +205,7 @@ void main() {
         expect(p.right, lessThanOrEqualTo(392), reason: '$where: inside the screen');
       }
 
-      check('default (left edge)');
+      check('default (centred)');
       final notifier = c.read(fabSettingsProvider.notifier);
       await notifier.moved(.5, .4);
       await tester.pumpAndSettle();

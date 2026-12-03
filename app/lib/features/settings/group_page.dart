@@ -5,11 +5,10 @@ import '../../core/theme/app_theme.dart';
 import '../../ui/widgets.dart';
 import '../routing/routing_widgets.dart' show ReconnectBanner;
 import 'battery_state.dart';
-import 'settings_mode.dart';
 import 'settings_registry.dart';
 
 /// Opens one group of the Settings tab. [focusRow] (a [SettingRow.id], from search or a link row)
-/// scrolls to that row and lights it up for a moment, even when it is an Advanced row in Simple mode.
+/// scrolls to that row and lights it up for a moment.
 void openSettingsGroup(BuildContext context, SettingGroup group, {String? focusRow}) {
   Navigator.of(context).push(
     MaterialPageRoute<void>(
@@ -18,7 +17,7 @@ void openSettingsGroup(BuildContext context, SettingGroup group, {String? focusR
   );
 }
 
-/// The page of one group: its rows, in blocks (rounded cards), Advanced rows only in Advanced mode.
+/// The page of one group: all available rows in clean rounded cards.
 class SettingsGroupPage extends ConsumerStatefulWidget {
   const SettingsGroupPage({super.key, required this.group, this.focusRow});
 
@@ -89,16 +88,10 @@ class _SettingsGroupPageState extends ConsumerState<SettingsGroupPage>
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final advanced = ref.watch(settingsAdvancedProvider);
-    final mine = [
+    final shown = [
       for (final r in settingRows)
         if (r.group == widget.group && (r.available?.call(ref) ?? true)) r,
     ];
-    final shown = [
-      for (final r in mine)
-        if (!r.advanced || advanced || r.id == widget.focusRow) r,
-    ];
-    final hidden = mine.length - shown.length;
 
     // consecutive rows with the same block number share a card
     final blocks = <List<SettingRow>>[];
@@ -110,7 +103,7 @@ class _SettingsGroupPageState extends ConsumerState<SettingsGroupPage>
       }
     }
 
-    Widget one(SettingRow r) => _wrap(r, r.build(RowCtx(context, ref, r.advanced ? l.settingsAdvanced : null)));
+    Widget one(SettingRow r) => _wrap(r, r.build(RowCtx(context, ref, null)));
 
     Widget blockWidget(List<SettingRow> rows) {
       final first = rows.first;
@@ -151,7 +144,6 @@ class _SettingsGroupPageState extends ConsumerState<SettingsGroupPage>
         if (reconnects) const ReconnectBanner(),
         for (final b in blocks) blockWidget(b),
         if (shown.isEmpty) Text(l.settingsEmptyGroup, style: Theme.of(context).textTheme.bodySmall),
-        if (hidden > 0 && shown.isNotEmpty) Text(l.settingsMoreAdvanced, style: Theme.of(context).textTheme.bodySmall),
       ],
     );
   }

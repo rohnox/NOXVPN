@@ -63,8 +63,8 @@ Future<void> openServers(WidgetTester tester, Size size, String lang, double sca
 }
 
 /// The Servers screen on every required size, in LTR and RTL, at font scale 1.0 and 1.3: no RenderFlex
-/// overflow, the CORE group sits above the configs/subs group, the cards are at least 72 dp high, and the
-/// last card can be scrolled clear of the floating button and the bottom menu.
+/// overflow, the configs/subs group sits above the core filter row, the cards are at least 72 dp high,
+/// and the last card can be scrolled clear of the floating button and the bottom menu.
 void main() {
   for (final e in homeTestSizes.entries) {
     for (final lang in ['en', 'fa']) {
@@ -73,9 +73,9 @@ void main() {
           await openServers(tester, e.value, lang, scale);
           _noError(tester);
 
-          final coreTop = tester.getTopLeft(find.byKey(const Key('core-all'))).dy;
           final groupTop = tester.getTopLeft(find.byKey(const Key('group-all'))).dy;
-          expect(coreTop, lessThan(groupTop), reason: 'core group first, configs/subs group below it');
+          final coreTop = tester.getTopLeft(find.byKey(const Key('core-all'))).dy;
+          expect(groupTop, lessThan(coreTop), reason: 'configs/subs group first, core filter below it');
           // the chips of both groups are fully inside the screen horizontally (they scroll, never overflow)
           expect(tester.getRect(find.byKey(const Key('core-all'))).left, greaterThanOrEqualTo(0));
 

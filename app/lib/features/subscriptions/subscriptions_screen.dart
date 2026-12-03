@@ -34,7 +34,23 @@ class SubscriptionsScreen extends ConsumerWidget {
       title: l.subsTitle,
       trailing: IconBox(icon: Icons.add, tooltip: l.subsAdd, onTap: () => push(const AddConfigScreen())),
       children: [
-        if (s.subscriptions.isEmpty) AppCard(child: Text(l.serversEmpty)),
+        if (s.subscriptions.isEmpty)
+          AppCard(
+            highlighted: true,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(l.serversEmpty, style: Theme.of(context).textTheme.bodyMedium),
+                const SizedBox(height: 12),
+                GhostButton(
+                  small: true,
+                  icon: Icons.add_rounded,
+                  label: l.subsAdd,
+                  onPressed: () => push(const AddConfigScreen()),
+                ),
+              ],
+            ),
+          ),
         for (final sub in s.subscriptions) ...[
           UsageCard(
             sub: sub,

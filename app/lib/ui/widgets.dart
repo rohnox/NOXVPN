@@ -61,7 +61,7 @@ class AppCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final radius = BorderRadius.circular(20);
+    final radius = BorderRadius.circular(22);
     return Material(
       type: MaterialType.transparency,
       child: Ink(
@@ -73,22 +73,22 @@ class AppCard extends StatelessWidget {
                   begin: AlignmentDirectional.topStart,
                   end: AlignmentDirectional.bottomEnd,
                   colors: [t.hi, t.card],
-                  stops: const [0, .62],
+                  stops: const [0, .68],
                 )
               : null,
           border: Border.all(color: highlighted ? t.line2 : t.line),
           boxShadow: [
             BoxShadow(
-              color: highlighted ? t.glow2.withValues(alpha: .32) : const Color(0x38000000),
-              blurRadius: highlighted ? 22 : 14,
-              offset: const Offset(0, 6),
+              color: highlighted ? t.glow2.withValues(alpha: .36) : const Color(0x40000000),
+              blurRadius: highlighted ? 24 : 16,
+              offset: const Offset(0, 8),
             ),
           ],
         ),
         child: InkWell(
           borderRadius: radius,
           onTap: onTap,
-          child: Padding(padding: padding ?? const EdgeInsets.symmetric(horizontal: 16, vertical: 14), child: child),
+          child: Padding(padding: padding ?? const EdgeInsets.symmetric(horizontal: 16, vertical: 15), child: child),
         ),
       ),
     );
@@ -310,14 +310,15 @@ class ListGroup extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: t.card,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(22),
         border: Border.all(color: t.line),
+        boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 16, offset: Offset(0, 6))],
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
           for (var i = 0; i < children.length; i++) ...[
-            if (i > 0) Divider(height: 1, thickness: 1, color: t.line.withValues(alpha: .6)),
+            if (i > 0) Divider(height: 1, thickness: 1, indent: 16, endIndent: 16, color: t.line.withValues(alpha: .7)),
             children[i],
           ],
         ],
@@ -360,9 +361,9 @@ class ListRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 56),
+        constraints: const BoxConstraints(minHeight: 58),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
           child: Row(
             children: [
               if (customLeading != null) ...[
@@ -416,10 +417,10 @@ class SectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsetsDirectional.only(start: 6, top: 6, bottom: 6),
+    padding: const EdgeInsetsDirectional.only(start: 6, top: 8, bottom: 6),
     child: Text(
       text,
-      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: context.tokens.tx),
+      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: context.tokens.tx),
     ),
   );
 }

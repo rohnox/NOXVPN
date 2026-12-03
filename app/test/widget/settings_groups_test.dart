@@ -54,13 +54,13 @@ void main() {
         (w.widget.key! as ValueKey<String>).value.substring('setting-row:'.length),
   ];
 
-  testWidgets('the top page lists the ten groups in order, with the Simple / Advanced switch and search on top', (
+  testWidgets('the top page lists all ten groups in organized order with search on top (no mode switch)', (
     tester,
   ) async {
     await boot(tester);
     expect(find.text('Search settings, e.g. DNS'), findsOneWidget);
-    expect(find.text('Simple'), findsOneWidget);
-    expect(find.text('Advanced'), findsOneWidget);
+    expect(find.text('Simple'), findsNothing);
+    expect(find.text('Advanced'), findsNothing);
     final tops = [for (final g in SettingGroup.values) tester.getTopLeft(find.text(groupTitle(en, g))).dy];
     expect([...tops]..sort(), tops, reason: 'top to bottom in the order of the brief');
     for (final g in SettingGroup.values) {
@@ -68,8 +68,8 @@ void main() {
     }
   });
 
-  testWidgets('every row is rendered in exactly one group page (Advanced mode)', (tester) async {
-    await boot(tester, advanced: true);
+  testWidgets('every row is rendered directly in exactly one group page', (tester) async {
+    await boot(tester);
     final seen = <String, SettingGroup>{};
     for (final g in SettingGroup.values) {
       await tester.tap(find.text(groupTitle(en, g)));
@@ -89,52 +89,33 @@ void main() {
     expect(seen.keys.toSet(), expected, reason: 'a row is missing from every page');
   });
 
-  testWidgets('Simple mode hides the Advanced rows and says so; Advanced shows them with a tag', (tester) async {
+  testWidgets('all rows are shown immediately without mode toggles or Advanced tags', (tester) async {
     await boot(tester);
     await tester.tap(find.text('Connection'));
     await tester.pumpAndSettle();
-    var rows = renderedRows(tester).toSet();
-    expect(rows, containsAll(['kill', 'alwaysOn', 'boot']));
-    expect(rows, isNot(contains('failoverAttempts')));
-    expect(rows, isNot(contains('share')));
-    expect(find.text('More options are shown in Advanced mode.'), findsOneWidget);
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Advanced'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Connection'));
-    await tester.pumpAndSettle();
-    rows = renderedRows(tester).toSet();
-    expect(rows, containsAll(['kill', 'failoverAttempts', 'share', 'qsTile']));
-    expect(find.text('Advanced'), findsWidgets, reason: 'the small tag on each Advanced row');
+    final rows = renderedRows(tester).toSet();
+    expect(rows, containsAll(['kill', 'alwaysOn', 'boot', 'failoverAttempts', 'share', 'qsTile']));
+    expect(find.text('Advanced'), findsNothing);
     expect(find.text('More options are shown in Advanced mode.'), findsNothing);
   });
 
-  testWidgets('the mode is saved, and the old stored value `full` opens in Advanced', (tester) async {
-    final s = await boot(tester);
-    await tester.tap(find.text('Advanced'));
-    await tester.pumpAndSettle();
-    expect(s.get(settingsModeKey), 'advanced');
-    await tester.tap(find.text('Simple'));
-    await tester.pumpAndSettle();
-    expect(s.get(settingsModeKey), 'simple');
-
-    await boot(tester, mode: 'full');
-    await tester.tap(find.text('Routing and DNS'));
-    await tester.pumpAndSettle();
-    expect(renderedRows(tester), contains('ipv6'), reason: 'the old "full" value means Advanced');
+  testWidgets('legacy stored simple / full values still open the complete settings view', (tester) async {
+    for (final legacy in ['simple', 'full', 'advanced']) {
+      await boot(tester, mode: legacy);
+      await tester.tap(find.text('Routing and DNS'));
+      await tester.pumpAndSettle();
+      expect(renderedRows(tester), contains('ipv6'), reason: 'all rows always visible ($legacy)');
+    }
   });
 
-  testWidgets('search opens the group and lights up the row, also an Advanced row in Simple mode', (tester) async {
+  testWidgets('search opens the group and highlights the matching row', (tester) async {
     await boot(tester);
     await tester.enterText(find.byType(TextField), 'mux');
     await tester.pumpAndSettle();
-    expect(find.text('Simple'), findsNothing, reason: 'the mode switch makes room for the results');
     await tester.tap(find.text('Multiplex (Mux)'));
     await tester.pumpAndSettle();
     expect(find.text('Cores and protocols'), findsWidgets);
-    expect(renderedRows(tester), contains('anti'), reason: 'the focused row is shown even though it is Advanced');
+    expect(renderedRows(tester), contains('anti'));
   });
 
   testWidgets('search also finds a group by its name, and says when nothing matches', (tester) async {

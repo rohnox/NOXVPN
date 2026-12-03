@@ -152,20 +152,18 @@ void main() {
     expect(find.byKey(const Key('failover-toggle')), findsNothing);
   });
 
-  testWidgets('layout: header, then the CORE group, then the configs/subs group, then the list', (tester) async {
+  testWidgets('layout: header, then configs/subs, then quick actions & core filter, then the list', (tester) async {
     await open(tester, extra: {'server.group': 'all'});
-    final core = tester.getTopLeft(find.text('Core')).dy;
-    final coreChip = tester.getTopLeft(find.byKey(const Key('core-all'))).dy;
-    final source = tester.getTopLeft(find.text('Configs & subscriptions')).dy;
     final groupChip = tester.getTopLeft(find.byKey(const Key('group-all'))).dy;
+    final quickTest = tester.getTopLeft(find.byKey(const Key('test-all'))).dy;
+    final coreChip = tester.getTopLeft(find.byKey(const Key('core-all'))).dy;
     final header = tester.getTopLeft(find.byKey(const Key('list-header'))).dy;
     final firstCard = tester.getTopLeft(find.byType(FlagCard).first).dy;
-    expect(core, lessThan(coreChip));
-    expect(coreChip, lessThan(source), reason: 'cores come first, as their own group');
-    expect(source, lessThan(groupChip));
-    expect(groupChip, lessThan(header));
+    expect(groupChip, lessThan(quickTest), reason: 'groups sit first for easy switching');
+    expect(quickTest, lessThan(coreChip), reason: 'quick actions sit above the subtle core filter');
+    expect(coreChip, lessThan(header));
     expect(header, lessThan(firstCard));
-    // no big "connect fastest" button and no always-open search field any more
+    // no big PrimaryButton and no always-open search field
     expect(find.byType(PrimaryButton), findsNothing);
     expect(find.byKey(const Key('servers-search')), findsNothing);
   });
@@ -189,8 +187,8 @@ void main() {
     await open(tester);
     await tester.tap(find.byKey(const Key('servers-menu')));
     await tester.pumpAndSettle();
-    expect(find.text('Connect fastest'), findsOneWidget);
-    expect(find.text('Test all'), findsOneWidget);
+    expect(find.text('Connect fastest'), findsAtLeastNWidgets(1));
+    expect(find.text('Test all'), findsAtLeastNWidgets(1));
     expect(find.text('Subscriptions'), findsOneWidget);
   });
 

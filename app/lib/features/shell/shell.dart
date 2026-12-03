@@ -286,7 +286,7 @@ class _GlassNav extends StatelessWidget {
             padding: const EdgeInsets.all(5),
             decoration: BoxDecoration(
               borderRadius: r,
-              color: t.card.withValues(alpha: .74),
+              color: t.base2.withValues(alpha: .84),
               border: Border.all(color: t.line2),
             ),
             child: Row(
@@ -302,17 +302,24 @@ class _GlassNav extends StatelessWidget {
                         onTap: () => onTap(i),
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 220),
-                          curve: Curves.easeOut,
+                          curve: Curves.easeOutCubic,
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular((height - 10) / 2),
-                            color: i == index ? t.hi.withValues(alpha: .75) : const Color(0x00000000),
+                            gradient: i == index
+                                ? LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: [t.a2.withValues(alpha: .22), t.hi.withValues(alpha: .58)],
+                                  )
+                                : null,
+                            border: i == index ? Border.all(color: t.line2.withValues(alpha: .85)) : null,
                           ),
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Icon(
                                 i == index ? items[i].$2 : items[i].$1,
-                                color: i == index ? t.tx : ThemeTokens.navIcon,
+                                color: i == index ? t.a1 : ThemeTokens.navIcon,
                                 size: 22,
                               ),
                               const SizedBox(height: 2),
