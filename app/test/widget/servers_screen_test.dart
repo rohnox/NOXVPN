@@ -49,6 +49,8 @@ void main() {
       () => memorySettings({SettingsRepository.kLocale: 'en', SettingsRepository.kOnboarded: '1', ...extra}),
     );
     final r = repo ?? await tester.runAsync(_repo);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
     await tester.pumpWidget(testApp(s!, platform: FakeTunnelPlatform(), repo: r!));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Servers').last);

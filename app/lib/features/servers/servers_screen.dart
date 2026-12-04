@@ -431,20 +431,29 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
         const SizedBox(height: 16),
         // 3. Section label "CORES" + active count
         Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              fa ? 'هسته‌ها' : 'CORES',
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w800,
-                letterSpacing: .8,
-                color: ThemeTokens.muted,
+            Flexible(
+              child: Text(
+                fa ? 'هسته‌ها' : 'CORES',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: .8,
+                  color: ThemeTokens.muted,
+                ),
               ),
             ),
-            const Spacer(),
-            Text(
-              fa ? '${num(engineCores.length)} فعال' : '${num(engineCores.length)} ACTIVE',
-              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: t.tx, fontFeatures: tabular),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                fa ? '${num(engineCores.length)} فعال' : '${num(engineCores.length)} ACTIVE',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: t.tx, fontFeatures: tabular),
+              ),
             ),
           ],
         ),
@@ -509,38 +518,58 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                   child: Row(
                     children: [
-                      Flexible(
-                        child: Text(
-                          selectedCoreTitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                      Expanded(
+                        child: Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                selectedCoreTitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                groupsLabel,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 12, color: ThemeTokens.muted, fontFeatures: tabular),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                       const SizedBox(width: 6),
-                      Text(
-                        groupsLabel,
-                        style: const TextStyle(fontSize: 12, color: ThemeTokens.muted, fontFeatures: tabular),
-                      ),
-                      const Spacer(),
-                      InkWell(
-                        key: const Key('sort-toggle'),
-                        borderRadius: BorderRadius.circular(10),
-                        onTap: () => setState(() => _sortPing = !_sortPing),
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(minHeight: 48),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(Icons.swap_vert_rounded, size: 17, color: t.tx),
-                                const SizedBox(width: 4),
-                                Text(
-                                  _sortPing ? l.serversSortPing : l.serversSortList,
-                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: t.tx2),
+                      Flexible(
+                        child: Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          widthFactor: 1,
+                          child: InkWell(
+                            key: const Key('sort-toggle'),
+                            borderRadius: BorderRadius.circular(10),
+                            onTap: () => setState(() => _sortPing = !_sortPing),
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(minHeight: 48),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 8),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.swap_vert_rounded, size: 17, color: t.tx),
+                                    const SizedBox(width: 4),
+                                    Flexible(
+                                      child: Text(
+                                        _sortPing ? l.serversSortPing : l.serversSortList,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: t.tx2),
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                              ],
+                              ),
                             ),
                           ),
                         ),
@@ -1198,9 +1227,12 @@ class _LocationRow extends StatelessWidget {
                       ),
                       child: Center(
                         child: code != null
-                            ? Text(
-                                code,
-                                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: t.tx),
+                            ? FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  code,
+                                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: t.tx),
+                                ),
                               )
                             : Icon(Icons.public_rounded, size: 17, color: t.tx2),
                       ),
@@ -1231,18 +1263,22 @@ class _LocationRow extends StatelessWidget {
                     // 3-bar signal strength indicator
                     _SignalBars(ms: ms),
                     const SizedBox(width: 6),
-                    // Tabular ping (48 dp wide, end-aligned)
+                    // Tabular ping (50 dp wide, end-aligned)
                     SizedBox(
                       width: 50,
-                      child: Text(
-                        pingText,
-                        maxLines: 1,
-                        textAlign: TextAlign.end,
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
-                          color: pingColor,
-                          fontFeatures: tabular,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: Text(
+                          pingText,
+                          maxLines: 1,
+                          textAlign: TextAlign.end,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: pingColor,
+                            fontFeatures: tabular,
+                          ),
                         ),
                       ),
                     ),

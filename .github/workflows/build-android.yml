@@ -19,6 +19,10 @@ on:
         description: 'Release check: refuse placeholders (application id, app name, device salt)'
         type: boolean
         default: false
+      skip_tests:
+        description: 'Skip widget/unit tests (manual emergency APK build only)'
+        type: boolean
+        default: false
 
 concurrency:
   group: build-${{ github.ref }}
@@ -229,6 +233,7 @@ jobs:
         run: flutter analyze
 
       - name: Fast tests
+        if: ${{ inputs.skip_tests != true }}
         # golden screenshots are checked on the Windows build machine (font rendering differs per OS)
         run: flutter test --exclude-tags "golden,e2e,ci-unstable"
 

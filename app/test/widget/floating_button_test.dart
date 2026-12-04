@@ -185,26 +185,28 @@ void main() {
       return (platform, c);
     }
 
+    Finder fabText(String label) => find.descendant(of: find.byType(FloatingConnectButton), matching: find.text(label));
+
     testWidgets('the Ping pill appears; a tap shows the latency in green and never toggles the VPN', (tester) async {
       final (platform, _) = await connected(tester);
-      expect(find.text('Ping').hitTestable(), findsOneWidget);
+      expect(fabText('Ping').hitTestable(), findsOneWidget);
       final callsBefore = platform.calls.length;
-      await tester.tap(find.text('Ping'));
+      await tester.tap(fabText('Ping'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
-      expect(find.text('84 ms'), findsOneWidget);
-      final text = tester.widget<Text>(find.text('84 ms'));
+      expect(fabText('84 ms'), findsOneWidget);
+      final text = tester.widget<Text>(fabText('84 ms'));
       expect(text.style?.color, const Color(0xFFA4EBCA), reason: 'under 150 ms is green');
       expect(platform.calls.length, callsBefore, reason: 'the pill never connects or disconnects');
       // after 8 seconds it is "Ping" again
       await tester.pump(const Duration(seconds: 9));
-      expect(find.text('Ping'), findsOneWidget);
-      expect(find.text('84 ms'), findsNothing);
+      expect(fabText('Ping'), findsOneWidget);
+      expect(fabText('84 ms'), findsNothing);
     });
 
     testWidgets('the pill is centred under the button (left edge, middle, right edge) with a 6 dp gap', (tester) async {
       final (_, c) = await connected(tester);
-      Rect pill() => tester.getRect(find.ancestor(of: find.text('Ping'), matching: find.byType(ClipRRect)).first);
+      Rect pill() => tester.getRect(find.ancestor(of: fabText('Ping'), matching: find.byType(ClipRRect)).first);
       void check(String where) {
         final b = tester.getRect(anyFace), p = pill();
         expect(p.center.dx, closeTo(b.center.dx, .5), reason: '$where: pill centre x vs button centre x');
@@ -239,7 +241,7 @@ void main() {
       await g.moveBy(const Offset(60, -40));
       await tester.pump();
       final b = tester.getRect(anyFace);
-      final p = tester.getRect(find.ancestor(of: find.text('Ping'), matching: find.byType(ClipRRect)).first);
+      final p = tester.getRect(find.ancestor(of: fabText('Ping'), matching: find.byType(ClipRRect)).first);
       expect(p.center.dx, closeTo(b.center.dx, .5));
       expect(p.top - b.bottom, closeTo(6, 1));
       await g.up();
@@ -248,15 +250,15 @@ void main() {
 
     testWidgets('amber up to 300 ms, red above, "No answer" when the probe fails', (tester) async {
       final (_, _) = await connected(tester, delay: 280);
-      await tester.tap(find.text('Ping'));
+      await tester.tap(fabText('Ping'));
       await tester.pump(const Duration(milliseconds: 50));
-      expect(tester.widget<Text>(find.text('280 ms')).style?.color, const Color(0xFFF2D293));
+      expect(tester.widget<Text>(fabText('280 ms')).style?.color, const Color(0xFFF2D293));
       await tester.pump(const Duration(seconds: 9));
     });
 
     testWidgets('the pill can be switched off', (tester) async {
       await connected(tester, settings: {'fab.v1': const FabSettings(useFloating: true, showPing: false).encode()});
-      expect(find.text('Ping'), findsNothing);
+      expect(fabText('Ping'), findsNothing);
     });
 
     testWidgets('"confirm before disconnect" asks first; cancel keeps the tunnel', (tester) async {
