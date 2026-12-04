@@ -592,6 +592,20 @@ abstract final class Rows {
   );
 
   // ---- 5. Floating button
+  static Widget fabUseFloating(RowCtx c) {
+    final fa = c.context.lang == 'fa';
+    return _switch(
+      c,
+      icon: Icons.radio_button_checked_rounded,
+      title: c.context.l10n.fabTitle,
+      subtitle: fa
+          ? 'به‌جای دکمه کپسولی پایین صفحه خانه، دکمه شناور نمایش داده شود'
+          : 'Use the draggable floating orb instead of the Home capsule button',
+      value: c.ref.watch(fabSettingsProvider).useFloating,
+      onChanged: (v) => _setFab(c.ref, (s) => s.copyWith(useFloating: v)),
+    );
+  }
+
   static Widget fabSize(RowCtx c) {
     final l = c.context.l10n;
     return Column(

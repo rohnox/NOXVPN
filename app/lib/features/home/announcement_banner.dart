@@ -66,44 +66,64 @@ class _AnnouncementBannerState extends ConsumerState<AnnouncementBanner> {
         label: l.subsAnnounce,
         child: Container(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [t.hi.withValues(alpha: .78), t.card.withValues(alpha: .72)],
-            ),
-            border: Border.all(color: t.line2),
+            borderRadius: BorderRadius.circular(20),
+            color: t.card,
+            border: Border.all(color: t.line2.withValues(alpha: .72)),
           ),
           child: Material(
             type: MaterialType.transparency,
             child: InkWell(
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(20),
               onTap: long ? () => setState(() => _open = !_open) : null,
               child: Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(12, 2, 2, 2),
+                padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 8, 12),
                 child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.campaign_rounded, size: 18, color: t.tx),
-                    const SizedBox(width: 8),
+                    Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: t.hi.withValues(alpha: .85),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: t.line2.withValues(alpha: .6)),
+                      ),
+                      child: Icon(Icons.campaign_rounded, size: 18, color: t.tx),
+                    ),
+                    const SizedBox(width: 10),
                     Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        child: AnimatedSize(
-                          duration: const Duration(milliseconds: 180),
-                          alignment: AlignmentDirectional.topStart,
-                          child: Text(
-                            // links stay whole inside right-to-left text (LRI … PDI)
-                            text.replaceAllMapped(_urlRe, (m) => '\u2066${m[0]}\u2069'),
-                            maxLines: _open ? null : 2,
-                            overflow: _open ? TextOverflow.visible : TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 12.5, height: 1.45),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            l.subsAnnounce.toUpperCase(),
+                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: .6, color: t.tx),
                           ),
-                        ),
+                          const SizedBox(height: 3),
+                          AnimatedSize(
+                            duration: const Duration(milliseconds: 180),
+                            alignment: AlignmentDirectional.topStart,
+                            child: Text(
+                              // links stay whole inside right-to-left text (LRI … PDI)
+                              text.replaceAllMapped(_urlRe, (m) => '\u2066${m[0]}\u2069'),
+                              maxLines: _open ? null : 2,
+                              overflow: _open ? TextOverflow.visible : TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 13, height: 1.42),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     if (long)
-                      Icon(_open ? Icons.expand_less_rounded : Icons.expand_more_rounded, size: 18, color: t.tx2),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Icon(
+                          _open ? Icons.expand_less_rounded : Icons.expand_more_rounded,
+                          size: 18,
+                          color: t.tx2,
+                        ),
+                      ),
                     if (url != null)
                       IconButton(
                         style: iconStyle,

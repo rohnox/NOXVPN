@@ -9,7 +9,7 @@ import 'package:vpn_app/core/probe/live_ping.dart';
 import 'package:vpn_app/core/servers/subscription.dart';
 import 'package:vpn_app/core/settings/settings_repository.dart';
 import 'package:vpn_app/core/tunnel/tunnel_platform.dart';
-import 'package:vpn_app/features/home/config_box.dart';
+import 'package:vpn_app/features/home/connection_hero_card.dart';
 import 'package:vpn_app/features/shell/floating_button.dart';
 import 'package:vpn_app/features/subscriptions/subscriptions_screen.dart';
 
@@ -36,7 +36,12 @@ void main() {
   }) async {
     await phone(tester);
     final s = await tester.runAsync(
-      () => memorySettings({SettingsRepository.kLocale: 'en', SettingsRepository.kOnboarded: '1', ...settings}),
+      () => memorySettings({
+        SettingsRepository.kLocale: 'en',
+        SettingsRepository.kOnboarded: '1',
+        'fab.v1': const FabSettings(useFloating: true).encode(),
+        ...settings,
+      }),
     );
     final repo = await tester.runAsync(withServer ? repoWithSample : memoryRepo);
     await tester.pumpWidget(testApp(s!, platform: platform, ip: ip, repo: repo!, overrides: overrides));
@@ -57,9 +62,9 @@ void main() {
     expect(c.center.dx, closeTo(1080 / 2.75 / 2, 1), reason: 'horizontally centred in the free zone');
     expect(c.top, greaterThanOrEqualTo(0));
     expect(c.bottom, lessThan(872 - 64), reason: 'above the floating menu');
-    // the default place is the free zone directly under the config box: it covers no Home content
-    final box = tester.getRect(find.byType(ConfigBox));
-    expect(c.top, greaterThanOrEqualTo(box.bottom - 1), reason: 'under the config box, not over it');
+    // the default place is the free zone directly under the hero card: it covers no Home content
+    final box = tester.getRect(find.byType(ConnectionHeroCard));
+    expect(c.top, greaterThanOrEqualTo(box.bottom - 1), reason: 'under the hero card, not over it');
   });
 
   testWidgets('a tap connects', (tester) async {
@@ -97,7 +102,11 @@ void main() {
 
   testWidgets('a fixed button ignores the drag (and the touch is no tap either)', (tester) async {
     final platform = FakeTunnelPlatform();
-    await boot(tester, platform: platform, settings: {'fab.v1': const FabSettings(fixed: true).encode()});
+    await boot(
+      tester,
+      platform: platform,
+      settings: {'fab.v1': const FabSettings(useFloating: true, fixed: true).encode()},
+    );
     final start = tester.getRect(face('Connect'));
     await tester.dragFrom(start.center, const Offset(-200, 0));
     await tester.pumpAndSettle();
@@ -106,7 +115,7 @@ void main() {
   });
 
   testWidgets('the saved position is restored from the fractions', (tester) async {
-    await boot(tester, settings: {'fab.v1': const FabSettings(fx: 0, fy: 0, placed: true).encode()});
+    await boot(tester, settings: {'fab.v1': const FabSettings(useFloating: true, fx: 0, fy: 0, placed: true).encode()});
     final c = tester.getRect(face('Connect'));
     expect(c.left, closeTo(14, 1));
     expect(c.top, lessThan(120), reason: 'top of the allowed area, below the status bar');
@@ -135,7 +144,7 @@ void main() {
   });
 
   testWidgets('"only on Home": the button is gone from the other tabs', (tester) async {
-    await boot(tester, settings: {'fab.v1': const FabSettings(everywhere: false).encode()});
+    await boot(tester, settings: {'fab.v1': const FabSettings(useFloating: true, everywhere: false).encode()});
     expect(find.byType(FloatingConnectButton), findsOneWidget);
     await tester.tap(find.text('Servers'));
     await tester.pumpAndSettle();
@@ -246,14 +255,14 @@ void main() {
     });
 
     testWidgets('the pill can be switched off', (tester) async {
-      await connected(tester, settings: {'fab.v1': const FabSettings(showPing: false).encode()});
+      await connected(tester, settings: {'fab.v1': const FabSettings(useFloating: true, showPing: false).encode()});
       expect(find.text('Ping'), findsNothing);
     });
 
     testWidgets('"confirm before disconnect" asks first; cancel keeps the tunnel', (tester) async {
       final (platform, _) = await connected(
         tester,
-        settings: {'fab.v1': const FabSettings(confirmDisconnect: true).encode()},
+        settings: {'fab.v1': const FabSettings(useFloating: true, confirmDisconnect: true).encode()},
       );
       final calls = platform.calls.length;
       await tester.tap(face('Disconnect'));
@@ -276,7 +285,11 @@ void main() {
   testWidgets('a subscription that ran out locks the button: no connect, the details open', (tester) async {
     await phone(tester);
     final s = await tester.runAsync(
-      () => memorySettings({SettingsRepository.kLocale: 'en', SettingsRepository.kOnboarded: '1'}),
+      () => memorySettings({
+        SettingsRepository.kLocale: 'en',
+        SettingsRepository.kOnboarded: '1',
+        'fab.v1': const FabSettings(useFloating: true).encode(),
+      }),
     );
     const gb = 1 << 30;
     final repo = await tester.runAsync(() async {

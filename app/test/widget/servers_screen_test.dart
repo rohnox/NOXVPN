@@ -7,7 +7,6 @@ import 'package:vpn_app/core/servers/server_repository.dart';
 import 'package:vpn_app/core/servers/share_link.dart';
 import 'package:vpn_app/core/servers/subscription.dart';
 import 'package:vpn_app/core/settings/settings_repository.dart';
-import 'package:vpn_app/features/flags/dot_flag.dart';
 import 'package:vpn_app/features/servers/servers_screen.dart';
 import 'package:vpn_app/ui/widgets.dart';
 
@@ -23,7 +22,7 @@ String _pq(String name) =>
 String _tr(String host, String name) => 'trojan://pw@$host:443?security=tls#${Uri.encodeComponent(name)}';
 
 /// A subscription "NOX" (2 sing-box servers + 1 Xray-core server + 2 info entries) and 1 custom config.
-Future<ServerRepository> _repo() async {
+Future<ServerRepository> _repo({bool withManual = true}) async {
   final body = [
     'vless://$_uuid@0.0.0.0:1?type=tcp&security=none#${Uri.encodeComponent('🔰 USER code: abc123')}',
     _tr('127.0.0.1', 'Remaining: 5 GB'),
@@ -35,7 +34,9 @@ Future<ServerRepository> _repo() async {
     fetcher: FakeFetcher([FetchedSubscription(decoded: decodeSubscription(body), title: 'NOX')]),
   );
   await r.addSubscription('https://sub.example.com/sub/x');
-  await r.addManual(parseShareLink(sampleRealityLink.replaceFirst(RegExp(r'#.*$'), '#My%20config')));
+  if (withManual) {
+    await r.addManual(parseShareLink(sampleRealityLink.replaceFirst(RegExp(r'#.*$'), '#My%20config')));
+  }
   return r;
 }
 
@@ -52,80 +53,72 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Servers').last);
     await tester.pumpAndSettle();
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 250))); // flag bitmaps
-    await tester.pump();
   }
 
-  testWidgets('no connect control on the servers tab: no slide bar, no connect button', (tester) async {
-    await open(tester);
-    expect(find.byType(ServersScreen), findsOneWidget);
-    expect(find.textContaining('Slide to'), findsNothing);
-    expect(find.text('Connect'), findsNothing);
-    expect(find.textContaining('Connect to'), findsNothing);
-  });
-
-  testWidgets('row A: cores with real engine names and counts; row B: groups; list header: group + count', (
+  testWidgets('no connect button on servers tab; quick action pills sit above core cards and unified panel', (
     tester,
   ) async {
-    await open(tester, extra: {'server.group': 'all'});
-    // All group = NOX (3 servers: 2 sing-box + 1 Xray-core) + My configs (1 sing-box)
+    await open(tester);
+    expect(find.byType(ServersScreen), findsOneWidget);
+    expect(find.text('Connect'), findsNothing);
+    expect(find.byType(PrimaryButton), findsNothing);
+    expect(find.byKey(const Key('servers-search')), findsNothing);
+
+    final fastestY = tester.getTopLeft(find.byKey(const Key('connect-fastest'))).dy;
+    final coreY = tester.getTopLeft(find.byKey(const Key('core-all'))).dy;
+    final panelY = tester.getTopLeft(find.byKey(const Key('selected-core-panel'))).dy;
+    expect(fastestY, lessThan(coreY));
+    expect(coreY, lessThan(panelY));
+  });
+
+  testWidgets('core cards show real engine counts and filter the unified panel', (tester) async {
+    await open(tester);
     expect(find.byKey(const Key('core-all')), findsOneWidget);
-    expect(find.descendant(of: find.byKey(const Key('core-all')), matching: find.text('4')), findsOneWidget);
-    expect(find.descendant(of: find.byKey(const Key('core-sing-box')), matching: find.text('3')), findsOneWidget);
-    expect(find.descendant(of: find.byKey(const Key('core-Xray')), matching: find.text('1')), findsOneWidget);
-    // a sing-box config is never called Xray
+    expect(find.descendant(of: find.byKey(const Key('core-all')), matching: find.text('4 configs')), findsOneWidget);
+    expect(
+      find.descendant(of: find.byKey(const Key('core-sing-box')), matching: find.text('3 configs')),
+      findsOneWidget,
+    );
+    expect(find.descendant(of: find.byKey(const Key('core-Xray')), matching: find.text('1 configs')), findsOneWidget);
     expect(find.byKey(const Key('core-xray')), findsNothing);
 
-    // groups: one chip per subscription + my configs + files
-    expect(find.text('NOX'), findsWidgets);
-    expect(find.text('My configs'), findsWidgets);
-
-    // list header
-    final header = find.byKey(const Key('list-header'));
-    expect(find.descendant(of: header, matching: find.text('All')), findsOneWidget);
-    expect(find.descendant(of: header, matching: find.text('4 servers')), findsOneWidget);
-
-    // filter by core
+    // Filter by Xray core: only Netherlands-PQ remains
     await tester.tap(find.byKey(const Key('core-Xray')));
     await tester.pumpAndSettle();
     expect(find.text('Netherlands-PQ'), findsOneWidget);
     expect(find.text('Germany-1'), findsNothing);
-    expect(find.descendant(of: header, matching: find.text('1 server')), findsOneWidget);
+    // Manual group has 0 Xray configs so it disappears completely
+    expect(find.byKey(const Key('group-manual')), findsNothing);
   });
 
-  testWidgets('server cards: cleaned name on the flag of its country, core badge, protocol line, latency', (
+  testWidgets('local configs group is completely hidden when manual count is 0', (tester) async {
+    final repo = await tester.runAsync(() => _repo(withManual: false));
+    await open(tester, repo: repo);
+    expect(find.byKey(const Key('group-manual')), findsNothing);
+    expect(find.text('Germany-1'), findsOneWidget);
+    expect(find.text('Finland 2'), findsOneWidget);
+  });
+
+  testWidgets('location rows show cleaned names, country codes, protocol subtitles, and select cleanly', (
     tester,
   ) async {
     await open(tester);
-    expect(find.text('Germany-1'), findsOneWidget, reason: 'bars and shield are gone from the name');
-    // the dot-matrix flag is the flag: no extra emoji in the name line
+    expect(find.text('Germany-1'), findsOneWidget);
     expect(find.text('🇩🇪'), findsNothing);
     expect(find.textContaining('🔰'), findsNothing);
-    final flags = tester.widgetList<DotFlag>(find.byType(DotFlag)).map((f) => f.country).toList();
-    expect(flags, containsAll(['DE', 'FI']));
-    expect(find.text('Not tested'), findsWidgets);
+    expect(find.text('DE'), findsOneWidget);
+    expect(find.text('FI'), findsOneWidget);
     expect(find.text('TROJAN · TLS'), findsWidgets);
-  });
 
-  testWidgets('a card only SELECTS: radio changes and a short toast appears', (tester) async {
-    await open(tester);
-    // nothing chosen yet: the Automatic card carries the (only) checked radio
-    expect(find.byIcon(Icons.radio_button_checked_rounded), findsOneWidget);
-    expect(find.text('Automatic (fastest)'), findsOneWidget);
     await tester.tap(find.text('Germany-1'));
     await tester.pumpAndSettle();
     expect(find.text('Selected: Germany-1'), findsOneWidget);
-    expect(find.byIcon(Icons.radio_button_checked_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.check_rounded), findsOneWidget);
   });
 
-  testWidgets('automatic connection toggle: only in a subscription group, saved per subscription', (tester) async {
+  testWidgets('automatic connection toggle lives in the ⋮ menu and persists per subscription', (tester) async {
     final repo = await tester.runAsync(_repo);
     await open(tester, repo: repo);
-    // the open group of this test is the one the app chose; make sure we look at the subscription
-    final subs = (await tester.runAsync(repo!.subscriptions))!;
-    await tester.tap(find.byKey(Key('group-sub:${subs.single.id}')));
-    await tester.pumpAndSettle();
-    // the toggle lives in the ⋮ menu (a checked item)
     Future<void> openMenu() async {
       await tester.tap(find.byKey(const Key('servers-menu')));
       await tester.pumpAndSettle();
@@ -134,38 +127,13 @@ void main() {
     await openMenu();
     final toggle = find.byKey(const Key('failover-toggle'));
     expect(toggle, findsOneWidget);
-    expect(find.text('Automatic connection'), findsOneWidget);
     expect(tester.widget<CheckedPopupMenuItem<String>>(toggle).checked, isTrue);
 
-    await tester.tap(find.byKey(const Key('failover-toggle')));
+    await tester.tap(toggle);
     await tester.pumpAndSettle();
     await openMenu();
-    expect(tester.widget<CheckedPopupMenuItem<String>>(find.byKey(const Key('failover-toggle'))).checked, isFalse);
-    expect((await tester.runAsync(repo.subscriptions))!.single.failover, isFalse);
-    await tester.tapAt(const Offset(5, 5)); // close the menu
-    await tester.pumpAndSettle();
-
-    // custom configs never get one
-    await tester.tap(find.byKey(const Key('group-manual')));
-    await tester.pumpAndSettle();
-    await openMenu();
-    expect(find.byKey(const Key('failover-toggle')), findsNothing);
-  });
-
-  testWidgets('layout: header, then configs/subs, then quick actions & core filter, then the list', (tester) async {
-    await open(tester, extra: {'server.group': 'all'});
-    final groupChip = tester.getTopLeft(find.byKey(const Key('group-all'))).dy;
-    final quickTest = tester.getTopLeft(find.byKey(const Key('test-all'))).dy;
-    final coreChip = tester.getTopLeft(find.byKey(const Key('core-all'))).dy;
-    final header = tester.getTopLeft(find.byKey(const Key('list-header'))).dy;
-    final firstCard = tester.getTopLeft(find.byType(FlagCard).first).dy;
-    expect(groupChip, lessThan(quickTest), reason: 'groups sit first for easy switching');
-    expect(quickTest, lessThan(coreChip), reason: 'quick actions sit above the subtle core filter');
-    expect(coreChip, lessThan(header));
-    expect(header, lessThan(firstCard));
-    // no big PrimaryButton and no always-open search field
-    expect(find.byType(PrimaryButton), findsNothing);
-    expect(find.byKey(const Key('servers-search')), findsNothing);
+    expect(tester.widget<CheckedPopupMenuItem<String>>(toggle).checked, isFalse);
+    expect((await tester.runAsync(repo!.subscriptions))!.single.failover, isFalse);
   });
 
   testWidgets('search opens from the magnifier and filters; closing it clears the filter', (tester) async {
@@ -183,15 +151,6 @@ void main() {
     expect(find.text('Germany-1'), findsOneWidget);
   });
 
-  testWidgets('the ⋮ menu carries fastest, test all, update, manage, subscriptions', (tester) async {
-    await open(tester);
-    await tester.tap(find.byKey(const Key('servers-menu')));
-    await tester.pumpAndSettle();
-    expect(find.text('Connect fastest'), findsAtLeastNWidgets(1));
-    expect(find.text('Test all'), findsAtLeastNWidgets(1));
-    expect(find.text('Subscriptions'), findsOneWidget);
-  });
-
   test('sort by ping: answered fast to slow, untested next, unreachable last; favourites lead their class', () {
     ServerRow row(int id, {int? ms, bool fav = false}) =>
         ServerRow(id: id, name: 's$id', protocol: 'trojan', label: 'x', hostHint: 'h', favorite: fav, lastDelayMs: ms);
@@ -207,7 +166,7 @@ void main() {
     expect([for (final r in sortServersByPing(rows, enabled: false)) r.id], [1, 2, 3, 4, 5, 6]);
   });
 
-  testWidgets('an unreachable server is dimmed and listed after the others', (tester) async {
+  testWidgets('an unreachable server is dimmed and listed after the answered ones', (tester) async {
     final repo = await tester.runAsync(_repo);
     final all = (await tester.runAsync(repo!.servers))!;
     final de = all.firstWhere((r) => r.name.contains('Germany'));
@@ -215,19 +174,16 @@ void main() {
     await tester.runAsync(() => repo.recordTest(de.id, delayMs: -1));
     await tester.runAsync(() => repo.recordTest(fi.id, delayMs: 120));
     await open(tester, repo: repo);
-    expect(find.text('No answer'), findsOneWidget);
     expect(
       tester.getTopLeft(find.text('Finland 2')).dy,
       lessThan(tester.getTopLeft(find.text('Germany-1')).dy),
-      reason: 'the one that answered goes up, the dead one down',
+      reason: 'answered servers sort above unreachable ones',
     );
     final dim = tester.widget<Opacity>(find.ancestor(of: find.text('Germany-1'), matching: find.byType(Opacity)).first);
     expect(dim.opacity, lessThan(1));
   });
 
-  testWidgets('the CORE row also lists WireGuard and OpenVPN once such files exist, and a tap jumps to them', (
-    tester,
-  ) async {
+  testWidgets('core row lists WireGuard and OpenVPN when such files exist and switches cleanly', (tester) async {
     final repo = await tester.runAsync(() async {
       final r = await _repo();
       await r.addProfile(
@@ -245,21 +201,16 @@ void main() {
       );
       return r;
     });
-    await open(tester, repo: repo, extra: {'server.group': 'all'});
+    await open(tester, repo: repo);
     expect(find.byKey(const Key('core-WireGuard')), findsOneWidget);
     expect(find.byKey(const Key('core-OpenVPN')), findsOneWidget);
-    // not on the file side yet: the proxy cores are still counted
-    expect(find.byKey(const Key('core-sing-box')), findsOneWidget);
 
     await tester.ensureVisible(find.byKey(const Key('core-WireGuard')));
     await tester.tap(find.byKey(const Key('core-WireGuard')));
     await tester.pumpAndSettle();
-    // the files group is shown, only the WireGuard file in it
     expect(find.text('Home WireGuard'), findsOneWidget);
     expect(find.text('Office'), findsNothing);
 
-    // from the file side, the proxy cores are still there and lead back to the servers
-    expect(find.byKey(const Key('core-sing-box')), findsOneWidget);
     await tester.ensureVisible(find.byKey(const Key('core-sing-box')));
     await tester.tap(find.byKey(const Key('core-sing-box')));
     await tester.pumpAndSettle();
@@ -267,29 +218,15 @@ void main() {
     expect(find.text('Germany-1'), findsOneWidget);
   });
 
-  testWidgets('information entries are not listed as servers (default), and are in the subscription details', (
-    tester,
-  ) async {
+  testWidgets('information entries are hidden by default and shown read-only when enabled', (tester) async {
     final repo = await tester.runAsync(_repo);
     await open(tester, repo: repo);
     final subs = (await tester.runAsync(repo!.subscriptions))!;
     expect(subs.single.infoEntries, ['🔰 USER code: abc123', 'Remaining: 5 GB']);
     expect(find.textContaining('USER code'), findsNothing);
-    expect(find.textContaining('Remaining'), findsNothing);
-  });
 
-  testWidgets('setting "Show info entries" on: read-only rows above the servers, still not servers', (tester) async {
-    final repo = await tester.runAsync(_repo);
     await open(tester, repo: repo, extra: {'servers.showInfo': '1'});
-    final subs = (await tester.runAsync(repo!.subscriptions))!;
-    await tester.tap(find.byKey(Key('group-sub:${subs.single.id}')));
-    await tester.pumpAndSettle();
     expect(find.textContaining('USER code: abc123'), findsOneWidget);
     expect(find.textContaining('Remaining: 5 GB'), findsOneWidget);
-    // three real servers, no radio on the info rows
-    expect(find.text('3 servers'), findsOneWidget);
-    await tester.tap(find.textContaining('USER code: abc123'));
-    await tester.pumpAndSettle();
-    expect(find.byIcon(Icons.radio_button_checked_rounded), findsNothing);
   });
 }

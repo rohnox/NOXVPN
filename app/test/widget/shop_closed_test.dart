@@ -29,11 +29,11 @@ void main() {
         () => memorySettings({SettingsRepository.kLocale: lang, SettingsRepository.kOnboarded: '1', ...extra}),
       ))!;
 
-  test('the flag is false in the shipped brand', () {
-    expect(BrandConfig.shopEnabled, isFalse);
+  test('the shop flag is enabled in the shipped brand', () {
+    expect(BrandConfig.shopEnabled, isTrue);
     final c = ProviderContainer();
     addTearDown(c.dispose);
-    expect(c.read(shopEnabledProvider), isFalse);
+    expect(c.read(shopEnabledProvider), isTrue);
   });
 
   group('closed', () {

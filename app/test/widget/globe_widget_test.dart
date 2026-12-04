@@ -7,7 +7,8 @@ import 'package:vpn_app/core/settings/settings_repository.dart';
 import 'package:vpn_app/core/theme/app_theme.dart';
 import 'package:vpn_app/core/theme/tokens.dart';
 import 'package:vpn_app/features/globe/globe.dart';
-import 'package:vpn_app/features/home/config_box.dart';
+import 'package:vpn_app/features/home/connect_pill_button.dart';
+import 'package:vpn_app/features/home/connection_hero_card.dart';
 
 import '../fakes.dart';
 import '../helpers.dart';
@@ -170,9 +171,7 @@ void main() {
     expect(SchedulerBinding.instance.hasScheduledFrame, isFalse, reason: 'a hidden globe costs nothing');
   });
 
-  testWidgets('Home: the globe is wrapped so it can never take a touch, and never overlaps the config box', (
-    tester,
-  ) async {
+  testWidgets('Home: the hero card renders cleanly and never overlaps the primary connect pill', (tester) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.75;
     addTearDown(tester.view.reset);
@@ -182,10 +181,10 @@ void main() {
     final repo = await tester.runAsync(repoWithSample);
     await tester.pumpWidget(testApp(s!, platform: FakeTunnelPlatform(), repo: repo!));
     await tester.pumpAndSettle();
-    final globe = find.byKey(const Key('home-globe'));
-    expect(globe, findsOneWidget);
-    expect(find.ancestor(of: globe, matching: find.byType(IgnorePointer)), findsWidgets);
-    expect(find.ancestor(of: globe, matching: find.byType(RepaintBoundary)), findsWidgets);
-    expect(tester.getRect(globe).overlaps(tester.getRect(find.byType(ConfigBox))), isFalse);
+    final hero = find.byType(ConnectionHeroCard);
+    final pill = find.byType(PrimaryConnectPill);
+    expect(hero, findsOneWidget);
+    expect(pill, findsOneWidget);
+    expect(tester.getRect(hero).overlaps(tester.getRect(pill)), isFalse);
   });
 }

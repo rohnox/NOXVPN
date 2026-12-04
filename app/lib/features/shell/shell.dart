@@ -234,8 +234,8 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
                     bottom: math.max(mq.padding.bottom, 10),
                     child: _GlassNav(index: tab, onTap: ref.read(shellTabProvider.notifier).go),
                   ),
-                // above every tab, below dialogs and sheets (those are routes on top of the shell)
-                if (fab.everywhere || tab == homeTab)
+                // Optional draggable floating orb (second connect style, toggled in Settings -> Floating button)
+                if (fab.useFloating && (fab.everywhere || tab == homeTab))
                   Positioned.fill(
                     child: FloatingConnectButton(
                       area: area,

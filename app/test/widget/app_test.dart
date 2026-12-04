@@ -47,12 +47,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(HomeScreen), findsOneWidget);
-    expect(find.text('قطع'), findsNothing); // Home shows no status sentence
     expect(find.text('محافظت نمی‌شوید'), findsNothing);
     expect(s.get(SettingsRepository.kOnboarded), '1');
   });
 
-  testWidgets('without a config, the floating button opens the Servers tab with a hint instead of connecting', (
+  testWidgets('without a config, the connect button opens the Servers tab with a hint instead of connecting', (
     tester,
   ) async {
     await phone(tester);
@@ -62,38 +61,34 @@ void main() {
     final platform = FakeTunnelPlatform();
     await tester.pumpWidget(testApp(s!, platform: platform, repo: (await tester.runAsync(memoryRepo))!));
     await tester.pumpAndSettle();
-    await tester.tap(find.bySemanticsLabel('Connect'));
+    await tester.tap(find.byKey(const Key('primary-connect-pill')));
     await tester.pumpAndSettle();
     expect(find.text('Choose a server first'), findsOneWidget);
     expect(platform.calls, isEmpty);
   });
 
-  testWidgets(
-    'adding a link and connecting: Home never shows a status sentence, details appear only after the real events',
-    (tester) async {
-      await phone(tester);
-      final s = await tester.runAsync(
-        () => memorySettings({SettingsRepository.kLocale: 'en', SettingsRepository.kOnboarded: '1'}),
-      );
-      final repo = await tester.runAsync(repoWithSample);
-      final platform = FakeTunnelPlatform();
-      final ip = FakeIpChecker(const [IpInfo('5.6.7.8', 'IR'), IpInfo('185.113.10.60', 'DE')]);
-      await tester.pumpWidget(testApp(s!, platform: platform, ip: ip, repo: repo!));
-      await tester.pumpAndSettle();
-      expect(find.text('Germany · 1'), findsOneWidget);
+  testWidgets('adding a link and connecting updates the hero status chip after real events', (tester) async {
+    await phone(tester);
+    final s = await tester.runAsync(
+      () => memorySettings({SettingsRepository.kLocale: 'en', SettingsRepository.kOnboarded: '1'}),
+    );
+    final repo = await tester.runAsync(repoWithSample);
+    final platform = FakeTunnelPlatform();
+    final ip = FakeIpChecker(const [IpInfo('5.6.7.8', 'IR'), IpInfo('185.113.10.60', 'DE')]);
+    await tester.pumpWidget(testApp(s!, platform: platform, ip: ip, repo: repo!));
+    await tester.pumpAndSettle();
+    expect(find.text('Germany · 1'), findsOneWidget);
 
-      await tester.tap(find.bySemanticsLabel('Connect'));
-      await tester.pump(const Duration(milliseconds: 50));
-      expect(find.text('Connecting…'), findsNothing);
-      expect(find.text('You are protected'), findsNothing);
+    await tester.tap(find.byKey(const Key('primary-connect-pill')));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text('You are protected'), findsNothing);
 
-      platform.emit('connected');
-      await tester.pump(const Duration(milliseconds: 50));
-      await tester.pump(const Duration(seconds: 1));
-      expect(find.text('You are protected'), findsNothing);
-      expect(find.text('Connection details ›'), findsNothing); // the config box itself opens the details
-    },
-  );
+    platform.emit('connected');
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Connected'), findsOneWidget);
+    expect(find.text('You are protected'), findsNothing);
+  });
 
   testWidgets('switching the theme recolors the app and is saved', (tester) async {
     await phone(tester);

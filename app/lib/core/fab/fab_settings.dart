@@ -19,6 +19,7 @@ enum FabSize {
 /// Everything the user can change about the floating connect button (Settings > Floating button).
 class FabSettings {
   const FabSettings({
+    this.useFloating = false,
     this.size = FabSize.normal,
     this.fixed = false,
     this.snap = true,
@@ -40,6 +41,10 @@ class FabSettings {
   static const defaultFy = .72;
   static const snapMargins = [8, 10, 12, 14, 16, 18, 20, 22, 24];
   static const dimChoices = [0, 3, 5];
+
+  /// False (default) = full-width 60 dp capsule connect button on Home.
+  /// True = draggable floating connect orb above the tabs.
+  final bool useFloating;
 
   final FabSize size;
 
@@ -72,6 +77,7 @@ class FabSettings {
   final bool placed;
 
   FabSettings copyWith({
+    bool? useFloating,
     FabSize? size,
     bool? fixed,
     bool? snap,
@@ -85,6 +91,7 @@ class FabSettings {
     double? fy,
     bool? placed,
   }) => FabSettings(
+    useFloating: useFloating ?? this.useFloating,
     size: size ?? this.size,
     fixed: fixed ?? this.fixed,
     snap: snap ?? this.snap,
@@ -100,6 +107,7 @@ class FabSettings {
   );
 
   String encode() => jsonEncode({
+    'floating': useFloating,
     'size': size.name,
     'fixed': fixed,
     'snap': snap,
@@ -124,6 +132,7 @@ class FabSettings {
       int inRange(Object? v, int lo, int hi, int d) => v is int && v >= lo && v <= hi ? v : d;
       final dim = m['dim'];
       return FabSettings(
+        useFloating: m['floating'] == true,
         size: FabSize.values.where((s) => s.name == m['size']).firstOrNull ?? FabSize.normal,
         fixed: m['fixed'] == true,
         snap: m['snap'] != false,

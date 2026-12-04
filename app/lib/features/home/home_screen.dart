@@ -1,14 +1,10 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/advanced/advanced_settings.dart';
-import '../../core/fab/fab_settings.dart' show homeZoneProvider;
+import '../../core/fab/fab_settings.dart';
 import '../../core/format/formatters.dart';
-import '../../core/globe/globe_data.dart';
-import '../../core/globe/globe_target.dart';
 import '../../core/servers/servers_controller.dart';
 import '../../core/settings/providers.dart';
 import '../../core/theme/app_theme.dart';
@@ -21,13 +17,13 @@ import '../config/add_sheet.dart';
 import '../settings/logs_screen.dart';
 import '../shell/shell.dart' show serversTab, shellTabProvider, shopTab;
 import 'announcement_banner.dart';
-import 'aurora_hero.dart';
-import 'config_box.dart';
+import 'connect_pill_button.dart';
+import 'connection_hero_card.dart';
+import 'data_ring_card.dart';
 import 'home_sizing.dart';
-import 'usage_row.dart';
+import 'usage_row.dart' show quotaSubscription;
 
-/// The status word of the connection details page. Only plain connection states; nothing about
-/// being "protected" (revision 5).
+/// The status word of the connection details page.
 String tunnelStateText(AppLocalizations l, TunnelStatus s) => switch (s.state) {
   TunnelState.connected => s.verified ? l.homeConnectedWord : l.homeVerifying,
   TunnelState.connecting => l.homeConnecting,
@@ -57,61 +53,32 @@ String? tunnelErrorText(AppLocalizations l, String? code, {String? tried}) => sw
   _ => null,
 };
 
-/// Home, top to bottom: the announcement banner (only when the subscription has one), the usage pill,
-/// the globe (the hero), the config box (supporting information) and, under it, the free zone of the
-/// floating connect button. There is no status headline and no connect control here: the floating button
-/// (in the shell) is the only way to connect. The sizes come from [homeSizing] (a pure function with unit
-/// tests): globe about 250 - 270 dp and box about 165 - 180 dp at 360 x 780; the page scrolls only when
-/// even the tight sizes do not fit. On tablets the column is capped at 440 dp and centred; on a phone in
-/// landscape there are two columns.
-class HomeScreen extends ConsumerStatefulWidget {
+/// Calm-inspired NOX Home screen in Deep Blue Dark Glass:
+/// 1. Announcement banner (when active subscription has one)
+/// 2. Plan header row (name + last updated + circular refresh & add buttons)
+/// 3. Connection hero card (252 dp blurred flag + scrim + live status/timer/city/IP + 3-col telemetry)
+/// 4. Data ring gauge card (112 dp circular remaining-share ring + remaining GB + expiry chip)
+/// 5. Primary 60 dp connect/disconnect capsule pill (when floating-orb mode is off)
+class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   @override
-  ConsumerState<HomeScreen> createState() => _HomeScreenState();
-}
-
-class _HomeScreenState extends ConsumerState<HomeScreen> {
-  /// The banner's measured height (0 without a banner), updated while it animates in / out.
-  double _bannerH = 0;
-
-  /// The usage pill's measured height (it grows with big text).
-  double _usageH = homeUsageHeight;
-
-  void _setUsageH(double h) {
-    if ((h - _usageH).abs() < .5) return;
-    setState(() => _usageH = h);
-  }
-
-  void _setBannerH(double h) {
-    if ((h - _bannerH).abs() < .5) return;
-    setState(() => _bannerH = h);
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     final status = ref.watch(tunnelProvider);
     final servers = ref.watch(serversProvider);
+    final fab = ref.watch(fabSettingsProvider);
     final hasServers = servers.groupServers.isNotEmpty;
+    final hasSub = (quotaSubscription(servers) ?? servers.groupSubscriptions.firstOrNull) != null;
     final shown = status.shown;
     final error = tunnelErrorText(
       l,
       status.error,
       tried: localizeDigits('${status.triedCount ?? 0}', context.lang, ref.watch(digitsProvider)),
     );
-    // only a real announcement of the subscription: nothing is invented when there is none
     final announce = servers.groupSubscriptions.where((s) => (s.announce ?? '').isNotEmpty).firstOrNull;
-    final globeTargetCountry = globeTarget(
-      state: shown,
-      verified: status.verified,
-      exitCountry: status.countryAfter,
-      serverName: (servers.selected ?? servers.liveAuto)?.name,
-    );
-    void openAdd() => unawaited(showAddSheet(context, ref));
-    // the floating menu's height (the shell passes it down as bottom padding)
     final menu = MediaQuery.paddingOf(context).bottom;
-    final fontScale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.3);
+    void openAdd() => unawaited(showAddSheet(context, ref));
 
     // An update removed the chosen server: tell the user which one was picked instead (once).
     ref.listen<String?>(serversProvider.select((s) => s.selectionNotice), (_, name) {
@@ -120,41 +87,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ref.read(serversProvider.notifier).clearSelectionNotice();
     });
 
-    final banner = _SizeReporter(
-      onHeight: _setBannerH,
-      child: AnimatedSize(
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOutCubic,
-        alignment: Alignment.topCenter,
-        child: announce == null
-            ? const SizedBox(width: double.infinity)
-            : AnnouncementBanner(text: announce.announce!, url: announce.announceUrl),
-      ),
-    );
-
-    Widget globeWidget(double size) => SizedBox(
-      height: size,
-      child: IgnorePointer(
-        child: RepaintBoundary(
-          child: ExcludeSemantics(
-            child: NoxAuroraHero(
-              key: const Key('home-globe'),
-              state: shown,
-              originCountry: ref.watch(globeOriginProvider),
-              targetCountry: globeTargetCountry,
-              animate: decorativeMotionOn(ref, context),
-            ),
-          ),
-        ),
-      ),
-    );
-
-    Widget extras() => Column(
+    final extras = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (error != null) ...[const SizedBox(height: 10), _ErrorBox(text: error, detail: status.errorDetail)],
+        if (error != null) ...[const SizedBox(height: 12), _ErrorBox(text: error, detail: status.errorDetail)],
         if (status.fallbackFrom != null && shown == TunnelState.connected) ...[
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           AppCard(
             child: Row(
               children: [
@@ -173,46 +111,44 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ],
     );
 
-    Widget boxWidget(double? height) => _ZoneReporter(
-      child: hasServers ? ConfigBox(height: height) : _EmptyCard(onAdd: openAdd),
-    );
-
     return LayoutBuilder(
       builder: (context, c) {
-        const top = 6.0;
-        final avail = c.maxHeight - menu - top;
         final landscape = c.maxWidth > c.maxHeight && c.maxHeight < 520;
-
         if (landscape) {
-          // two columns: the globe and the button zone on one side; banner, usage pill and config box on the other
-          final colW = (math.min(c.maxWidth, 2 * homeMaxContentWidth) - 54) / 2;
-          final s = homeSizing(availableHeight: avail, bannerHeight: 0, contentWidth: colW, fontScale: fontScale);
-          // the globe takes the whole left column; the floating button rests on its left margin
-          final globeSize = avail.clamp(120.0, math.min(300.0, colW)).toDouble();
           return Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 2 * homeMaxContentWidth),
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(18, top, 18, menu),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+              child: SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(20, 10, 20, menu + 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Expanded(child: Column(children: [globeWidget(globeSize)])),
-                    const SizedBox(width: 18),
-                    Expanded(
-                      child: SingleChildScrollView(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            banner,
-                            const SizedBox(height: homeGap),
-                            const UsageRow(),
-                            const SizedBox(height: homeGap),
-                            boxWidget(s.box),
-                            extras(),
-                          ],
+                    if (announce != null) ...[
+                      AnnouncementBanner(text: announce.announce!, url: announce.announceUrl),
+                      const SizedBox(height: 12),
+                    ],
+                    _PlanHeaderRow(onAdd: openAdd),
+                    const SizedBox(height: 12),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: hasServers
+                              ? const _ZoneReporter(child: ConnectionHeroCard())
+                              : _EmptyCard(onAdd: openAdd),
                         ),
-                      ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (hasSub) ...[DataRingCard(onAdd: openAdd), const SizedBox(height: 12)],
+                              if (!fab.useFloating) const PrimaryConnectPill(),
+                              extras,
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -221,36 +157,33 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           );
         }
 
-        final contentW = math.min(c.maxWidth, homeMaxContentWidth) - 36;
-        final s = homeSizing(
-          availableHeight: avail,
-          bannerHeight: _bannerH,
-          contentWidth: contentW,
-          usageHeight: _usageH,
-          fontScale: fontScale,
-        );
-        final column = Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            banner,
-            SizedBox(height: s.gap),
-            _SizeReporter(onHeight: _setUsageH, child: const UsageRow()),
-            SizedBox(height: s.gap),
-            globeWidget(s.globe),
-            SizedBox(height: s.gap),
-            boxWidget(s.box),
-            extras(),
-            SizedBox(height: s.gap),
-            // the free zone for the floating button: button + 6 dp gap + Ping pill + 10 dp
-            const SizedBox(height: homeButtonZone),
-          ],
-        );
         return SingleChildScrollView(
-          physics: s.scrolls ? null : const NeverScrollableScrollPhysics(),
+          padding: EdgeInsets.fromLTRB(20, 10, 20, menu + 18),
           child: Center(
             child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: homeMaxContentWidth, minHeight: avail + top),
-              child: Padding(padding: EdgeInsets.fromLTRB(18, top, 18, menu), child: column),
+              constraints: const BoxConstraints(maxWidth: 460),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (announce != null) ...[
+                    AnnouncementBanner(text: announce.announce!, url: announce.announceUrl),
+                    const SizedBox(height: 14),
+                  ],
+                  _PlanHeaderRow(onAdd: openAdd),
+                  const SizedBox(height: 14),
+                  if (hasServers)
+                    const _ZoneReporter(child: ConnectionHeroCard())
+                  else
+                    _ZoneReporter(child: _EmptyCard(onAdd: openAdd)),
+                  if (hasSub) ...[const SizedBox(height: 12), DataRingCard(onAdd: openAdd)],
+                  extras,
+                  const SizedBox(height: 14),
+                  if (!fab.useFloating)
+                    const PrimaryConnectPill()
+                  else
+                    const SizedBox(height: homeButtonZone),
+                ],
+              ),
             ),
           ),
         );
@@ -259,31 +192,141 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 }
 
-/// Reports its child's height after every layout (banner height for the sizing function).
-class _SizeReporter extends StatefulWidget {
-  const _SizeReporter({required this.onHeight, required this.child});
+/// Plan title + last updated subtitle on start, refresh + add circular buttons on end.
+class _PlanHeaderRow extends ConsumerWidget {
+  const _PlanHeaderRow({required this.onAdd});
 
-  final ValueChanged<double> onHeight;
-  final Widget child;
+  final VoidCallback onAdd;
+
+  String _relativeUpdate(DateTime? at, String lang, DigitStyle digits) {
+    final fa = lang == 'fa';
+    if (at == null) return fa ? 'آماده اتصال' : 'Ready to connect';
+    final diff = DateTime.now().difference(at);
+    if (diff.inMinutes < 1) return fa ? 'به‌روزشده هم‌اکنون' : 'Updated just now';
+    if (diff.inHours < 1) {
+      final m = localizeDigits('${diff.inMinutes}', lang, digits);
+      return fa ? 'به‌روزشده $m دقیقه پیش' : 'Updated $m min ago';
+    }
+    if (diff.inDays < 1) {
+      final h = localizeDigits('${diff.inHours}', lang, digits);
+      return fa ? 'به‌روزشده $h ساعت پیش' : 'Updated $h hr ago';
+    }
+    final d = localizeDigits('${diff.inDays}', lang, digits);
+    return fa ? 'به‌روزشده $d روز پیش' : 'Updated $d d ago';
+  }
 
   @override
-  State<_SizeReporter> createState() => _SizeReporterState();
-}
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    final lang = context.lang;
+    final fa = lang == 'fa';
+    final digits = ref.watch(digitsProvider);
+    final s = ref.watch(serversProvider);
+    final sub = quotaSubscription(s) ?? s.groupSubscriptions.firstOrNull;
 
-class _SizeReporterState extends State<_SizeReporter> {
-  @override
-  Widget build(BuildContext context) {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final box = context.findRenderObject();
-      if (box is RenderBox && box.hasSize) widget.onHeight(box.size.height);
-    });
-    return widget.child;
+    final planTitle = sub?.name ?? (fa ? 'اشتراک اصلی' : 'Main plan');
+    final subtitle = sub != null
+        ? _relativeUpdate(sub.lastSuccessAt, lang, digits)
+        : localizeDigits(
+            fa ? '${s.allServers.length} سرور آماده' : '${s.allServers.length} configs ready',
+            lang,
+            digits,
+          );
+
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                planTitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+              ),
+              Text(
+                subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 12, color: ThemeTokens.muted),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        if (s.subscriptions.isNotEmpty) ...[
+          _CircleAction(
+            icon: Icons.sync_rounded,
+            tooltip: l.homeRefreshSub,
+            busy: s.updating,
+            onTap: s.updating ? null : () => unawaited(ref.read(serversProvider.notifier).refreshGroup()),
+          ),
+          const SizedBox(width: 8),
+        ],
+        _CircleAction(icon: Icons.add_rounded, tooltip: l.subsAdd, primary: true, onTap: onAdd),
+      ],
+    );
   }
 }
 
-/// Tells the floating button where the config box ends, so its default place is centred in the free
-/// zone between the box and the bottom menu.
+class _CircleAction extends StatelessWidget {
+  const _CircleAction({required this.icon, required this.tooltip, this.primary = false, this.busy = false, this.onTap});
+
+  final IconData icon;
+  final String tooltip;
+  final bool primary;
+  final bool busy;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Tooltip(
+      message: tooltip,
+      child: Semantics(
+        button: true,
+        label: tooltip,
+        excludeSemantics: true,
+        child: Material(
+          type: MaterialType.transparency,
+          child: Ink(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: primary ? null : t.card,
+              gradient: primary
+                  ? LinearGradient(
+                      begin: AlignmentDirectional.topStart,
+                      end: AlignmentDirectional.bottomEnd,
+                      colors: [t.btn1, t.btn2],
+                    )
+                  : null,
+              border: Border.all(color: primary ? const Color(0x33FFFFFF) : t.line2.withValues(alpha: .72)),
+            ),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: onTap,
+              child: Center(
+                child: busy
+                    ? SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: t.tx),
+                      )
+                    : Icon(icon, size: 22, color: primary ? t.btx : t.tx2),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Tells the floating button where the hero card ends, so when floating mode is enabled its
+/// unplaced default rests cleanly below the hero card.
 class _ZoneReporter extends ConsumerStatefulWidget {
   const _ZoneReporter({required this.child});
 
@@ -319,14 +362,13 @@ class _ErrorBox extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
         color: const Color(0x29AE4F41),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: const Color(0x8CAE4F41)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(text, style: const TextStyle(color: ThemeTokens.err, fontSize: 13)),
-          // what the core itself said: one screenshot is enough to find the cause
           if ((detail ?? '').isNotEmpty) ...[
             const SizedBox(height: 6),
             SelectableText(
@@ -367,10 +409,10 @@ class _EmptyCard extends ConsumerWidget {
           Row(
             children: [
               Container(
-                width: 40,
-                height: 40,
+                width: 44,
+                height: 44,
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(14),
                   color: t.a2.withValues(alpha: .16),
                   border: Border.all(color: t.line2),
                 ),
@@ -381,7 +423,7 @@ class _EmptyCard extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(l.cfgChooseServer, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                    Text(l.cfgChooseServer, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
                     const SizedBox(height: 2),
                     Text(l.cfgChooseServerBody, style: Theme.of(context).textTheme.bodySmall),
                   ],
@@ -389,7 +431,7 @@ class _EmptyCard extends ConsumerWidget {
               ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           Row(
             children: [
               if (ref.watch(shopEnabledProvider)) ...[

@@ -1,20 +1,21 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vpn_app/core/fab/fab_settings.dart';
 import 'package:vpn_app/core/servers/server_repository.dart';
 import 'package:vpn_app/core/servers/subscription.dart';
 import 'package:vpn_app/core/settings/settings_repository.dart';
 import 'package:vpn_app/features/home/announcement_banner.dart';
-import 'package:vpn_app/features/home/config_box.dart';
-import 'package:vpn_app/features/home/home_sizing.dart';
+import 'package:vpn_app/features/home/connect_pill_button.dart';
+import 'package:vpn_app/features/home/connection_hero_card.dart';
+import 'package:vpn_app/features/home/data_ring_card.dart';
 import 'package:vpn_app/features/shell/floating_button.dart';
 
 import '../fakes.dart';
 import '../helpers.dart';
 
-/// The Home prompt's sizing rules, checked on the real screen: every required size, with and without the
-/// banner, in LTR and RTL, at font scale 1.0 and 1.3. No RenderFlex overflow anywhere, globe and box are
-/// proportionate (they match the sizing function), the box never touches the bottom menu and, unless the
-/// page has to scroll, the free zone for the floating button is intact.
+/// Home layout checks across all required screen sizes, with and without banner, in LTR and RTL,
+/// at font scales 1.0 and 1.3: zero RenderFlex overflow, Hero + Data Ring + Primary Connect Pill
+/// cleanly stacked without overlap.
 const homeTestSizes = <String, Size>{
   '320x568': Size(320, 568),
   '360x640': Size(360, 640),
@@ -62,54 +63,42 @@ void main() {
             await tester.pumpWidget(testApp(s!, platform: FakeTunnelPlatform(), repo: repo!));
             await tester.pumpAndSettle();
 
-            // any RenderFlex overflow would be reported as a test exception
             expect(tester.takeException(), isNull);
             expect(find.byType(AnnouncementBanner), banner ? findsOneWidget : findsNothing);
+            expect(find.byType(ConnectionHeroCard), findsOneWidget);
+            expect(find.byType(DataRingCard), findsOneWidget);
+            expect(find.byType(PrimaryConnectPill), findsOneWidget);
+            expect(find.byType(FloatingConnectButton), findsNothing);
 
-            final box = tester.getRect(find.byType(ConfigBox));
-            final globe = tester.getRect(find.byKey(const Key('home-globe')));
-            expect(find.byType(FloatingConnectButton), findsOneWidget);
-            expect(globe.overlaps(box), isFalse, reason: 'globe $globe vs box $box');
-            expect(box.top, greaterThanOrEqualTo(0));
-
-            final landscape = e.value.width > e.value.height;
-            if (!landscape) {
-              // the globe is the hero: never smaller than the minimum, never bigger than its cap; the box
-              // between 150 and 192 (x1.25 for big text) and never the bigger of the two on a normal screen
-              expect(globe.height, inInclusiveRange(156, 260));
-              expect(box.height, inInclusiveRange(150, 192 * 1.25 + .5));
-              if (e.value.height >= 780) {
-                expect(box.height, lessThanOrEqualTo(globe.height), reason: 'the box must not look bigger');
-              }
-              // the content column is capped and centred
-              expect(box.width, lessThanOrEqualTo(homeMaxContentWidth - 36 + .5));
-              expect(box.center.dx, closeTo(e.value.width / 2, 1));
-              // the box is not pinned to the bottom menu: when nothing scrolls, the free zone under it holds
-              // the button, its gap, the Ping pill and breathing room
-              final menuTop = e.value.height - 64 - 8 - 10;
-              if (e.value.height >= 780) {
-                expect(menuTop - box.bottom, greaterThanOrEqualTo(homeButtonZone - 1), reason: 'free zone');
-              }
-            }
+            final hero = tester.getRect(find.byType(ConnectionHeroCard));
+            final ring = tester.getRect(find.byType(DataRingCard));
+            expect(hero.overlaps(ring), isFalse, reason: 'hero $hero vs ring $ring');
+            expect(hero.height, closeTo(252, 1));
           });
         }
       }
     }
   }
 
-  testWidgets('the button zone: the default floating button sits centred under the config box', (tester) async {
+  testWidgets('floating mode toggle shows the draggable orb instead of the capsule button', (tester) async {
     tester.view.physicalSize = const Size(360, 780);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final s = await tester.runAsync(
-      () => memorySettings({SettingsRepository.kLocale: 'en', SettingsRepository.kOnboarded: '1'}),
+      () => memorySettings({
+        SettingsRepository.kLocale: 'en',
+        SettingsRepository.kOnboarded: '1',
+        'fab.v1': const FabSettings(useFloating: true).encode(),
+      }),
     );
-    final repo = await tester.runAsync(() => repoWith(banner: true));
+    final repo = await tester.runAsync(() => repoWith(banner: false));
     await tester.pumpWidget(testApp(s!, platform: FakeTunnelPlatform(), repo: repo!));
     await tester.pumpAndSettle();
-    final box = tester.getRect(find.byType(ConfigBox));
+    expect(find.byType(PrimaryConnectPill), findsNothing);
+    expect(find.byType(FloatingConnectButton), findsOneWidget);
+    final hero = tester.getRect(find.byType(ConnectionHeroCard));
     final fab = tester.getRect(find.byKey(const Key('floating-connect')));
     expect(fab.center.dx, closeTo(180, 1));
-    expect(fab.top, greaterThanOrEqualTo(box.bottom - 1));
+    expect(fab.top, greaterThanOrEqualTo(hero.bottom - 1));
   });
 }

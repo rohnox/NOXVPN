@@ -156,6 +156,7 @@ class _NoxStoreViewState extends ConsumerState<NoxStoreView> {
                     labelText: 'رمز عبور',
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
                     suffixIcon: IconButton(
+                      tooltip: _obscure ? 'نمایش رمز' : 'مخفی کردن رمز',
                       icon: Icon(_obscure ? Icons.visibility_off_outlined : Icons.visibility_outlined),
                       onPressed: () => setState(() => _obscure = !_obscure),
                     ),
