@@ -16,7 +16,7 @@ class NetOptions {
     this.rulesDir,
     this.protocols = const ProtocolSettings(),
     this.share = const ShareSettings(),
-    this.delayUrl = 'https://cp.cloudflare.com/generate_204',
+    this.delayUrl = 'https://www.gstatic.com/generate_204',
   });
 
   final NetSettings settings;
