@@ -137,4 +137,20 @@ void main() {
     expect(Directionality.of(tester.element(find.text('Language').first)), TextDirection.ltr);
     expect(s.get(SettingsRepository.kLocale), 'en');
   });
+
+  testWidgets('tapping the Home hero card opens the quick server switcher sheet', (tester) async {
+    await phone(tester);
+    final s = await tester.runAsync(
+      () => memorySettings({SettingsRepository.kLocale: 'en', SettingsRepository.kOnboarded: '1'}),
+    );
+    final repo = await tester.runAsync(repoWithSample);
+    await tester.pumpWidget(testApp(s!, platform: FakeTunnelPlatform(), repo: repo!));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('home-hero-card')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('quick-server-sheet')), findsOneWidget);
+    expect(find.text('Quick switch server'), findsOneWidget);
+    expect(find.text('Details'), findsOneWidget);
+  });
 }

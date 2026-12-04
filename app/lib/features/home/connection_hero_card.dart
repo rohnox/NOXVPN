@@ -20,7 +20,7 @@ import '../../ui/widgets.dart';
 import '../flags/country_flag.dart';
 import '../servers/server_badges.dart' show coreLabelFor;
 import 'config_box.dart' show LiveDuration, configBoxCountry, formatDuration;
-import 'details_screen.dart';
+import 'quick_server_sheet.dart';
 
 /// Refined NOX Connection Hero Card (252 dp tall, 26 dp radius):
 /// - Real bundled SVG country flag blurred backdrop (for both connected exit country & selected server)
@@ -135,7 +135,7 @@ class _ConnectionHeroCardState extends ConsumerState<ConnectionHeroCard> {
           type: MaterialType.transparency,
           child: InkWell(
             borderRadius: r,
-            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const DetailsScreen())),
+            onTap: () => unawaited(showQuickServerSheet(context)),
             child: SizedBox(
               height: 252,
               child: Stack(
@@ -251,17 +251,38 @@ class _ConnectionHeroCardState extends ConsumerState<ConnectionHeroCard> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Text(
-                                    title,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 22,
-                                      fontWeight: FontWeight.w800,
-                                      height: 1.15,
-                                      letterSpacing: -0.4,
-                                    ),
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          title,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 22,
+                                            fontWeight: FontWeight.w800,
+                                            height: 1.15,
+                                            letterSpacing: -0.4,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Container(
+                                        width: 28,
+                                        height: 28,
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: const Color(0x24FFFFFF),
+                                          border: Border.all(color: const Color(0x33FFFFFF)),
+                                        ),
+                                        child: const Icon(
+                                          Icons.unfold_more_rounded,
+                                          size: 17,
+                                          color: Color(0xE6FFFFFF),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                   const SizedBox(height: 3),
                                   Row(

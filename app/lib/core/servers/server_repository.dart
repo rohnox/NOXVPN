@@ -283,14 +283,12 @@ class ServerRepository {
     while (path.length > 1 && path.endsWith('/')) {
       path = path.substring(0, path.length - 1);
     }
-    final normalized = uri.replace(
+    final normalized = uri.removeFragment().replace(
       scheme: uri.scheme.toLowerCase(),
       host: uri.host.toLowerCase(),
       path: path == '/' ? '' : path,
-      fragment: null,
     );
-    final out = normalized.toString();
-    return out.endsWith('#') ? out.substring(0, out.length - 1) : out;
+    return normalized.toString();
   }
 
   /// Id of the subscription with this link, if it is already added.
