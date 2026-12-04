@@ -141,7 +141,6 @@ final List<SettingRow> settingRows = [
   _row('thisDevice', SettingGroup.account, Rows.thisDevice, block: 1),
   _row('showInfo', SettingGroup.account, Rows.showInfo, adv: true),
   _row('ipEndpoints', SettingGroup.account, Rows.ipEndpoints, adv: true),
-  _row('noxApiUrl', SettingGroup.account, Rows.noxApiUrl, adv: true),
   _row('orders', SettingGroup.account, Rows.orders, adv: true, available: (ref) => ref.watch(shopEnabledProvider)),
   // 2. Connection
   _row('kill', SettingGroup.connection, Rows.kill),
@@ -261,7 +260,6 @@ final List<SettingEntry> settingEntries = [
   ),
   _e('probe.ip', 'ipEndpoints', (l) => l.testUrlsIp, body: (l) => l.testUrlsIpHint, storage: ['probe.v1.ip']),
   _e('probe.ip2', 'ipEndpoints', (l) => l.testUrlsIpFallback, storage: ['probe.v1.ip2']),
-  _e('nox.apiBaseUrl', 'noxApiUrl', (_) => 'NOX API URL', storage: ['nox.apiBaseUrl']),
   _e('store.orders', 'orders', (l) => l.storeMyOrders),
   // connection
   _e(

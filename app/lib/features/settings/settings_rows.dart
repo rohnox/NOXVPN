@@ -21,7 +21,6 @@ import '../../core/shop/shop_prefs.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/tunnel/tunnel_controller.dart';
-import '../../services/nox_api.dart';
 import '../../ui/widgets.dart';
 import '../routing/apps_screen.dart';
 import '../routing/dns_screen.dart';
@@ -210,60 +209,6 @@ abstract final class Rows {
     subtitle: c.context.l10n.testUrlsIpFallback,
     onTap: () => _open(c.context, const TestUrlsScreen(part: ProbePart.ip)),
   );
-
-  static Widget noxApiUrl(RowCtx c) {
-    final current = c.ref.watch(noxApiBaseUrlProvider);
-    return _link(
-      c,
-      icon: Icons.dns_rounded,
-      title: 'NOX API URL',
-      subtitle: current.isEmpty ? '—' : current,
-      onTap: () => _editNoxApiUrl(c.context, c.ref, current),
-    );
-  }
-
-  static Future<void> _editNoxApiUrl(BuildContext context, WidgetRef ref, String current) async {
-    final controller = TextEditingController(text: current);
-    String? error;
-    final saved = await showDialog<String>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setState) => AlertDialog(
-          title: const Text('NOX API URL'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: controller,
-                textDirection: TextDirection.ltr,
-                keyboardType: TextInputType.url,
-                decoration: InputDecoration(hintText: 'https://panel.example.com', errorText: error),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.of(ctx).pop(''), child: Text(context.l10n.connReset)),
-            TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(context.l10n.commonCancel)),
-            FilledButton(
-              onPressed: () {
-                final v = controller.text.trim();
-                final err = validateNoxApiBaseUrl(v);
-                if (err != null) {
-                  setState(() => error = 'https://... or http://...');
-                  return;
-                }
-                Navigator.of(ctx).pop(v);
-              },
-              child: Text(context.l10n.commonSave),
-            ),
-          ],
-        ),
-      ),
-    );
-    controller.dispose();
-    if (saved == null) return;
-    await ref.read(noxApiBaseUrlProvider.notifier).setUrl(saved);
-  }
 
   static Widget orders(RowCtx c) => _link(
     c,

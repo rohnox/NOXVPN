@@ -76,9 +76,8 @@ panel_profile:
   limit_header_value: ""              # text that header must contain (empty = the header just has to be present)
   limit_body_contains: ""             # text that must appear in the answer body (empty = not used)
 
-# NOX Go backend API & embedded Mini-Store base URL (replace with your production domain before release;
-# can also be overridden at runtime in Settings -> Account -> Advanced -> NOX API URL).
-api_base_url: "https://my.noxapp.ir/mini-store?token={MINI_STORE_TOKEN}"
+# NOX Go backend API & embedded Mini-Store base URL (build-time locked; never editable by end users).
+api_base_url: "https://my.noxapp.ir"
 
 # Feature switches
 # The shop (buy / renew subscriptions inside the app). FALSE = the Shop tab shows a localized

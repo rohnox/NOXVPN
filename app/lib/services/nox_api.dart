@@ -10,7 +10,6 @@ import '../core/security/secret_store.dart';
 import '../core/servers/servers_controller.dart';
 import '../core/settings/providers.dart';
 
-const noxApiBaseUrlKey = 'nox.apiBaseUrl';
 const _noxJwtKey = 'nox.jwt';
 
 /// Structured error returned by [NoxApi].
@@ -311,26 +310,8 @@ class NoxApi {
   }
 }
 
-/// Controls the active NOX Go API base URL (developer setting override -> brand.yaml `api_base_url`).
-class NoxApiBaseUrlController extends Notifier<String> {
-  @override
-  String build() {
-    final override = ref.read(settingsRepositoryProvider).get(noxApiBaseUrlKey)?.trim() ?? '';
-    return override.isNotEmpty ? override : BrandConfig.apiBaseUrl;
-  }
-
-  Future<void> setUrl(String raw) async {
-    final trimmed = raw.trim();
-    final err = validateNoxApiBaseUrl(trimmed);
-    if (err != null) throw ArgumentError('invalid_url:$err');
-    await ref.read(settingsRepositoryProvider).set(noxApiBaseUrlKey, trimmed);
-    state = trimmed.isNotEmpty ? trimmed : BrandConfig.apiBaseUrl;
-  }
-
-  Future<void> reset() => setUrl('');
-}
-
-final noxApiBaseUrlProvider = NotifierProvider<NoxApiBaseUrlController, String>(NoxApiBaseUrlController.new);
+/// Locked build-time NOX Go API base URL from `brand/brand.yaml` (never user-editable at runtime).
+final noxApiBaseUrlProvider = Provider<String>((ref) => BrandConfig.apiBaseUrl.trim());
 
 final noxApiProvider = Provider<NoxApi>(
   (ref) => NoxApi(baseUrl: ref.watch(noxApiBaseUrlProvider), secrets: ref.watch(secretStoreProvider)),
