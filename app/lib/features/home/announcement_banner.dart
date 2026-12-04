@@ -54,7 +54,7 @@ class _AnnouncementBannerState extends ConsumerState<AnnouncementBanner> {
     final long = text.length > 64 || text.contains('\n');
 
     final iconStyle = IconButton.styleFrom(
-      minimumSize: const Size(44, 44),
+      minimumSize: const Size(48, 48),
       padding: EdgeInsets.zero,
       foregroundColor: t.tx2,
     );

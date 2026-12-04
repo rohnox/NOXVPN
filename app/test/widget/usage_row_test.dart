@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vpn_app/core/advanced/advanced_settings.dart';
 import 'package:vpn_app/core/security/secret_store.dart';
 import 'package:vpn_app/core/servers/server_repository.dart';
 import 'package:vpn_app/core/servers/servers_controller.dart';
@@ -79,6 +80,12 @@ void main() {
     addTearDown(tester.view.reset);
   }
 
+  Future<void> settle(WidgetTester tester) async {
+    await tester.pumpAndSettle();
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+    await tester.pumpAndSettle();
+  }
+
   for (final lang in ['fa', 'en']) {
     testWidgets('usage row ($lang): at the physical left, days and traffic, refresh button beside it', (tester) async {
       await phone(tester);
@@ -93,7 +100,7 @@ void main() {
       );
       final repo = await tester.runAsync(() => _repo([_sub(usage)]));
       await tester.pumpWidget(_usageHost(s!, repo: repo!, lang: lang));
-      await tester.pumpAndSettle();
+      await settle(tester);
 
       expect(find.byType(UsageRow), findsOneWidget);
       final pill = tester.getRect(find.descendant(of: find.byType(UsageRow), matching: find.byType(Container)).first);
@@ -122,7 +129,7 @@ void main() {
     );
     final repo = await tester.runAsync(() => _repo([_sub(usage)]));
     await tester.pumpWidget(_usageHost(s!, repo: repo!, lang: 'en'));
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(find.text('∞'), findsOneWidget, reason: 'one infinity sign when both are unlimited');
   });
 
@@ -145,7 +152,7 @@ void main() {
       return r;
     });
     await tester.pumpWidget(_usageHost(s!, repo: repo!, lang: 'en'));
-    await tester.pumpAndSettle();
+    await settle(tester);
 
     gate.hold = true;
     await tester.tap(find.byTooltip('Update subscription'));

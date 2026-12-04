@@ -2,6 +2,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vpn_app/core/advanced/advanced_settings.dart';
 import 'package:vpn_app/core/security/secret_store.dart';
 import 'package:vpn_app/core/servers/server_repository.dart';
 import 'package:vpn_app/core/servers/servers_controller.dart';

@@ -104,7 +104,7 @@ class _ConnectionHeroCardState extends ConsumerState<ConnectionHeroCard> {
             row.protocol.toUpperCase(),
             coreLabelFor(row, openvpnCore: ref.watch(openVpnCoreVisibleProvider)),
           ].join(' · ');
-    final subtitle = [if (country != null) country, proto].join(' · ');
+    final subtitle = [?country, proto].join(' · ');
 
     final statusLabel = connected
         ? l.homeConnectedWord
@@ -223,45 +223,54 @@ class _ConnectionHeroCardState extends ConsumerState<ConnectionHeroCard> {
                       children: [
                         // Row 1: status glass chip (start) + live timer (end)
                         Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
-                              decoration: BoxDecoration(
-                                color: const Color(0x29FFFFFF),
-                                borderRadius: BorderRadius.circular(99),
-                                border: Border.all(color: const Color(0x2EFFFFFF)),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Container(
-                                    width: 8,
-                                    height: 8,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: statusDot,
-                                      boxShadow: connected
-                                          ? [BoxShadow(color: statusDot.withValues(alpha: .75), blurRadius: 8)]
-                                          : null,
+                            Flexible(
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+                                decoration: BoxDecoration(
+                                  color: const Color(0x29FFFFFF),
+                                  borderRadius: BorderRadius.circular(99),
+                                  border: Border.all(color: const Color(0x2EFFFFFF)),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Container(
+                                      width: 8,
+                                      height: 8,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: statusDot,
+                                        boxShadow: connected
+                                            ? [BoxShadow(color: statusDot.withValues(alpha: .75), blurRadius: 8)]
+                                            : null,
+                                      ),
                                     ),
-                                  ),
-                                  const SizedBox(width: 7),
-                                  Text(
-                                    statusLabel,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w700,
+                                    const SizedBox(width: 7),
+                                    Flexible(
+                                      child: Text(
+                                        statusLabel,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 12.5,
+                                          height: 1.2,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
                             ),
-                            const Spacer(),
+                            const SizedBox(width: 8),
                             DefaultTextStyle.merge(
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 13.5,
+                                height: 1.2,
                                 fontWeight: FontWeight.w700,
                                 fontFeatures: tabular,
                               ),
@@ -274,7 +283,7 @@ class _ConnectionHeroCardState extends ConsumerState<ConnectionHeroCard> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 10),
                         // Row 2: large server/city name
                         Text(
                           title,
@@ -284,7 +293,7 @@ class _ConnectionHeroCardState extends ConsumerState<ConnectionHeroCard> {
                             color: Colors.white,
                             fontSize: 27,
                             fontWeight: FontWeight.w800,
-                            height: 1.15,
+                            height: 1.12,
                             letterSpacing: -0.5,
                           ),
                         ),
@@ -300,6 +309,7 @@ class _ConnectionHeroCardState extends ConsumerState<ConnectionHeroCard> {
                                 style: const TextStyle(
                                   color: Color(0xE0F8FAFC),
                                   fontSize: 13,
+                                  height: 1.2,
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),
@@ -347,7 +357,7 @@ class _ConnectionHeroCardState extends ConsumerState<ConnectionHeroCard> {
                         const Spacer(),
                         // Row 4: 3-column frosted telemetry panel (Ping | Download | Upload)
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                           decoration: BoxDecoration(
                             color: const Color(0x24FFFFFF),
                             borderRadius: BorderRadius.circular(20),
@@ -415,7 +425,7 @@ class _MetricCell extends StatelessWidget {
           label,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(color: Color(0xCCF8FAFC), fontSize: 11, fontWeight: FontWeight.w500),
+          style: const TextStyle(color: Color(0xCCF8FAFC), fontSize: 11, height: 1.2, fontWeight: FontWeight.w500),
         ),
         const SizedBox(height: 2),
         FittedBox(
@@ -423,7 +433,13 @@ class _MetricCell extends StatelessWidget {
           child: Text(
             value,
             maxLines: 1,
-            style: TextStyle(color: valueColor, fontSize: 14.5, fontWeight: FontWeight.w800, fontFeatures: tabular),
+            style: TextStyle(
+              color: valueColor,
+              fontSize: 14.5,
+              height: 1.2,
+              fontWeight: FontWeight.w800,
+              fontFeatures: tabular,
+            ),
           ),
         ),
       ],

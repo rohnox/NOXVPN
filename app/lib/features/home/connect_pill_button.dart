@@ -92,6 +92,7 @@ class PrimaryConnectPill extends ConsumerWidget {
       key: const Key('primary-connect-pill'),
       button: true,
       label: label,
+      excludeSemantics: true,
       child: Material(
         type: MaterialType.transparency,
         child: Ink(

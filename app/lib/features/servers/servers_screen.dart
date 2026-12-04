@@ -95,7 +95,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
   bool _searchOpen = false;
   bool _sortPing = true;
 
-  /// Expanded state per accordion group key ('local', 'sub:<id>').
+  /// Expanded state per accordion group key (`local`, `sub:<id>`).
   final Map<String, bool> _expanded = {};
 
   /// Currently revealed swipe-action key (only one row open at a time).
@@ -358,7 +358,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
               }),
             ),
             if (s.subscriptions.isNotEmpty) ...[
-              const SizedBox(width: 8),
+              const SizedBox(width: 4),
               _CircleTap(
                 icon: Icons.sync_rounded,
                 tooltip: l.serversUpdate,
@@ -366,14 +366,14 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
                 onTap: s.updating ? null : () => unawaited(updateSubs(s.subscriptions)),
               ),
             ],
-            const SizedBox(width: 8),
+            const SizedBox(width: 4),
             _CircleTap(
               icon: Icons.add_rounded,
               tooltip: l.subsAdd,
               primary: true,
               onTap: () => unawaited(showAddSheet(context, ref)),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 4),
             moreMenu,
           ],
         ),
@@ -654,7 +654,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
           deleteLabel: l.commonDelete,
           onEdit: () {
             setState(() => _openSwipeKey = null);
-            _push(SubscriptionEditScreen(subscriptionId: sub.id));
+            _push(SubscriptionEditScreen(sub: sub));
           },
           onDelete: () => unawaited(_deleteSubscription(sub, rows.length, digits)),
           child: _GroupHeader(
@@ -901,7 +901,6 @@ class _CoreCard extends StatelessWidget {
       child: Material(
         type: MaterialType.transparency,
         child: Ink(
-          height: 62,
           decoration: BoxDecoration(
             borderRadius: r,
             color: selected ? null : t.card,
@@ -921,9 +920,9 @@ class _CoreCard extends StatelessWidget {
             borderRadius: r,
             onTap: onTap,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minWidth: 108),
+              constraints: const BoxConstraints(minWidth: 88, minHeight: 62),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.center,
