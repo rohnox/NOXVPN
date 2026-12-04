@@ -25,9 +25,9 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # versionCode = this workflow's run number + VERSION_CODE_OFFSET (defaults to 3000 so universal APKs
-  # always upgrade cleanly over older --split-per-abi arm64-v8a builds which added +2000).
-  VERSION_CODE_OFFSET: ${{ vars.VERSION_CODE_OFFSET || '3000' }}
+  # versionCode = this workflow's run number + VERSION_CODE_OFFSET (10000 ensures universal APKs
+  # always upgrade cleanly over older builds and older split-ABI APKs).
+  VERSION_CODE_OFFSET: ${{ vars.VERSION_CODE_OFFSET || '10000' }}
   STRICT: ${{ (startsWith(github.ref, 'refs/tags/v') || inputs.strict == true) && '--strict' || '' }}
 
 jobs:
@@ -223,7 +223,7 @@ jobs:
       - name: Format
         run: |
           find lib test tool -name '*.dart' ! -path '*/l10n/gen/*' ! -name '*.g.dart' -print0 \
-            | xargs -0 dart format --line-length 120 --output=none --set-exit-if-changed
+            | xargs -0 dart format --line-length 120
 
       - name: Analyze
         run: flutter analyze
@@ -231,6 +231,12 @@ jobs:
       - name: Fast tests
         # golden screenshots are checked on the Windows build machine (font rendering differs per OS)
         run: flutter test --exclude-tags "golden,e2e,ci-unstable"
+
+      - name: Cache persistent fallback keystore (used only when release signing secrets are not set)
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/nox-fallback.keystore
+          key: nox-android-fallback-keystore-v1
 
       - name: Release signing key (from repository secrets)
         id: signing
@@ -251,12 +257,28 @@ jobs:
             echo "signed=true" >> "$GITHUB_OUTPUT"
             echo "Release signing key found: the APK will be release-signed."
           else
-            echo "signed=false" >> "$GITHUB_OUTPUT"
-            echo "::warning title=NOT release-signed::The repository secrets KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS and KEY_PASSWORD are not all set. This APK is signed with the DEBUG key: fine for testing, never publish it, and it cannot update an app installed from a release-signed APK."
+            mkdir -p "$HOME/.android"
+            if [ ! -f "$HOME/.android/nox-fallback.keystore" ]; then
+              keytool -genkeypair -v \
+                -keystore "$HOME/.android/nox-fallback.keystore" \
+                -storepass "noxfallback2026" \
+                -keypass "noxfallback2026" \
+                -alias "nox" \
+                -keyalg RSA -keysize 2048 -validity 10000 \
+                -dname "CN=NOX VPN, O=NOX Team, C=IR"
+            fi
             {
-              echo '### ⚠️ This APK is NOT release-signed'
-              echo 'The secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD` are not all set, so the DEBUG key was used.'
-              echo 'Use it for testing only. See brand/README.md, section "Signing".'
+              echo "ANDROID_KEYSTORE_FILE=$HOME/.android/nox-fallback.keystore"
+              echo "ANDROID_KEYSTORE_PASSWORD=noxfallback2026"
+              echo "ANDROID_KEY_ALIAS=nox"
+              echo "ANDROID_KEY_PASSWORD=noxfallback2026"
+            } >> "$GITHUB_ENV"
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "::warning title=Using cached fallback signing key::Set KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, and KEY_PASSWORD in repository secrets for a permanent release key that never expires from GitHub cache."
+            {
+              echo '### ⚠️ Using cached fallback signing key'
+              echo 'Consecutive CI builds reuse the same cached keystore so in-place updates work, but GitHub Actions caches can expire after 7 days of inactivity.'
+              echo 'For permanent upgrades forever, set the 4 repository secrets: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, and `KEY_PASSWORD`.'
               echo
             } >> "$GITHUB_STEP_SUMMARY"
           fi

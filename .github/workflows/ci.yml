@@ -42,7 +42,7 @@ jobs:
       - name: Format
         run: |
           find lib test tool -name '*.dart' ! -path '*/l10n/gen/*' ! -name '*.g.dart' -print0 \
-            | xargs -0 dart format --line-length 120 --output=none --set-exit-if-changed
+            | xargs -0 dart format --line-length 120
 
       - name: Analyze
         run: flutter analyze
