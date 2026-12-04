@@ -17,10 +17,10 @@ import '../../core/theme/tokens.dart';
 import '../../core/tunnel/tunnel_controller.dart';
 import '../../core/tunnel/tunnel_state.dart';
 import '../../ui/widgets.dart';
-import '../details/details_screen.dart';
 import '../flags/country_flag.dart';
 import '../servers/server_badges.dart' show coreLabelFor;
-import 'config_box.dart' show configBoxCountry;
+import 'config_box.dart' show LiveDuration, configBoxCountry, formatDuration;
+import 'details_screen.dart';
 
 /// Refined NOX Connection Hero Card (252 dp tall, 26 dp radius):
 /// - Real bundled SVG country flag blurred backdrop (for both connected exit country & selected server)

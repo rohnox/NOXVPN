@@ -111,7 +111,7 @@ class PrimaryConnectPill extends ConsumerWidget {
           borderRadius: r,
           boxShadow: [
             BoxShadow(color: glowColor.withValues(alpha: connected ? .34 : .30), blurRadius: 24, offset: const Offset(0, 8)),
-            const BoxShadow(color: Color(0x66020614), blurRadius: 16, offset: const Offset(0, 6)),
+            const BoxShadow(color: Color(0x66020614), blurRadius: 16, offset: Offset(0, 6)),
           ],
         ),
         child: Material(

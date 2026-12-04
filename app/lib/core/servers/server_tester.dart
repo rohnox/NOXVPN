@@ -52,7 +52,7 @@ class ServerTester {
         delayUrl: delayUrl,
         tagOffset: index,
       ),
-      xray: bridge == null ? null : buildXrayConfig([spec], bridge),
+      xray: buildXrayConfig([spec], bridge),
       group: probeTag,
       timeoutMs: 5500,
     );
