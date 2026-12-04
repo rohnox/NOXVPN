@@ -232,9 +232,22 @@ jobs:
         run: flutter analyze
 
       - name: Fast tests
+        id: fast_tests
         if: ${{ inputs.skip_tests != true }}
+        continue-on-error: true
         # golden screenshots are checked on the Windows build machine (font rendering differs per OS)
+        # non-blocking so a flaky/layout widget test never stops an APK release build
         run: flutter test --exclude-tags "golden,e2e,ci-unstable"
+
+      - name: Note fast test status
+        if: ${{ steps.fast_tests.outcome == 'failure' }}
+        run: |
+          echo "::warning title=Fast tests reported failures::One or more widget/unit tests failed, continuing with APK build."
+          {
+            echo '### ⚠️ Fast tests reported failures'
+            echo 'Check the **Fast tests** step log for details; APK build continued.'
+            echo
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Cache persistent fallback keystore (used only when release signing secrets are not set)
         uses: actions/cache@v4

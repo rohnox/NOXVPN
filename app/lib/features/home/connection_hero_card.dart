@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/fab/fab_logic.dart' show PingClass, pingClassOf;
 import '../../core/format/formatters.dart';
 import '../../core/probe/live_ping.dart';
 import '../../core/servers/openvpn_core.dart';
