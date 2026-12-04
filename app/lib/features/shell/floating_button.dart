@@ -632,6 +632,7 @@ class _PingPillState extends ConsumerState<PingPill> with SingleTickerProviderSt
       _phase = _PingPhase.result;
       _ms = ms;
     });
+    ref.read(activePingProvider.notifier).recordExternal(ms);
     _back = Timer(_showFor, () {
       if (mounted) setState(_reset);
     });

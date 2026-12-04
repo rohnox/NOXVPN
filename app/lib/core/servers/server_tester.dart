@@ -54,7 +54,7 @@ class ServerTester {
       ),
       xray: buildXrayConfig([spec], bridge),
       group: probeTag,
-      timeoutMs: 4500,
+      timeoutMs: 8000,
     );
     final d = r[serverTag(index)];
     return (d != null && d > 0) ? d : -1;

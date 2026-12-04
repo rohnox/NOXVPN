@@ -20,6 +20,7 @@ class ProbeSettings {
 
   static const defaultDelayUrl = 'https://www.gstatic.com/generate_204';
   static const fastHttpDelayUrl = 'http://www.gstatic.com/generate_204';
+  static const googleDelayUrl = 'https://www.google.com/generate_204';
   static const cloudflareDelayUrl = 'https://cp.cloudflare.com/generate_204';
   static const defaultIpUrl = 'https://api.ip.sb/geoip';
 

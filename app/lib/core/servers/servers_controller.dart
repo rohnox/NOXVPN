@@ -567,6 +567,17 @@ class ServersController extends Notifier<ServersState> {
     state = state.copyWith(selectedId: id, clearLiveAuto: true);
   }
 
+  /// Persists a single-server ping result (from Home capsule / hero card / floating ping)
+  /// and refreshes the server rows so the config box and server list show the new latency immediately.
+  Future<void> recordSinglePing(int id, {int? tcpMs, int? delayMs, bool clearDelay = false}) async {
+    try {
+      await _repo.recordTest(id, tcpMs: tcpMs, delayMs: delayMs, clearDelay: clearDelay);
+      await reload();
+    } on Object {
+      // ignore if the row was deleted while the probe was in flight
+    }
+  }
+
   /// Tests every server of the active group sequentially (one-by-one, v2rayNG style):
   /// TCP ping + real HTTP 204 delay (`gstatic.com/generate_204`) through each server, updating
   /// the UI after each server completes so results stream in cleanly without saturating sockets.

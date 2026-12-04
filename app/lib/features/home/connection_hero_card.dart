@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/format/formatters.dart';
 import '../../core/probe/live_ping.dart';
-import '../../core/probe/probe_controller.dart';
 import '../../core/servers/openvpn_core.dart';
 import '../../core/servers/server_name.dart';
 import '../../core/servers/servers_controller.dart';
@@ -27,32 +26,12 @@ import 'quick_server_sheet.dart';
 /// - Crisp directional deep-navy glass scrim ensuring >= 7:1 contrast on any flag
 /// - Top row: frosted status pill + live tabular duration pill
 /// - Middle: real SVG flag tile + bold server name + protocol/engine subtitle + copyable IP chip
-/// - Bottom: 3-column frosted telemetry strip (Ping | Download | Upload)
-class ConnectionHeroCard extends ConsumerStatefulWidget {
+/// - Bottom: 3-column frosted telemetry strip (Ping | Download | Upload) synced with [activePingProvider]
+class ConnectionHeroCard extends ConsumerWidget {
   const ConnectionHeroCard({super.key});
 
   @override
-  ConsumerState<ConnectionHeroCard> createState() => _ConnectionHeroCardState();
-}
-
-class _ConnectionHeroCardState extends ConsumerState<ConnectionHeroCard> {
-  int? _livePingMs;
-  bool _pingBusy = false;
-
-  Future<void> _measurePing() async {
-    if (_pingBusy) return;
-    setState(() => _pingBusy = true);
-    final url = ref.read(probeSettingsProvider).delayUrl;
-    final ms = await ref.read(delayProbeProvider)(url);
-    if (!mounted) return;
-    setState(() {
-      _pingBusy = false;
-      _livePingMs = ms ?? -1;
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     final t = context.tokens;
     final lang = context.lang;
@@ -60,6 +39,7 @@ class _ConnectionHeroCardState extends ConsumerState<ConnectionHeroCard> {
     final digits = ref.watch(digitsProvider);
     final status = ref.watch(tunnelProvider);
     final s = ref.watch(serversProvider);
+    final activePing = ref.watch(activePingProvider);
     final showIp = ref.watch(showExitIpProvider);
     final row = s.selected ?? s.liveAuto;
     final connected = status.state == TunnelState.connected;
@@ -99,21 +79,28 @@ class _ConnectionHeroCardState extends ConsumerState<ConnectionHeroCard> {
     final live = checked && status.trafficAvailable;
     String rate(int v) => l.cfgPerSecond(formatBytes(v, lang: lang, digits: digits));
 
-    final ms = connected ? (_livePingMs ?? row?.lastDelayMs ?? row?.lastTcpMs) : (row?.lastDelayMs ?? row?.lastTcpMs);
-    final pingText = _pingBusy
+    final rowMs = (row?.lastDelayMs != null && row!.lastDelayMs! > 0)
+        ? row.lastDelayMs
+        : ((row?.lastTcpMs != null && row!.lastTcpMs! > 0) ? row.lastTcpMs : null);
+    final ms = activePing.failed ? null : (activePing.validMs ?? rowMs);
+    final pingText = activePing.busy
         ? '…'
+        : activePing.failed
+        ? dash
         : ms == null
         ? dash
-        : ms < 0
-        ? dash
         : l.serversMs(localizeDigits('$ms', lang, digits));
-    final pingColor = ms == null || ms < 0
+    final pingColor = activePing.busy
+        ? ThemeTokens.aqua
+        : activePing.failed
+        ? ThemeTokens.err
+        : ms == null
         ? ThemeTokens.muted
-        : ms < 150
-        ? ThemeTokens.ok
-        : ms < 300
-        ? ThemeTokens.warn
-        : ThemeTokens.err;
+        : switch (pingClassOf(ms)) {
+            PingClass.good => ThemeTokens.ok,
+            PingClass.medium => ThemeTokens.warn,
+            PingClass.bad => ThemeTokens.err,
+          };
 
     final r = BorderRadius.circular(26);
     return DecoratedBox(
@@ -359,12 +346,13 @@ class _ConnectionHeroCardState extends ConsumerState<ConnectionHeroCard> {
                             children: [
                               Expanded(
                                 child: GestureDetector(
+                                  key: const Key('hero-ping-cell'),
                                   behavior: HitTestBehavior.opaque,
-                                  onTap: connected ? _measurePing : null,
+                                  onTap: () => unawaited(ref.read(activePingProvider.notifier).measure()),
                                   child: _MetricCell(
                                     label: fa ? 'پینگ' : 'Ping',
                                     value: pingText,
-                                    valueColor: connected ? pingColor : Colors.white,
+                                    valueColor: pingColor,
                                   ),
                                 ),
                               ),

@@ -153,4 +153,29 @@ void main() {
     expect(find.text('Quick switch server'), findsOneWidget);
     expect(find.text('Details'), findsOneWidget);
   });
+
+  testWidgets('tapping the dock Ping tile updates the latency inside the config hero card', (tester) async {
+    await phone(tester);
+    final s = await tester.runAsync(
+      () => memorySettings({SettingsRepository.kLocale: 'en', SettingsRepository.kOnboarded: '1'}),
+    );
+    final repo = await tester.runAsync(repoWithSample);
+    final platform = FakeTunnelPlatform()..probeResult = const {'s0': 118};
+    await tester.pumpWidget(testApp(s!, platform: platform, repo: repo!));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('capsule-ping-btn')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(
+      find.descendant(of: find.byKey(const Key('home-hero-card')), matching: find.text('118 ms')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: find.byKey(const Key('capsule-ping-btn')), matching: find.text('118 ms')),
+      findsOneWidget,
+    );
+  });
 }

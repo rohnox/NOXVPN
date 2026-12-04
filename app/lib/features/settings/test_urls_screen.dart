@@ -292,6 +292,11 @@ class _TestUrlsScreenState extends ConsumerState<TestUrlsScreen> {
                 ),
                 const SizedBox(height: 6),
                 _presetBtn(
+                  fa ? 'استاندارد PattN / v2rayN (google.com 204)' : 'PattN / v2rayN (google.com 204)',
+                  ProbeSettings.googleDelayUrl,
+                ),
+                const SizedBox(height: 6),
+                _presetBtn(
                   fa ? 'کلودفلر (Cloudflare 204)' : 'Cloudflare 204',
                   ProbeSettings.cloudflareDelayUrl,
                 ),

@@ -45,7 +45,7 @@ object Probe {
 
     /** [xray]: Xray config for the servers that need it (local SOCKS bridges), or null. */
     fun run(context: Context, config: String?, xray: String?, groupTag: String, timeoutMs: Long): Map<String, Int> {
-        if (Tunnel.snapshot.state == Tunnel.State.CONNECTED) return urlTest(groupTag, timeoutMs)
+        if (Tunnel.snapshot.state == Tunnel.State.CONNECTED) return urlTest(groupTag, timeoutMs, freshCore = false)
         requireNotNull(config) { "probe config missing" }
         synchronized(Core.lock) {
             Core.setup(context)
@@ -59,7 +59,7 @@ object Probe {
                 }
                 server.start()
                 server.startOrReloadService(config, OverrideOptions())
-                return urlTest(groupTag, timeoutMs)
+                return urlTest(groupTag, timeoutMs, freshCore = true)
             } finally {
                 runCatching { server.closeService() }
                 runCatching { server.close() }
@@ -96,15 +96,19 @@ object Probe {
         }
     }
 
-    private fun urlTest(groupTag: String, timeoutMs: Long): Map<String, Int> {
-        val handler = GroupHandler(groupTag)
+    private fun urlTest(groupTag: String, timeoutMs: Long, freshCore: Boolean): Map<String, Int> {
+        val handler = GroupHandler(groupTag, freshCore = freshCore)
         val options = CommandClientOptions().apply { addCommand(Libbox.CommandGroup) }
         val client = CommandClient(handler, options)
         client.connect()
         try {
             handler.firstUpdate.await(5, TimeUnit.SECONDS)
+            // In test mode (fresh core), sing-box may already have finished its initial URLTest
+            // before firstUpdate arrived — return immediately instead of colliding on the 1s epoch.
+            if (handler.allTested()) return handler.results()
             handler.armed = true
-            client.urlTest(groupTag)
+            runCatching { client.urlTest(groupTag) }
+                .onFailure { Log.w(TAG, "urlTest($groupTag) failed: ${it.message}") }
             handler.done.await(timeoutMs, TimeUnit.MILLISECONDS)
             return handler.results()
         } finally {
@@ -112,40 +116,73 @@ object Probe {
         }
     }
 
-    private class GroupHandler(private val groupTag: String) : CommandClientHandler {
+    private class GroupHandler(
+        private val groupTag: String,
+        private val freshCore: Boolean = false,
+    ) : CommandClientHandler {
         val firstUpdate = CountDownLatch(1)
         val done = CountDownLatch(1)
         @Volatile var armed = false
         @Volatile var selected: String? = null
         private val initialTimes = HashMap<String, Long>()
+        private val initialDelays = HashMap<String, Int>()
         private val latest = HashMap<String, Int>()
         private val tested = HashSet<String>()
+        private var armedUpdates = 0
 
         @Synchronized
-        fun results(): Map<String, Int> = latest.filterKeys { it in tested }.toMap() +
-            latest.keys.filter { it !in tested }.associateWith { 0 }
+        fun allTested(): Boolean = latest.isNotEmpty() && tested.containsAll(latest.keys)
+
+        @Synchronized
+        fun results(): Map<String, Int> {
+            // Fresh test-mode core: any positive delay came from this probe even if timestamp was in the same second.
+            if (freshCore) {
+                return latest.mapValues { (tag, delay) ->
+                    if (tag in tested || delay > 0) delay else 0
+                }
+            }
+            // Running core: if a group update arrived after urlTest() completed within the same 1s epoch,
+            // accept positive delays from that post-arm update instead of falsely reporting 0.
+            if (armedUpdates > 0 && tested.isEmpty()) {
+                return latest.mapValues { (_, delay) -> if (delay > 0) delay else 0 }
+            }
+            return latest.filterKeys { it in tested }.toMap() +
+                latest.keys.filter { it !in tested }.associateWith { 0 }
+        }
 
         @Synchronized
         override fun writeGroups(message: OutboundGroupIterator?) {
             val groups = message ?: return
+            var matched = false
             while (groups.hasNext()) {
                 val g = groups.next()
                 if (g.tag != groupTag) continue
+                matched = true
                 selected = g.selected?.takeIf { it.isNotEmpty() }
                 val items = g.items
                 while (items.hasNext()) {
                     val item = items.next()
                     val t = item.getURLTestTime()
+                    val d = item.getURLTestDelay()
                     if (!armed) {
                         initialTimes[item.tag] = t
-                    } else if (t != initialTimes[item.tag]) {
-                        tested.add(item.tag)
+                        initialDelays[item.tag] = d
+                        if (freshCore && t > 0 && d > 0) {
+                            tested.add(item.tag)
+                        }
+                    } else {
+                        val timeChanged = t != initialTimes[item.tag]
+                        val delayChanged = d > 0 && d != initialDelays[item.tag]
+                        if ((freshCore && (t > 0 || d > 0)) || timeChanged || delayChanged) {
+                            tested.add(item.tag)
+                        }
                     }
-                    latest[item.tag] = item.getURLTestDelay()
+                    latest[item.tag] = d
                 }
             }
+            if (matched && armed) armedUpdates++
             firstUpdate.countDown()
-            if (armed && latest.isNotEmpty() && tested.containsAll(latest.keys)) done.countDown()
+            if (armed && allTested()) done.countDown()
         }
 
         override fun connected() {}

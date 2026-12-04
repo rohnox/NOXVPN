@@ -123,20 +123,27 @@ void resetPingClient() {
 
 /// One real delay measurement to [url] through the current path: uses a keep-alive HTTP client
 /// so repeat pings measure true single-RTT latency instead of paying a cold DNS+TLS handshake
-/// every tap. Returns ms until response headers arrive, or null on timeout/error.
-Future<int?> measureDelay(String url, {Duration timeout = const Duration(seconds: 4)}) async {
+/// every tap. If a pooled keep-alive socket was closed by an intermediate proxy/NAT, automatically
+/// retries once on a fresh socket instead of falsely reporting failure.
+/// Returns ms until response headers arrive, or null on timeout/error.
+Future<int?> measureDelay(String url, {Duration timeout = const Duration(seconds: 7)}) async {
   final uri = Uri.parse(url);
-  final client = _pingClient(timeout);
-  final sw = Stopwatch()..start();
-  try {
-    final req = await client.getUrl(uri).timeout(timeout);
-    req.persistentConnection = true;
-    final res = await req.close().timeout(timeout);
-    sw.stop();
-    await res.drain<void>().timeout(timeout);
-    return res.statusCode < 500 ? sw.elapsedMilliseconds : null;
-  } on Object {
-    resetPingClient();
-    return null;
+  for (var attempt = 0; attempt < 2; attempt++) {
+    final reused = _sharedPingClient != null;
+    final client = _pingClient(timeout);
+    final sw = Stopwatch()..start();
+    try {
+      final req = await client.getUrl(uri).timeout(timeout);
+      req.persistentConnection = true;
+      final res = await req.close().timeout(timeout);
+      sw.stop();
+      await res.drain<void>().timeout(timeout);
+      return res.statusCode < 500 ? sw.elapsedMilliseconds : null;
+    } on Object {
+      resetPingClient();
+      // Only retry immediately when a previously pooled keep-alive socket went stale.
+      if (!reused || attempt == 1) return null;
+    }
   }
+  return null;
 }
