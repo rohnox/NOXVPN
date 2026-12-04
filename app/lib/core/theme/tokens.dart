@@ -48,7 +48,7 @@ class ThemeTokens {
   /// Card surface, highlighted card, hairlines.
   final Color card, hi, line, line2;
 
-  /// Glows behind the cards and the globe.
+  /// Glows behind the cards and primary controls.
   final Color glow, glow2;
 
   /// Primary button gradient (top, bottom) and its text color.

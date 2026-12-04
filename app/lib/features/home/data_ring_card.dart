@@ -13,9 +13,9 @@ import '../subscriptions/subscriptions_screen.dart';
 import '../subscriptions/usage_card.dart' show daysLeft, runningOut;
 import 'usage_row.dart' show quotaSubscription;
 
-/// Calm-inspired Data Ring Gauge Card (28 dp radius) in NOX Deep Blue Dark Glass:
-/// 112 dp circular remaining-share gauge on start, bold remaining GB + total + remaining days chip
-/// + expiry date on end.
+/// Refined NOX Subscription Data Card (24 dp radius) in Deep Blue Dark Glass:
+/// Clean 96 dp remaining-share circular ring gauge paired with structured remaining volume,
+/// total quota, subtle progress bar, remaining-days pill, and expiry date.
 class DataRingCard extends ConsumerWidget {
   const DataRingCard({super.key, required this.onAdd});
 
@@ -64,14 +64,21 @@ class DataRingCard extends ConsumerWidget {
         ? formatDate(sub.usage.expire!, lang: lang, calendar: cal, digits: digits)
         : null;
 
-    final r = BorderRadius.circular(28);
+    final accentStart = low ? ThemeTokens.warn : t.btn1;
+    final accentEnd = low ? ThemeTokens.err : ThemeTokens.aqua;
+    final r = BorderRadius.circular(24);
+
     return Material(
       type: MaterialType.transparency,
       child: Ink(
         decoration: BoxDecoration(
           borderRadius: r,
-          color: t.card,
-          border: Border.all(color: low ? ThemeTokens.warn.withValues(alpha: .45) : t.line),
+          gradient: LinearGradient(
+            begin: AlignmentDirectional.topStart,
+            end: AlignmentDirectional.bottomEnd,
+            colors: [Color.alphaBlend(t.hi.withValues(alpha: .22), t.card), t.card],
+          ),
+          border: Border.all(color: low ? ThemeTokens.warn.withValues(alpha: .48) : t.line2.withValues(alpha: .55)),
           boxShadow: const [BoxShadow(color: Color(0x47020614), blurRadius: 18, offset: Offset(0, 8))],
         ),
         child: InkWell(
@@ -80,84 +87,159 @@ class DataRingCard extends ConsumerWidget {
             context,
           ).push(MaterialPageRoute<void>(builder: (_) => SubscriptionDetailScreen(subscriptionId: sub.id))),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             child: Row(
               children: [
-                // Start: 112 dp remaining-share circular ring gauge
+                // Start: 96 dp remaining-share circular ring gauge
                 SizedBox(
-                  width: 112,
-                  height: 112,
+                  width: 96,
+                  height: 96,
                   child: Stack(
                     alignment: Alignment.center,
                     children: [
                       CustomPaint(
-                        size: const Size.square(112),
+                        size: const Size.square(96),
                         painter: _RingGaugePainter(
                           fraction: remainingRatio,
                           trackColor: t.line.withValues(alpha: .95),
-                          startColor: low ? ThemeTokens.warn : t.btn1,
-                          endColor: low ? ThemeTokens.err : ThemeTokens.aqua,
+                          startColor: accentStart,
+                          endColor: accentEnd,
                         ),
                       ),
-                      Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            unlimitedData ? '∞' : '${localizeDigits('$remainingPct', lang, digits)}%',
-                            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, fontFeatures: tabular),
-                          ),
-                          Text(
-                            fa ? 'باقی‌مانده' : 'left',
-                            style: const TextStyle(fontSize: 11, color: ThemeTokens.muted, fontWeight: FontWeight.w600),
-                          ),
-                        ],
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                unlimitedData ? '∞' : '${localizeDigits('$remainingPct', lang, digits)}%',
+                                style: const TextStyle(
+                                  fontSize: 20,
+                                  height: 1.15,
+                                  fontWeight: FontWeight.w800,
+                                  fontFeatures: tabular,
+                                ),
+                              ),
+                            ),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                fa ? 'باقی‌مانده' : 'left',
+                                style: const TextStyle(
+                                  fontSize: 10.5,
+                                  height: 1.15,
+                                  color: ThemeTokens.muted,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(width: 18),
-                // End: big remaining GB + total + days pill + expiry date
+                const SizedBox(width: 15),
+                // End: structured remaining data + progress bar + days chip & expiry date
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(
-                        fa ? 'حجم باقی‌مانده' : 'Data remaining',
-                        style: const TextStyle(fontSize: 12.5, color: ThemeTokens.muted, fontWeight: FontWeight.w600),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              fa ? 'حجم باقی‌مانده' : 'Data remaining',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: ThemeTokens.muted,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            size: 18,
+                            color: ThemeTokens.muted.withValues(alpha: .8),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: 3),
                       FittedBox(
                         fit: BoxFit.scaleDown,
                         alignment: AlignmentDirectional.centerStart,
-                        child: Text(
-                          bigValue,
-                          style: const TextStyle(
-                            fontSize: 30,
-                            fontWeight: FontWeight.w800,
-                            height: 1.12,
-                            fontFeatures: tabular,
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.baseline,
+                          textBaseline: TextBaseline.alphabetic,
+                          children: [
+                            Text(
+                              bigValue,
+                              style: const TextStyle(
+                                fontSize: 26,
+                                fontWeight: FontWeight.w800,
+                                height: 1.12,
+                                fontFeatures: tabular,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              totalText,
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                color: ThemeTokens.muted,
+                                fontWeight: FontWeight.w500,
+                                fontFeatures: tabular,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      // Slim horizontal progress track reinforcing the ring gauge
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(99),
+                        child: SizedBox(
+                          height: 5,
+                          child: LayoutBuilder(
+                            builder: (context, c) => Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                ColoredBox(color: t.line.withValues(alpha: .9)),
+                                Align(
+                                  alignment: AlignmentDirectional.centerStart,
+                                  child: Container(
+                                    width: c.maxWidth * remainingRatio,
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(99),
+                                      gradient: LinearGradient(colors: [accentStart, accentEnd]),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
-                      Text(
-                        totalText,
-                        style: const TextStyle(fontSize: 12.5, color: ThemeTokens.muted, fontFeatures: tabular),
-                      ),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 9),
                       Wrap(
                         spacing: 8,
-                        runSpacing: 6,
+                        runSpacing: 5,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           if (daysChipText != null)
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
                               decoration: BoxDecoration(
                                 color: low ? ThemeTokens.warn.withValues(alpha: .16) : t.hi.withValues(alpha: .85),
                                 borderRadius: BorderRadius.circular(99),
                                 border: Border.all(
-                                  color: low ? ThemeTokens.warn.withValues(alpha: .45) : t.line2.withValues(alpha: .7),
+                                  color: low ? ThemeTokens.warn.withValues(alpha: .45) : t.line2.withValues(alpha: .72),
                                 ),
                               ),
                               child: Text(
@@ -204,7 +286,7 @@ class _RingGaugePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    const stroke = 10.0;
+    const stroke = 9.0;
     final rect = (Offset.zero & size).deflate(stroke / 2);
     final trackPaint = Paint()
       ..style = PaintingStyle.stroke

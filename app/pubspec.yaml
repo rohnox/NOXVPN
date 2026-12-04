@@ -51,7 +51,6 @@ flutter:
     - assets/fonts/vazirmatn/OFL.txt
     - assets/licenses/
     - assets/flags/
-    - assets/globe/
     - assets/rules/
 
   fonts:

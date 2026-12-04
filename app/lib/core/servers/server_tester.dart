@@ -31,6 +31,35 @@ class ServerTester {
     }
   }
 
+  /// Real HTTP delay (v2rayNG `generate_204`) through a SINGLE server when disconnected.
+  /// Returns ms (> 0) or -1 on timeout/error.
+  Future<int> realDelayOne(
+    ServerSpec spec, {
+    int index = 0,
+    AntiCensor anti = const AntiCensor(),
+    ProtocolSettings protocols = const ProtocolSettings(),
+    String delayUrl = urlTestUrl,
+    bool skipOpenVpn = false,
+  }) async {
+    if (skipOpenVpn && spec.protocol == 'openvpn') return -1;
+    final bridge = await XrayBridge.allocate([spec]);
+    final r = await _platform.probe(
+      config: buildProbeConfig(
+        [spec],
+        xray: bridge,
+        anti: anti,
+        protocols: protocols,
+        delayUrl: delayUrl,
+        tagOffset: index,
+      ),
+      xray: bridge == null ? null : buildXrayConfig([spec], bridge),
+      group: probeTag,
+      timeoutMs: 5500,
+    );
+    final d = r[serverTag(index)];
+    return (d != null && d > 0) ? d : -1;
+  }
+
   /// Real HTTP delay through each server, measured by sing-box (urltest).
   /// Returns one value per spec, in order (-1 = no answer).
   Future<List<int>> realDelays(

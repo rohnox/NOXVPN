@@ -20,8 +20,10 @@ import 'announcement_banner.dart';
 import 'connect_pill_button.dart';
 import 'connection_hero_card.dart';
 import 'data_ring_card.dart';
-import 'home_sizing.dart';
 import 'usage_row.dart' show quotaSubscription;
+
+const _homeMaxWidth = 440.0;
+const _floatingZoneHeight = 116.0;
 
 /// The status word of the connection details page.
 String tunnelStateText(AppLocalizations l, TunnelStatus s) => switch (s.state) {
@@ -53,12 +55,12 @@ String? tunnelErrorText(AppLocalizations l, String? code, {String? tried}) => sw
   _ => null,
 };
 
-/// Calm-inspired NOX Home screen in Deep Blue Dark Glass:
+/// NOX Home screen in Deep Blue Dark Glass:
 /// 1. Announcement banner (when active subscription has one)
 /// 2. Plan header row (name + last updated + circular refresh & add buttons)
-/// 3. Connection hero card (252 dp blurred flag + scrim + live status/timer/city/IP + 3-col telemetry)
-/// 4. Data ring gauge card (112 dp circular remaining-share ring + remaining GB + expiry chip)
-/// 5. Primary 60 dp connect/disconnect capsule pill (when floating-orb mode is off)
+/// 3. Connection hero card (252 dp real blurred flag + scrim + live status/timer/city/IP + 3-col telemetry)
+/// 4. Data ring gauge card (96 dp circular remaining-share ring + remaining GB + progress + expiry chip)
+/// 5. Primary 62 dp connect/disconnect capsule pill pinned directly above the bottom menu
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
@@ -117,7 +119,7 @@ class HomeScreen extends ConsumerWidget {
         if (landscape) {
           return Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 2 * homeMaxContentWidth),
+              constraints: const BoxConstraints(maxWidth: 2 * _homeMaxWidth),
               child: SingleChildScrollView(
                 padding: EdgeInsets.fromLTRB(20, 10, 20, menu + 16),
                 child: Column(
@@ -157,35 +159,47 @@ class HomeScreen extends ConsumerWidget {
           );
         }
 
-        return SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(20, 10, 20, menu + 18),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 460),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (announce != null) ...[
-                    AnnouncementBanner(text: announce.announce!, url: announce.announceUrl),
-                    const SizedBox(height: 14),
-                  ],
-                  _PlanHeaderRow(onAdd: openAdd),
-                  const SizedBox(height: 14),
-                  if (hasServers)
-                    const _ZoneReporter(child: ConnectionHeroCard())
-                  else
-                    _ZoneReporter(child: _EmptyCard(onAdd: openAdd)),
-                  if (hasSub) ...[const SizedBox(height: 12), DataRingCard(onAdd: openAdd)],
-                  extras,
-                  const SizedBox(height: 14),
-                  if (!fab.useFloating)
-                    const PrimaryConnectPill()
-                  else
-                    const SizedBox(height: homeButtonZone),
-                ],
+        return Column(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(18, 10, 18, fab.useFloating ? menu + 18 : 12),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 460),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (announce != null) ...[
+                          AnnouncementBanner(text: announce.announce!, url: announce.announceUrl),
+                          const SizedBox(height: 12),
+                        ],
+                        _PlanHeaderRow(onAdd: openAdd),
+                        const SizedBox(height: 12),
+                        if (hasServers)
+                          const _ZoneReporter(child: ConnectionHeroCard())
+                        else
+                          _ZoneReporter(child: _EmptyCard(onAdd: openAdd)),
+                        if (hasSub) ...[const SizedBox(height: 12), DataRingCard(onAdd: openAdd)],
+                        extras,
+                        if (fab.useFloating) const SizedBox(height: _floatingZoneHeight),
+                      ],
+                    ),
+                  ),
+                ),
               ),
             ),
-          ),
+            if (!fab.useFloating)
+              Padding(
+                padding: EdgeInsets.fromLTRB(18, 6, 18, menu + 10),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 460),
+                    child: const PrimaryConnectPill(),
+                  ),
+                ),
+              ),
+          ],
         );
       },
     );

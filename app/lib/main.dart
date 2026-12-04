@@ -44,9 +44,6 @@ Future<void> main() async {
     yield LicenseEntryWithLineBreaks(const [
       'flag-icons (country flags)',
     ], await rootBundle.loadString('assets/licenses/flag-icons-LICENSE.txt'));
-    yield LicenseEntryWithLineBreaks(const [
-      'Natural Earth (globe data)',
-    ], await rootBundle.loadString('assets/licenses/natural-earth.txt'));
     // Only builds that really contain the OpenVPN engine (openvpn_enabled / the -OpenVpn test build).
     if (BrandConfig.openvpnEnabled) {
       yield LicenseEntryWithLineBreaks(const [

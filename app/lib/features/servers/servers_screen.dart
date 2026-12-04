@@ -21,6 +21,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../ui/widgets.dart';
 import '../config/add_sheet.dart';
 import '../config/texts.dart';
+import '../flags/country_flag.dart';
 import '../profiles/profiles_screen.dart';
 import '../subscriptions/subscription_edit_screen.dart';
 import '../subscriptions/subscriptions_screen.dart';
@@ -1216,29 +1217,16 @@ class _LocationRow extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                 child: Row(
                   children: [
-                    // 34 dp rounded country-code tile
-                    Container(
-                      width: 34,
-                      height: 34,
-                      decoration: BoxDecoration(
-                        color: t.base2,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: selected ? ThemeTokens.aqua.withValues(alpha: .5) : t.line2),
-                      ),
-                      child: Center(
-                        child: code != null
-                            ? FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Text(
-                                  code,
-                                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: t.tx),
-                                ),
-                              )
-                            : Icon(Icons.public_rounded, size: 17, color: t.tx2),
-                      ),
+                    // Real bundled SVG country flag tile (38x28)
+                    CountryFlagTile(
+                      countryCode: code,
+                      width: 38,
+                      height: 28,
+                      radius: 8,
+                      borderColor: selected ? ThemeTokens.aqua.withValues(alpha: .65) : t.line2,
                     ),
                     const SizedBox(width: 11),
-                    // Name + protocol/transport subtitle
+                    // Name + compact country code & protocol/transport subtitle
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1250,11 +1238,32 @@ class _LocationRow extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
                           ),
-                          Text(
-                            row.label.isNotEmpty ? row.label : protocolName(row.protocol),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 11.5, color: ThemeTokens.muted),
+                          const SizedBox(height: 2),
+                          Row(
+                            children: [
+                              if (code != null) ...[
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                                  decoration: BoxDecoration(
+                                    color: t.hi.withValues(alpha: .72),
+                                    borderRadius: BorderRadius.circular(5),
+                                  ),
+                                  child: Text(
+                                    code,
+                                    style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: t.tx),
+                                  ),
+                                ),
+                                const SizedBox(width: 5),
+                              ],
+                              Expanded(
+                                child: Text(
+                                  row.label.isNotEmpty ? row.label : protocolName(row.protocol),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontSize: 11.5, color: ThemeTokens.muted),
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),

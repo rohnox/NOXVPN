@@ -66,7 +66,7 @@ class TunnelStatus {
   final bool trafficAvailable;
   final String? ipBefore, ipAfter, countryAfter;
 
-  /// What the connect button, globe and texts show. "Connected" the moment the core is up: the health check runs
+  /// What the connect button, hero card and texts show. "Connected" the moment the core is up: the health check runs
   /// behind it (the exit address appears when it passes; if it fails the tunnel is stopped and the failure shows).
   TunnelState get shown => state;
 

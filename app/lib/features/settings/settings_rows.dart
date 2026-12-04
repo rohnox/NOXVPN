@@ -8,7 +8,6 @@ import '../../core/android/system_surfaces.dart';
 import '../../core/device/device_providers.dart';
 import '../../core/fab/fab_settings.dart';
 import '../../core/format/formatters.dart';
-import '../../core/globe/globe_data.dart';
 import '../../core/l10n/languages.dart';
 import '../../core/routing/net_controller.dart';
 import '../../core/routing/net_settings.dart';
@@ -35,7 +34,6 @@ import 'anti_censor_box.dart';
 import 'appearance_screen.dart' show Segmented;
 import 'backup_screen.dart';
 import 'battery_state.dart';
-import 'globe_origin_screen.dart';
 import 'language_screen.dart';
 import 'logs_screen.dart';
 import 'privacy_screen.dart';
@@ -184,14 +182,6 @@ abstract final class Rows {
       ),
     );
   }
-
-  static Widget globeOrigin(RowCtx c) => _link(
-    c,
-    icon: Icons.public_rounded,
-    title: c.context.l10n.settingsGlobeOrigin,
-    subtitle: countryName(c.ref.watch(globeOriginProvider), c.context.lang),
-    onTap: () => _open(c.context, const GlobeOriginScreen()),
-  );
 
   static Widget showInfo(RowCtx c) => _switch(
     c,

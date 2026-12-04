@@ -19,8 +19,6 @@ const inventoryStorage = [
   'digits',
   'calendar',
   'home.showIp',
-  'home.globeStyle',
-  'globe.origin',
   'adv.motion',
   'fab.v1.size',
   'fab.v1.fixed',

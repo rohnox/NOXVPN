@@ -77,7 +77,8 @@ panel_profile:
   limit_body_contains: ""             # text that must appear in the answer body (empty = not used)
 
 # NOX Go backend API & embedded Mini-Store base URL (build-time locked; never editable by end users).
-api_base_url: "https://my.noxapp.ir/mini-store?token={MINI_STORE_TOKEN}"
+# Client calls /api/v1/* on this origin and automatically opens /mini-store?token=<miniStoreToken> after login.
+api_base_url: "https://my.noxapp.ir"
 
 # Feature switches
 # The shop (buy / renew subscriptions inside the app). FALSE = the Shop tab shows a localized

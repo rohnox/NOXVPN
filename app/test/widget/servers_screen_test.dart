@@ -7,6 +7,7 @@ import 'package:vpn_app/core/servers/server_repository.dart';
 import 'package:vpn_app/core/servers/share_link.dart';
 import 'package:vpn_app/core/servers/subscription.dart';
 import 'package:vpn_app/core/settings/settings_repository.dart';
+import 'package:vpn_app/features/flags/country_flag.dart';
 import 'package:vpn_app/features/servers/servers_screen.dart';
 import 'package:vpn_app/ui/widgets.dart';
 
@@ -108,6 +109,7 @@ void main() {
     expect(find.text('Germany-1'), findsOneWidget);
     expect(find.text('🇩🇪'), findsNothing);
     expect(find.textContaining('🔰'), findsNothing);
+    expect(find.byType(CountryFlagTile), findsWidgets);
     expect(find.text('DE'), findsOneWidget);
     expect(find.text('FI'), findsOneWidget);
     expect(find.text('TROJAN · TLS'), findsWidgets);

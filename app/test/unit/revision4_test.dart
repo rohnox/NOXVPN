@@ -28,6 +28,8 @@ Future<void> pump() => Future<void>.delayed(const Duration(milliseconds: 10));
 void main() {
   group('test addresses', () {
     test('only http / https addresses with a host are accepted', () {
+      expect(ProbeSettings.defaultDelayUrl, 'https://www.gstatic.com/generate_204');
+      expect(probeUrlError('https://www.gstatic.com/generate_204'), isNull);
       expect(probeUrlError('https://cp.cloudflare.com/generate_204'), isNull);
       expect(probeUrlError('http://1.1.1.1/cdn-cgi/trace'), isNull);
       expect(probeUrlError(''), 'empty');
@@ -274,6 +276,7 @@ void main() {
       platform.probeResult = const {'s0': 700, 's1': 120};
       final picked = await ctl.pickFastest(g);
       expect(picked!.id, rows[1].id);
+      expect(platform.calls.where((x) => x == 'probe:probe').length, rows.length, reason: 'probed sequentially one-by-one');
       expect(c.read(serversProvider).group, g);
       expect(c.read(serversProvider).selectedId, rows[1].id);
     });

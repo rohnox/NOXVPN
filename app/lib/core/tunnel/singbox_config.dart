@@ -8,8 +8,8 @@ import '../share/proxy_share.dart';
 import 'vless.dart';
 import 'xray_config.dart';
 
-/// URL used by sing-box's urltest (real request through each server).
-const urlTestUrl = 'https://cp.cloudflare.com/generate_204';
+/// URL used by sing-box's urltest (v2rayNG-standard HTTP 204 endpoint through each server).
+const urlTestUrl = 'https://www.gstatic.com/generate_204';
 
 /// A switch is made only when another server is at least this much faster (anti-flapping).
 const urlTestToleranceMs = 50;
@@ -127,8 +127,9 @@ String buildProbeConfig(
   AntiCensor anti = const AntiCensor(),
   ProtocolSettings protocols = const ProtocolSettings(),
   String delayUrl = urlTestUrl,
+  int tagOffset = 0,
 }) {
-  final tags = [for (var i = 0; i < servers.length; i++) serverTag(i)];
+  final tags = [for (var i = 0; i < servers.length; i++) serverTag(tagOffset + i)];
   return const JsonEncoder.withIndent('  ').convert({
     'log': {'level': 'warn', 'timestamp': false},
     'dns': {

@@ -99,7 +99,7 @@ class AdvancedController extends Notifier<AdvancedSettings> {
 
 final advancedProvider = NotifierProvider<AdvancedController, AdvancedSettings>(AdvancedController.new);
 
-/// Android's battery saver. While it is on, decorative animations (silk flags, globe) stand still.
+/// Android's battery saver. While it is on, decorative animations stand still.
 /// Read at start and again whenever the app returns to the foreground.
 class PowerSaveController extends Notifier<bool> {
   @override

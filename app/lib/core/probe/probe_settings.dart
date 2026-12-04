@@ -11,7 +11,7 @@ class ProbeSettings {
     this.ipFallbackUrl = defaultIpFallbackUrl,
   });
 
-  static const defaultDelayUrl = 'https://cp.cloudflare.com/generate_204';
+  static const defaultDelayUrl = 'https://www.gstatic.com/generate_204';
   static const defaultIpUrl = 'https://api.ip.sb/geoip';
 
   /// Same format as the first answer the app ever used (Cloudflare trace); an IP address, so it

@@ -123,6 +123,16 @@ void main() {
         isFalse,
       );
       expect(NoxApi.isAllowedStoreUri(Uri.parse('http://127.0.0.1:3000/mini-store'), 'http://127.0.0.1:3000'), isTrue);
+
+      final fromTemplate = NoxApi(
+        baseUrl: 'https://my.noxapp.ir/mini-store?token={MINI_STORE_TOKEN}',
+        secrets: MemorySecretStore(),
+      );
+      expect(fromTemplate.baseUrl, 'https://my.noxapp.ir');
+      expect(
+        fromTemplate.miniStoreUri(miniStoreToken: 'tok-99').toString(),
+        'https://my.noxapp.ir/mini-store?token=tok-99&mini=1',
+      );
     });
 
     test('validateNoxApiBaseUrl accepts empty, https, and http URLs and rejects invalid input', () {

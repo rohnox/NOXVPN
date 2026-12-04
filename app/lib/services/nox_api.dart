@@ -182,6 +182,19 @@ class NoxApi {
 
   static String _normalizeBase(String raw) {
     var v = raw.trim();
+    if (v.isEmpty) return '';
+    // Allow pasting either the origin (https://my.noxapp.ir) or the mini-store URL template
+    // (https://my.noxapp.ir/mini-store?token={MINI_STORE_TOKEN}) in brand.yaml.
+    final q = v.indexOf('?');
+    if (q >= 0) v = v.substring(0, q);
+    final h = v.indexOf('#');
+    if (h >= 0) v = v.substring(0, h);
+    while (v.endsWith('/')) {
+      v = v.substring(0, v.length - 1);
+    }
+    if (v.toLowerCase().endsWith('/mini-store')) {
+      v = v.substring(0, v.length - '/mini-store'.length);
+    }
     while (v.endsWith('/')) {
       v = v.substring(0, v.length - 1);
     }

@@ -136,7 +136,6 @@ SettingRow _row(
 final List<SettingRow> settingRows = [
   // 1. Account and subscription
   _row('subs', SettingGroup.account, Rows.subs),
-  _row('globeOrigin', SettingGroup.account, Rows.globeOrigin),
   _row('sendDevice', SettingGroup.account, Rows.sendDevice, block: 1),
   _row('thisDevice', SettingGroup.account, Rows.thisDevice, block: 1),
   _row('showInfo', SettingGroup.account, Rows.showInfo, adv: true),
@@ -235,13 +234,6 @@ final List<SettingEntry> settingEntries = [
     'subs',
     (l) => l.subsAutoUpdate,
     storage: ['db:subscriptions.auto_update', 'db:subscriptions.user_hours'],
-  ),
-  _e(
-    'globe.origin',
-    'globeOrigin',
-    (l) => l.settingsGlobeOrigin,
-    body: (l) => l.settingsGlobeOriginBody,
-    storage: ['globe.origin'],
   ),
   _e(
     'sub.sendDevice',
@@ -422,9 +414,9 @@ final List<SettingEntry> settingEntries = [
 /// The MTU entry's title without its number ("MTU: 9000" -> "MTU").
 String mtuTitle(AppLocalizations l) => l.connMtu('').replaceAll(RegExp(r'[:：]\s*$'), '').trim();
 
-/// Keys that are stored but have no control: [home.globeStyle] has one value so far, [anti.fallback]
-/// is switched together with the "Automatic" anti-censorship row. They stay stored untouched.
-const hiddenStorageKeys = {'home.globeStyle', 'net.v1.anti.fallback'};
+/// Keys that are stored but have no standalone control: [anti.fallback] is switched together with
+/// the "Automatic" anti-censorship row. They stay stored untouched.
+const hiddenStorageKeys = {'net.v1.anti.fallback'};
 
 /// Stored by the Servers screen (one switch per subscription), not by Settings.
 const externalStorageKeys = {'db:subscriptions.failover'};

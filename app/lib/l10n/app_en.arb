@@ -1044,7 +1044,7 @@
   "settingsSearch": "Search settings, e.g. DNS",
   "settingsNoMatch": "No setting matches.",
   "groupAccount": "Account and subscription",
-  "groupAccountBody": "Subscriptions, globe origin, server info",
+  "groupAccountBody": "Subscriptions, server info, this device",
   "groupConnectionBody": "Kill switch, start on boot, automatic connection, proxy sharing",
   "groupRouting": "Routing and DNS",
   "groupRoutingBody": "Routing mode, per-app tunnel, DNS, IPv6",
@@ -1188,9 +1188,6 @@
                                }
                          }
               },
-  "settingsGlobeOrigin": "Globe origin",
-  "settingsGlobeOriginBody": "The country the arcs on the home globe start from. Default: Iran (Tehran).",
-  "globeOriginSearch": "Search country",
   "failoverTitle": "Automatic connection",
   "failoverBody": "When the chosen server of a subscription does not answer, the other servers of the same subscription are tried one at a time. Turn it on or off for each subscription in the Servers tab.",
   "failoverAttempts": "Servers to try",

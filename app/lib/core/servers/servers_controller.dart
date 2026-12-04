@@ -555,8 +555,10 @@ class ServersController extends Notifier<ServersState> {
     state = state.copyWith(selectedId: id, clearLiveAuto: true);
   }
 
-  /// Tests every server of the active group: TCP ping + real delay through the server.
-  /// While connected, the running core measures its own group (only if it is this group).
+  /// Tests every server of the active group sequentially (one-by-one, v2rayNG style):
+  /// TCP ping + real HTTP 204 delay (`gstatic.com/generate_204`) through each server, updating
+  /// the UI after each server completes so results stream in cleanly without saturating sockets.
+  /// While connected, the running core measures its own live group without interrupting the tunnel.
   Future<void> testGroup({ServerGroup? group}) async {
     if (state.testing) return;
     final g = group ?? state.group;
@@ -578,27 +580,58 @@ class ServersController extends Notifier<ServersState> {
       }
       if (specs.isEmpty) return;
       final tester = ref.read(serverTesterProvider);
-      final tcp = await Future.wait(specs.map(tester.tcpPing));
-      List<int?> delays = List.filled(specs.length, null);
-      if (!connected || live) {
-        try {
-          delays = await tester.realDelays(
-            specs,
-            connected: connected,
-            anti: ref.read(netSettingsProvider).anti,
-            protocols: ref.read(protocolSettingsProvider),
-            delayUrl: ref.read(probeSettingsProvider).delayUrl,
-            skipOpenVpn: ref.read(openVpnFlagProvider),
-          );
-        } on Object {
-          delays = List.filled(specs.length, -1);
+      final anti = ref.read(netSettingsProvider).anti;
+      final protocols = ref.read(protocolSettingsProvider);
+      final delayUrl = ref.read(probeSettingsProvider).delayUrl;
+      final skipOpenVpn = ref.read(openVpnFlagProvider);
+
+      if (!connected) {
+        // Disconnected: probe one server at a time (sequentially) and update UI live after each server.
+        for (var i = 0; i < ids.length; i++) {
+          final tcpMs = await tester.tcpPing(specs[i]);
+          int delayMs;
+          try {
+            delayMs = await tester.realDelayOne(
+              specs[i],
+              index: i,
+              anti: anti,
+              protocols: protocols,
+              delayUrl: delayUrl,
+              skipOpenVpn: skipOpenVpn,
+            );
+          } on Object {
+            delayMs = -1;
+          }
+          await _repo.recordTest(ids[i], tcpMs: tcpMs, delayMs: delayMs);
+          await reload();
         }
+      } else {
+        // Connected: measure TCP sequentially and probe the live tunnel's urltest group cleanly.
+        final tcp = <int?>[];
+        for (final spec in specs) {
+          tcp.add(await tester.tcpPing(spec));
+        }
+        List<int?> delays = List.filled(specs.length, null);
+        if (live) {
+          try {
+            delays = await tester.realDelays(
+              specs,
+              connected: true,
+              anti: anti,
+              protocols: protocols,
+              delayUrl: delayUrl,
+              skipOpenVpn: skipOpenVpn,
+            );
+          } on Object {
+            delays = List.filled(specs.length, -1);
+          }
+        }
+        for (var i = 0; i < ids.length; i++) {
+          await _repo.recordTest(ids[i], tcpMs: tcp[i], delayMs: delays[i]);
+        }
+        await reload();
+        if (live) await refreshLiveAuto();
       }
-      for (var i = 0; i < ids.length; i++) {
-        await _repo.recordTest(ids[i], tcpMs: tcp[i], delayMs: delays[i]);
-      }
-      await reload();
-      if (live) await refreshLiveAuto();
     } finally {
       state = state.copyWith(testing: false);
     }
