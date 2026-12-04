@@ -273,11 +273,32 @@ class ServerRepository {
     return (manual: manual, subscriptions: subs);
   }
 
+  /// Canonical form of a subscription URL for duplicate detection (case-insensitive scheme/host,
+  /// no fragment, no trailing slash differences).
+  static String normalizeSubscriptionUrl(String raw) {
+    final trimmed = raw.trim();
+    final uri = Uri.tryParse(trimmed);
+    if (uri == null || uri.host.isEmpty) return trimmed;
+    var path = uri.path;
+    while (path.length > 1 && path.endsWith('/')) {
+      path = path.substring(0, path.length - 1);
+    }
+    final normalized = uri.replace(
+      scheme: uri.scheme.toLowerCase(),
+      host: uri.host.toLowerCase(),
+      path: path == '/' ? '' : path,
+      fragment: null,
+    );
+    final out = normalized.toString();
+    return out.endsWith('#') ? out.substring(0, out.length - 1) : out;
+  }
+
   /// Id of the subscription with this link, if it is already added.
   Future<int?> findSubscription(String url) async {
-    final want = url.trim();
+    final want = normalizeSubscriptionUrl(url);
     for (final r in await _d.query('subscriptions', columns: ['id', 'url_enc'])) {
-      if (await _cipher.decrypt(r['url_enc']! as String) == want) return r['id']! as int;
+      final stored = await _cipher.decrypt(r['url_enc']! as String);
+      if (normalizeSubscriptionUrl(stored) == want) return r['id']! as int;
     }
     return null;
   }
@@ -334,18 +355,20 @@ class ServerRepository {
     return _d.insert('servers', await _serverValues(s, null, 0, now));
   }
 
-  /// Downloads the subscription first; nothing is stored if it fails (throws).
+  /// Downloads the subscription first; nothing is stored if it fails or already exists (throws).
   Future<int> addSubscription(String url) async {
-    final fetched = await _fetcher.fetch(url);
+    final clean = url.trim();
+    if (await findSubscription(clean) != null) throw const SubscriptionFetchException('duplicate');
+    final fetched = await _fetcher.fetch(clean);
     final now = DateTime.now().millisecondsSinceEpoch;
-    final uri = Uri.parse(url.trim());
+    final uri = Uri.parse(clean);
     final values = <String, Object?>{
       'name': uri.host,
       'secret_ref': '',
       'source': 'link',
       'created_at': now,
       'updated_at': now,
-      'url_enc': await _cipher.encrypt(url.trim()),
+      'url_enc': await _cipher.encrypt(clean),
     };
     final serverValues = [
       for (var i = 0; i < fetched.decoded.servers.length; i++)
@@ -464,9 +487,13 @@ class ServerRepository {
   Future<void> setFavorite(int serverId, bool favorite) =>
       _d.update('servers', {'favorite': favorite ? 1 : 0}, where: 'id = ?', whereArgs: [serverId]);
 
-  Future<void> recordTest(int serverId, {int? tcpMs, int? delayMs}) => _d.update(
+  Future<void> recordTest(int serverId, {int? tcpMs, int? delayMs, bool clearDelay = false}) => _d.update(
     'servers',
-    {'last_tcp_ms': ?tcpMs, 'last_delay_ms': ?delayMs, 'last_test_at': DateTime.now().millisecondsSinceEpoch},
+    {
+      'last_tcp_ms': ?tcpMs,
+      if (clearDelay) 'last_delay_ms': null else 'last_delay_ms': ?delayMs,
+      'last_test_at': DateTime.now().millisecondsSinceEpoch,
+    },
     where: 'id = ?',
     whereArgs: [serverId],
   );

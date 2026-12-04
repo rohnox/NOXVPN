@@ -5,6 +5,7 @@ import '../../core/format/formatters.dart';
 import '../../core/probe/probe_controller.dart';
 import '../../core/probe/probe_settings.dart';
 import '../../core/settings/providers.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/tunnel/tunnel_controller.dart';
 import '../../core/tunnel/tunnel_state.dart';
@@ -19,11 +20,11 @@ String probeErrorText(AppLocalizations l, String code) => switch (code) {
   _ => l.testUrlsErrScheme,
 };
 
-/// Which addresses a [TestUrlsScreen] shows: the health-check (real delay) address lives under
+/// Which addresses a [TestUrlsScreen] shows: ping type + delay URL live under
 /// Settings > Connection, the exit-IP addresses under Settings > Account and subscription.
 enum ProbePart { delay, ip }
 
-/// The real-delay URL and the exit-IP URLs (with a fallback), one part of them per screen.
+/// Ping method + real-delay URL (with quick presets) and exit-IP URLs, one part per screen.
 /// Addresses are checked before saving; each can go back to its default; a test button tries it.
 class TestUrlsScreen extends ConsumerStatefulWidget {
   const TestUrlsScreen({super.key, required this.part});
@@ -39,6 +40,7 @@ class _TestUrlsScreenState extends ConsumerState<TestUrlsScreen> {
   late final _delay = TextEditingController(text: _start.delayUrl);
   late final _ip = TextEditingController(text: _start.ipUrl);
   late final _ip2 = TextEditingController(text: _start.ipFallbackUrl);
+  late PingMode _mode = _start.pingMode;
   String? _result;
   bool _busy = false;
 
@@ -65,9 +67,15 @@ class _TestUrlsScreenState extends ConsumerState<TestUrlsScreen> {
   Future<void> _save() async {
     final l = context.l10n;
     if (!_valid) return setState(() {});
-    await ref
-        .read(probeSettingsProvider.notifier)
-        .set(ProbeSettings(delayUrl: _delay.text.trim(), ipUrl: _ip.text.trim(), ipFallbackUrl: _ip2.text.trim()));
+    await ref.read(probeSettingsProvider.notifier).set(
+      ProbeSettings(
+        delayUrl: _delay.text.trim(),
+        ipUrl: _ip.text.trim(),
+        ipFallbackUrl: _ip2.text.trim(),
+        pingMode: _mode,
+      ),
+    );
+    resetPingClient();
     if (!mounted) return;
     final connected = ref.read(tunnelProvider).state == TunnelState.connected;
     ScaffoldMessenger.maybeOf(context)
@@ -123,23 +131,174 @@ class _TestUrlsScreenState extends ConsumerState<TestUrlsScreen> {
     );
   }
 
+  Widget _modeTile({
+    required PingMode mode,
+    required IconData icon,
+    required String title,
+    required String subtitle,
+  }) {
+    final t = context.tokens;
+    final selected = _mode == mode;
+    final r = BorderRadius.circular(14);
+    return Material(
+      type: MaterialType.transparency,
+      child: Ink(
+        decoration: BoxDecoration(
+          borderRadius: r,
+          color: selected ? t.hi.withValues(alpha: .72) : t.base2.withValues(alpha: .55),
+          border: Border.all(color: selected ? ThemeTokens.aqua.withValues(alpha: .65) : t.line),
+        ),
+        child: InkWell(
+          borderRadius: r,
+          onTap: () => setState(() => _mode = mode),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 54),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              child: Row(
+                children: [
+                  Icon(icon, size: 20, color: selected ? ThemeTokens.aqua : t.tx2),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(title, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
+                        const SizedBox(height: 2),
+                        Text(subtitle, style: const TextStyle(fontSize: 11.5, color: ThemeTokens.muted)),
+                      ],
+                    ),
+                  ),
+                  Icon(
+                    selected ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                    size: 20,
+                    color: selected ? ThemeTokens.aqua : ThemeTokens.muted,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _presetBtn(String label, String url) {
+    final t = context.tokens;
+    final active = _delay.text.trim() == url;
+    final r = BorderRadius.circular(12);
+    return Material(
+      type: MaterialType.transparency,
+      child: Ink(
+        decoration: BoxDecoration(
+          borderRadius: r,
+          color: active ? t.hi.withValues(alpha: .78) : t.base2.withValues(alpha: .55),
+          border: Border.all(color: active ? ThemeTokens.aqua.withValues(alpha: .65) : t.line),
+        ),
+        child: InkWell(
+          borderRadius: r,
+          onTap: () => setState(() => _delay.text = url),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: active ? t.a1 : t.tx2)),
+                    Text(
+                      url,
+                      textDirection: TextDirection.ltr,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 11, color: ThemeTokens.muted),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
+    final fa = context.lang == 'fa';
     return SubPage(
       title: l.testUrlsTitle,
       children: [
         Text(l.testUrlsIntro, style: Theme.of(context).textTheme.bodySmall),
-        if (_showDelay)
+        if (_showDelay) ...[
+          AppCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  fa ? 'نوع تست پینگ' : 'Ping method',
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 10),
+                _modeTile(
+                  mode: PingMode.realDelay,
+                  icon: Icons.speed_rounded,
+                  title: fa ? 'تأخیر واقعی (HTTP 204 · v2rayNG)' : 'Real delay (HTTP 204 · v2rayNG)',
+                  subtitle: fa
+                      ? 'تست واقعی عبور ترافیک از داخل پروکسی (دقیق‌ترین معیار اتصال)'
+                      : 'True HTTP 204 round-trip through the proxy',
+                ),
+                const SizedBox(height: 8),
+                _modeTile(
+                  mode: PingMode.tcp,
+                  icon: Icons.bolt_rounded,
+                  title: fa ? 'پینگ سریع TCP (مشابه TCPing)' : 'Fast TCP ping (TCPing)',
+                  subtitle: fa
+                      ? 'تست مستقیم اتصال TCP به سرور (بسیار سریع و عدد پایین‌تر)'
+                      : 'Direct TCP handshake to the server (fastest, lowest ms)',
+                ),
+                const SizedBox(height: 8),
+                _modeTile(
+                  mode: PingMode.both,
+                  icon: Icons.tune_rounded,
+                  title: fa ? 'هر دو (تأخیر واقعی + TCP)' : 'Both (Real delay + TCP)',
+                  subtitle: fa
+                      ? 'تست هم‌زمان TCP و تأخیر واقعی برای هر سرور'
+                      : 'Measures both TCP and real HTTP delay per server',
+                ),
+              ],
+            ),
+          ),
           AppCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _field(_delay, l.testUrlsDelay, ProbeSettings.defaultDelayUrl),
                 Text(l.testUrlsDelayHint, style: Theme.of(context).textTheme.bodySmall),
+                const SizedBox(height: 10),
+                _presetBtn(
+                  fa ? 'پیشنهادی (سریع‌تر، بدون TLS اضافه داخل تونل)' : 'Fast HTTP 204 (single RTT, no extra TLS)',
+                  ProbeSettings.fastHttpDelayUrl,
+                ),
+                const SizedBox(height: 6),
+                _presetBtn(
+                  fa ? 'استاندارد v2rayNG (Google HTTPS 204)' : 'v2rayNG standard (Google HTTPS 204)',
+                  ProbeSettings.defaultDelayUrl,
+                ),
+                const SizedBox(height: 6),
+                _presetBtn(
+                  fa ? 'کلودفلر (Cloudflare 204)' : 'Cloudflare 204',
+                  ProbeSettings.cloudflareDelayUrl,
+                ),
               ],
             ),
           ),
+        ],
         if (_showIp)
           AppCard(
             child: Column(

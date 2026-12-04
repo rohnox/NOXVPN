@@ -2,16 +2,25 @@ import 'dart:convert';
 
 import '../tunnel/tunnel_platform.dart' show IpInfo, parseTrace;
 
-/// Settings > Test addresses: the URL used to measure the real delay through a server, and the
-/// URLs used to read the exit IP (and its country) through the tunnel.
+/// How server latency is measured when testing servers:
+/// - [realDelay]: true HTTP 204 round-trip through the proxy (v2rayNG Real Delay).
+/// - [tcp]: fast direct TCP handshake (v2rayNG TCPing — lowest latency, skips full TLS/HTTP).
+/// - [both]: real HTTP 204 delay plus direct TCP ping.
+enum PingMode { realDelay, tcp, both }
+
+/// Settings > Test addresses / Ping: the ping method, the URL used to measure real delay through
+/// a server, and the URLs used to read the exit IP (and its country) through the tunnel.
 class ProbeSettings {
   const ProbeSettings({
     this.delayUrl = defaultDelayUrl,
     this.ipUrl = defaultIpUrl,
     this.ipFallbackUrl = defaultIpFallbackUrl,
+    this.pingMode = PingMode.realDelay,
   });
 
   static const defaultDelayUrl = 'https://www.gstatic.com/generate_204';
+  static const fastHttpDelayUrl = 'http://www.gstatic.com/generate_204';
+  static const cloudflareDelayUrl = 'https://cp.cloudflare.com/generate_204';
   static const defaultIpUrl = 'https://api.ip.sb/geoip';
 
   /// Same format as the first answer the app ever used (Cloudflare trace); an IP address, so it
@@ -19,19 +28,26 @@ class ProbeSettings {
   static const defaultIpFallbackUrl = 'https://1.1.1.1/cdn-cgi/trace';
 
   final String delayUrl, ipUrl, ipFallbackUrl;
+  final PingMode pingMode;
 
   /// The exit-IP addresses to ask, in order of preference (empty fallback = only the first).
   List<String> get ipUrls => [ipUrl, if (ipFallbackUrl.isNotEmpty && ipFallbackUrl != ipUrl) ipFallbackUrl];
 
-  bool get isDefault => delayUrl == defaultDelayUrl && ipUrl == defaultIpUrl && ipFallbackUrl == defaultIpFallbackUrl;
+  bool get isDefault =>
+      delayUrl == defaultDelayUrl &&
+      ipUrl == defaultIpUrl &&
+      ipFallbackUrl == defaultIpFallbackUrl &&
+      pingMode == PingMode.realDelay;
 
-  ProbeSettings copyWith({String? delayUrl, String? ipUrl, String? ipFallbackUrl}) => ProbeSettings(
-    delayUrl: delayUrl ?? this.delayUrl,
-    ipUrl: ipUrl ?? this.ipUrl,
-    ipFallbackUrl: ipFallbackUrl ?? this.ipFallbackUrl,
-  );
+  ProbeSettings copyWith({String? delayUrl, String? ipUrl, String? ipFallbackUrl, PingMode? pingMode}) =>
+      ProbeSettings(
+        delayUrl: delayUrl ?? this.delayUrl,
+        ipUrl: ipUrl ?? this.ipUrl,
+        ipFallbackUrl: ipFallbackUrl ?? this.ipFallbackUrl,
+        pingMode: pingMode ?? this.pingMode,
+      );
 
-  String encode() => jsonEncode({'delay': delayUrl, 'ip': ipUrl, 'ip2': ipFallbackUrl});
+  String encode() => jsonEncode({'delay': delayUrl, 'ip': ipUrl, 'ip2': ipFallbackUrl, 'mode': pingMode.name});
 
   /// Bad or missing values fall back to the defaults (a stored value is used only if valid).
   static ProbeSettings decode(String? s) {
@@ -44,10 +60,14 @@ class ProbeSettings {
         return probeUrlError(x) == null ? x : def;
       }
 
+      final modeName = '${j['mode'] ?? ''}'.trim();
+      final mode = PingMode.values.where((m) => m.name == modeName).firstOrNull ?? PingMode.realDelay;
+
       return ProbeSettings(
         delayUrl: pick(j['delay'], defaultDelayUrl),
         ipUrl: pick(j['ip'], defaultIpUrl),
         ipFallbackUrl: pick(j['ip2'], defaultIpFallbackUrl, allowEmpty: true),
+        pingMode: mode,
       );
     } on Object {
       return const ProbeSettings();

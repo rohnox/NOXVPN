@@ -621,6 +621,7 @@ class _PingPillState extends ConsumerState<PingPill> with SingleTickerProviderSt
   Future<void> _run() async {
     if (_phase == _PingPhase.testing || !widget.visible || !widget.enabled) return;
     _back?.cancel();
+    if (ref.read(fabSettingsProvider).haptic) unawaited(HapticFeedback.selectionClick());
     setState(() => _phase = _PingPhase.testing);
     unawaited(_pulse.repeat(reverse: true));
     final ms = await ref.read(delayProbeProvider)(ref.read(probeSettingsProvider).delayUrl);
@@ -652,6 +653,13 @@ class _PingPillState extends ConsumerState<PingPill> with SingleTickerProviderSt
       _PingPhase.result => (l.serversNoAnswer, ThemeTokens.err),
       _ => (l.fabPing, ThemeTokens.text),
     };
+    final testing = _phase == _PingPhase.testing;
+    final hasResult = _phase == _PingPhase.result;
+    final borderColor = hasResult
+        ? color.withValues(alpha: .65)
+        : testing
+        ? ThemeTokens.aqua.withValues(alpha: .8)
+        : ThemeTokens.fabPingBorder;
     final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     return IgnorePointer(
       ignoring: !widget.visible || !widget.enabled,
@@ -673,22 +681,41 @@ class _PingPillState extends ConsumerState<PingPill> with SingleTickerProviderSt
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(99),
                 child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-                  child: Container(
+                  filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+                  child: AnimatedContainer(
+                    duration: still ? Duration.zero : const Duration(milliseconds: 180),
                     constraints: const BoxConstraints(minHeight: 34),
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
                     decoration: BoxDecoration(
-                      color: ThemeTokens.fabPingFill,
+                      color: hasResult ? Color.alphaBlend(color.withValues(alpha: .14), ThemeTokens.fabPingFill) : ThemeTokens.fabPingFill,
                       borderRadius: BorderRadius.circular(99),
-                      border: Border.all(color: ThemeTokens.fabPingBorder),
+                      border: Border.all(color: borderColor, width: 1.1),
+                      boxShadow: [
+                        BoxShadow(
+                          color: (hasResult ? color : ThemeTokens.aqua).withValues(alpha: hasResult ? .25 : .14),
+                          blurRadius: 12,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        FadeTransition(
-                          opacity: Tween<double>(begin: 1, end: .35).animate(_pulse),
-                          child: Icon(Icons.show_chart_rounded, size: 16, color: color),
-                        ),
+                        if (testing)
+                          FadeTransition(
+                            opacity: Tween<double>(begin: 1, end: .35).animate(_pulse),
+                            child: const Icon(Icons.radar_rounded, size: 15, color: ThemeTokens.aqua),
+                          )
+                        else
+                          Container(
+                            width: 7,
+                            height: 7,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: hasResult ? color : ThemeTokens.aqua,
+                              boxShadow: [BoxShadow(color: (hasResult ? color : ThemeTokens.aqua).withValues(alpha: .75), blurRadius: 6)],
+                            ),
+                          ),
                         const SizedBox(width: 5),
                         Flexible(
                           // the pill is never wider than its slot (button + 12 dp): long text shrinks
@@ -699,8 +726,8 @@ class _PingPillState extends ConsumerState<PingPill> with SingleTickerProviderSt
                               maxLines: 1,
                               style: TextStyle(
                                 color: color,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 13,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 12.5,
                                 fontFeatures: tabular,
                               ),
                             ),

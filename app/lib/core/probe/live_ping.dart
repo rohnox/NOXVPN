@@ -39,7 +39,10 @@ class LivePing extends Notifier<List<int?>> {
   }
 
   void _update() {
-    if (ref.read(tunnelProvider).state != TunnelState.connected && state.isNotEmpty) state = const [];
+    if (ref.read(tunnelProvider).state != TunnelState.connected) {
+      resetPingClient();
+      if (state.isNotEmpty) state = const [];
+    }
     final run = _active && _tunnelUp;
     if (run && _timer == null) {
       unawaited(_sample());

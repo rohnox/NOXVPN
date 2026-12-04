@@ -429,7 +429,7 @@ class NoxSessionController extends Notifier<NoxSessionState> {
         final url = sub.subscriptionUrl.trim();
         if (url.startsWith('http://') || url.startsWith('https://')) {
           try {
-            await servers.addSubscription(url);
+            await servers.syncSubscriptionUrl(url);
             synced++;
           } on Object {
             // Keep syncing remaining subscriptions even if one link fails temporarily.

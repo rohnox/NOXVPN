@@ -17,7 +17,7 @@ class ServerTester {
   /// TCP connect time to the server itself (direct, outside the tunnel when disconnected).
   /// UDP-only servers (Hysteria2 / TUIC / WireGuard / OpenVPN over UDP) have no TCP port:
   /// returns null (not measurable this way; the real delay test still works).
-  Future<int?> tcpPing(ServerSpec s, {Duration timeout = const Duration(seconds: 4)}) async {
+  Future<int?> tcpPing(ServerSpec s, {Duration timeout = const Duration(seconds: 3)}) async {
     if (s.protocol == 'hysteria2' || s.protocol == 'tuic' || s.protocol == 'wireguard') return null;
     if (s.protocol == 'openvpn' && s.transport == 'udp') return null;
     final sw = Stopwatch()..start();
@@ -54,7 +54,7 @@ class ServerTester {
       ),
       xray: buildXrayConfig([spec], bridge),
       group: probeTag,
-      timeoutMs: 5500,
+      timeoutMs: 4500,
     );
     final d = r[serverTag(index)];
     return (d != null && d > 0) ? d : -1;

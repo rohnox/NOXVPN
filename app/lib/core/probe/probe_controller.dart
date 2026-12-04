@@ -100,22 +100,43 @@ class UrlIpChecker implements IpChecker {
   }
 }
 
-/// One real delay measurement to [url] through the current path: ms until the answer's
-/// headers arrive, null when there is no answer.
-Future<int?> measureDelay(String url, {Duration timeout = const Duration(seconds: 5)}) async {
-  final client = HttpClient()
+HttpClient? _sharedPingClient;
+
+HttpClient _pingClient(Duration timeout) {
+  final existing = _sharedPingClient;
+  if (existing != null) return existing;
+  final c = HttpClient()
     ..connectionTimeout = timeout
+    ..idleTimeout = const Duration(seconds: 25)
+    ..maxConnectionsPerHost = 2
+    ..autoUncompress = false
     ..findProxy = (_) => 'DIRECT';
+  _sharedPingClient = c;
+  return c;
+}
+
+/// Drops any warm keep-alive ping socket (called when the tunnel disconnects or switches servers).
+void resetPingClient() {
+  _sharedPingClient?.close(force: true);
+  _sharedPingClient = null;
+}
+
+/// One real delay measurement to [url] through the current path: uses a keep-alive HTTP client
+/// so repeat pings measure true single-RTT latency instead of paying a cold DNS+TLS handshake
+/// every tap. Returns ms until response headers arrive, or null on timeout/error.
+Future<int?> measureDelay(String url, {Duration timeout = const Duration(seconds: 4)}) async {
+  final uri = Uri.parse(url);
+  final client = _pingClient(timeout);
   final sw = Stopwatch()..start();
   try {
-    final req = await client.getUrl(Uri.parse(url)).timeout(timeout);
+    final req = await client.getUrl(uri).timeout(timeout);
+    req.persistentConnection = true;
     final res = await req.close().timeout(timeout);
     sw.stop();
     await res.drain<void>().timeout(timeout);
     return res.statusCode < 500 ? sw.elapsedMilliseconds : null;
   } on Object {
+    resetPingClient();
     return null;
-  } finally {
-    client.close(force: true);
   }
 }

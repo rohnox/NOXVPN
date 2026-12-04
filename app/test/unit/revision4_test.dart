@@ -47,6 +47,11 @@ void main() {
       expect(ProbeSettings.decode('not json').isDefault, isTrue);
       const d = ProbeSettings();
       expect(ProbeSettings.decode(d.encode()).isDefault, isTrue);
+      expect(d.pingMode, PingMode.realDelay);
+      final tcp = d.copyWith(pingMode: PingMode.tcp, delayUrl: ProbeSettings.fastHttpDelayUrl);
+      final round = ProbeSettings.decode(tcp.encode());
+      expect(round.pingMode, PingMode.tcp);
+      expect(round.delayUrl, ProbeSettings.fastHttpDelayUrl);
       expect(d.ipUrls, [ProbeSettings.defaultIpUrl, ProbeSettings.defaultIpFallbackUrl]);
     });
 

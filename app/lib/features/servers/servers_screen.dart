@@ -96,8 +96,8 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
   bool _searchOpen = false;
   bool _sortPing = true;
 
-  /// Expanded state per accordion group key (`local`, `sub:<id>`).
-  final Map<String, bool> _expanded = {};
+  /// Selected horizontal group tab (`sub:<id>` or `local`; null = auto-pick first group).
+  String? _selectedGroupKey;
 
   /// Currently revealed swipe-action key (only one row open at a time).
   String? _openSwipeKey;
@@ -119,11 +119,6 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
     unawaited(ref.read(serversProvider.notifier).selectIn(group, row.id));
     _snack(context.l10n.serversSelectedHint(cleanServerName(row.name)));
   }
-
-  bool _isExpanded(String key, {required bool defaultOpen}) => _expanded[key] ?? defaultOpen;
-
-  void _toggleGroup(String key, {required bool defaultOpen}) =>
-      setState(() => _expanded[key] = !(_expanded[key] ?? defaultOpen));
 
   String _relativeUpdate(DateTime? at, String lang, DigitStyle digits) {
     final fa = lang == 'fa';
@@ -250,7 +245,6 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
             for (final e in subEntries)
               if (e.$2.isNotEmpty) e,
           ];
-    final totalShown = manualRows.length + visibleSubs.fold<int>(0, (n, e) => n + e.$2.length);
     final groupCount = (manualRows.isNotEmpty ? 1 : 0) + visibleSubs.length;
 
     final connected = tunnel.state == TunnelState.connected;
@@ -477,13 +471,23 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
             ],
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
         // Device-limit warnings if any
         for (final limited in s.subscriptions.where((x) => x.deviceLimit)) ...[
           DeviceLimitBox(sub: limited),
           const SizedBox(height: 10),
         ],
-        // 5. Unified selected-core panel (ONE 24 dp glass card, clipped, hairline dividers)
+        // 5. Horizontal subscription & local group tabs side-by-side; tap any tab to view its configs below
+        if (!isFiles && (visibleSubs.isNotEmpty || manualRows.isNotEmpty)) ...[
+          _buildGroupTabs(
+            visibleSubs: visibleSubs,
+            manualRows: manualRows,
+            num: num,
+            l: l,
+          ),
+          const SizedBox(height: 10),
+        ],
+        // 6. Unified selected-group panel (ONE 24 dp glass card, clipped, hairline dividers)
         if (isFiles)
           ProfilesScreen(
             embedded: true,
@@ -501,237 +505,279 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
             ),
           )
         else
-          Container(
-            key: const Key('selected-core-panel'),
-            decoration: BoxDecoration(
-              color: t.card,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: t.line),
-              boxShadow: const [BoxShadow(color: Color(0x47020614), blurRadius: 18, offset: Offset(0, 8))],
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // 5a) Panel header (52 dp)
-                Padding(
-                  key: const Key('list-header'),
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Row(
-                          children: [
-                            Flexible(
-                              child: Text(
-                                selectedCoreTitle,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Flexible(
-                              child: Text(
-                                groupsLabel,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 12, color: ThemeTokens.muted, fontFeatures: tabular),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Align(
-                          alignment: AlignmentDirectional.centerEnd,
-                          widthFactor: 1,
-                          child: InkWell(
-                            key: const Key('sort-toggle'),
-                            borderRadius: BorderRadius.circular(10),
-                            onTap: () => setState(() => _sortPing = !_sortPing),
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(minHeight: 48),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 8),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(Icons.swap_vert_rounded, size: 17, color: t.tx),
-                                    const SizedBox(width: 4),
-                                    Flexible(
-                                      child: Text(
-                                        _sortPing ? l.serversSortPing : l.serversSortList,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: t.tx2),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (cantTest)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
-                    child: Text(l.serversNeedDisconnect, style: Theme.of(context).textTheme.bodySmall),
-                  ),
-                // Automatic fastest row (when > 1 server)
-                if (totalShown > 1 && query.trim().isEmpty) ...[
-                  Divider(height: 1, thickness: 1, color: t.line),
-                  _AutoRow(
-                    title: l.serversAuto,
-                    subtitle: autoSubtitle,
-                    selected: autoOn,
-                    onTap: () => unawaited(ctl.selectIn(const AllGroup(), null)),
-                  ),
-                ],
-                // 5b) Local / manual configs group — RENDERED ONLY IF count > 0
-                if (manualRows.isNotEmpty) ...[
-                  Divider(height: 1, thickness: 1, color: t.line),
-                  _GroupAccordion(
-                    key: const Key('group-manual'),
-                    icon: Icons.smartphone_rounded,
-                    title: l.serversManualGroup,
-                    subtitle: fa
-                        ? '${num(manualRows.length)} کانفیگ · روی این دستگاه'
-                        : '${num(manualRows.length)} configs · on this device',
-                    expanded: _isExpanded('local', defaultOpen: visibleSubs.isEmpty),
-                    onToggle: () => _toggleGroup('local', defaultOpen: visibleSubs.isEmpty),
-                    children: [
-                      for (var i = 0; i < manualRows.length; i++) ...[
-                        if (i > 0) Divider(height: 1, thickness: 1, indent: 10, endIndent: 10, color: t.line),
-                        _buildLocationRow(
-                          group: const ManualGroup(),
-                          row: manualRows[i],
-                          selected: s.selectedId == manualRows[i].id && s.group is! ProfilesGroup,
-                          lang: lang,
-                          digits: digits,
-                        ),
-                      ],
-                    ],
-                  ),
-                ],
-                // 5c) Subscription accordion groups (first starts expanded, rest collapsed)
-                for (var idx = 0; idx < visibleSubs.length; idx++) ...[
-                  Divider(height: 1, thickness: 1, color: t.line),
-                  _buildSubAccordion(
-                    sub: visibleSubs[idx].$1,
-                    rows: visibleSubs[idx].$2,
-                    defaultOpen: idx == 0 || query.trim().isNotEmpty,
-                    selectedId: s.group is ProfilesGroup ? null : s.selectedId,
-                    updating: s.updating,
-                    showInfo: showInfo,
-                    lang: lang,
-                    digits: digits,
-                    onRefresh: () => unawaited(updateSubs([visibleSubs[idx].$1])),
-                  ),
-                ],
-                if (totalShown == 0)
-                  Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Text(
-                      l.serversNoMatch,
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ),
-              ],
-            ),
+          _buildSelectedGroupPanel(
+            s: s,
+            ctl: ctl,
+            visibleSubs: visibleSubs,
+            manualRows: manualRows,
+            selectedCoreTitle: selectedCoreTitle,
+            groupsLabel: groupsLabel,
+            cantTest: cantTest,
+            autoSubtitle: autoSubtitle,
+            autoOn: autoOn,
+            query: query,
+            showInfo: showInfo,
+            lang: lang,
+            digits: digits,
+            num: num,
+            onRefreshSub: (sub) => unawaited(updateSubs([sub])),
           ),
       ],
     );
   }
 
-  Widget _buildSubAccordion({
-    required SubscriptionRow sub,
-    required List<ServerRow> rows,
-    required bool defaultOpen,
-    required int? selectedId,
-    required bool updating,
+  String? _resolveActiveGroupKey(
+    List<(SubscriptionRow, List<ServerRow>)> visibleSubs,
+    List<ServerRow> manualRows,
+  ) {
+    final available = <String>[
+      for (final e in visibleSubs) 'sub:${e.$1.id}',
+      if (manualRows.isNotEmpty) 'local',
+    ];
+    if (available.isEmpty) return null;
+    if (_selectedGroupKey != null && available.contains(_selectedGroupKey)) return _selectedGroupKey;
+    return available.first;
+  }
+
+  Widget _buildGroupTabs({
+    required List<(SubscriptionRow, List<ServerRow>)> visibleSubs,
+    required List<ServerRow> manualRows,
+    required String Function(int) num,
+    required AppLocalizations l,
+  }) {
+    final activeKey = _resolveActiveGroupKey(visibleSubs, manualRows);
+    final tabs = <(String, Key, IconData, String, int)>[
+      for (final e in visibleSubs)
+        ('sub:${e.$1.id}', Key('group-sub:${e.$1.id}'), Icons.link_rounded, e.$1.name, e.$2.length),
+      if (manualRows.isNotEmpty)
+        ('local', const Key('group-manual'), Icons.smartphone_rounded, l.serversManualGroup, manualRows.length),
+    ];
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (var i = 0; i < tabs.length; i++) ...[
+            if (i > 0) const SizedBox(width: 8),
+            _SubGroupTab(
+              key: tabs[i].$2,
+              icon: tabs[i].$3,
+              label: tabs[i].$4,
+              countText: num(tabs[i].$5),
+              selected: activeKey == tabs[i].$1,
+              onTap: () => setState(() {
+                _selectedGroupKey = tabs[i].$1;
+                _openSwipeKey = null;
+              }),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSelectedGroupPanel({
+    required ServersState s,
+    required ServersController ctl,
+    required List<(SubscriptionRow, List<ServerRow>)> visibleSubs,
+    required List<ServerRow> manualRows,
+    required String selectedCoreTitle,
+    required String groupsLabel,
+    required bool cantTest,
+    required String autoSubtitle,
+    required bool autoOn,
+    required String query,
     required bool showInfo,
     required String lang,
     required DigitStyle digits,
-    required VoidCallback onRefresh,
+    required String Function(int) num,
+    required ValueChanged<SubscriptionRow> onRefreshSub,
   }) {
     final l = context.l10n;
     final t = context.tokens;
     final fa = lang == 'fa';
-    final key = 'sub:${sub.id}';
-    final expanded = _isExpanded(key, defaultOpen: defaultOpen);
-    final updated = _relativeUpdate(sub.lastSuccessAt, lang, digits);
-    final countText = localizeDigits('${rows.length}', lang, digits);
-    final subLine = [
-      fa ? '$countText سرور' : '$countText locations',
-      if (updated.isNotEmpty) (fa ? 'به‌روزشده $updated' : 'updated $updated'),
-    ].join(' · ');
+    final activeKey = _resolveActiveGroupKey(visibleSubs, manualRows);
+    final activeSubEntry = activeKey != null && activeKey.startsWith('sub:')
+        ? visibleSubs.where((e) => 'sub:${e.$1.id}' == activeKey).firstOrNull
+        : null;
+    final activeSub = activeSubEntry?.$1;
+    final activeRows = activeSubEntry != null
+        ? activeSubEntry.$2
+        : (activeKey == 'local' ? manualRows : const <ServerRow>[]);
+    final activeServerGroup = activeSub != null ? SubscriptionGroup(activeSub.id) : const ManualGroup();
+    final selectedId = s.group is ProfilesGroup ? null : s.selectedId;
 
-    return Column(
-      key: Key('group-sub:${sub.id}'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _SwipeRevealTile(
-          open: _openSwipeKey == key,
-          onOpenChanged: (v) => setState(() => _openSwipeKey = v ? key : (_openSwipeKey == key ? null : _openSwipeKey)),
-          editLabel: fa ? 'ویرایش' : 'Edit',
-          deleteLabel: l.commonDelete,
-          onEdit: () {
-            setState(() => _openSwipeKey = null);
-            _push(SubscriptionEditScreen(sub: sub));
-          },
-          onDelete: () => unawaited(_deleteSubscription(sub, rows.length, digits)),
-          child: _GroupHeader(
-            icon: Icons.link_rounded,
-            title: sub.name,
-            subtitle: subLine,
-            expanded: expanded,
-            onToggle: () => _toggleGroup(key, defaultOpen: defaultOpen),
-            trailing: IconButton(
-              tooltip: l.serversUpdate,
-              icon: Icon(Icons.sync_rounded, size: 18, color: t.tx2),
-              onPressed: updating ? null : onRefresh,
-            ),
-          ),
-        ),
-        AnimatedSize(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOutCubic,
-          alignment: Alignment.topCenter,
-          child: expanded
-              ? Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+    final updated = activeSub != null ? _relativeUpdate(activeSub.lastSuccessAt, lang, digits) : '';
+    final countText = num(activeRows.length);
+    final subMeta = activeSub != null
+        ? [
+            fa ? '$countText سرور' : '$countText locations',
+            if (updated.isNotEmpty) (fa ? 'به‌روزشده $updated' : 'updated $updated'),
+          ].join(' · ')
+        : (fa ? '$countText کانفیگ · روی این دستگاه' : '$countText configs · on this device');
+
+    return Container(
+      key: const Key('selected-core-panel'),
+      decoration: BoxDecoration(
+        color: t.card,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: t.line),
+        boxShadow: const [BoxShadow(color: Color(0x47020614), blurRadius: 18, offset: Offset(0, 8))],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Panel header: core title + count & sort toggle
+          Padding(
+            key: const Key('list-header'),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Row(
                     children: [
-                      if (showInfo)
-                        for (final info in sub.infoEntries)
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
-                            child: Text(info, style: const TextStyle(fontSize: 11.5, color: ThemeTokens.muted)),
-                          ),
-                      for (var i = 0; i < rows.length; i++) ...[
-                        if (i > 0) Divider(height: 1, thickness: 1, indent: 10, endIndent: 10, color: t.line),
-                        _buildLocationRow(
-                          group: SubscriptionGroup(sub.id),
-                          row: rows[i],
-                          selected: selectedId == rows[i].id,
-                          lang: lang,
-                          digits: digits,
+                      Flexible(
+                        child: Text(
+                          activeSub?.name ?? (activeKey == 'local' ? l.serversManualGroup : selectedCoreTitle),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800),
                         ),
-                      ],
+                      ),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          activeKey != null ? '· $countText' : groupsLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 12, color: ThemeTokens.muted, fontFeatures: tabular),
+                        ),
+                      ),
                     ],
                   ),
-                )
-              : const SizedBox.shrink(),
-        ),
-      ],
+                ),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    widthFactor: 1,
+                    child: InkWell(
+                      key: const Key('sort-toggle'),
+                      borderRadius: BorderRadius.circular(10),
+                      onTap: () => setState(() => _sortPing = !_sortPing),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 48),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.swap_vert_rounded, size: 17, color: t.tx),
+                              const SizedBox(width: 4),
+                              Flexible(
+                                child: Text(
+                                  _sortPing ? l.serversSortPing : l.serversSortList,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: t.tx2),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          // Active subscription quick bar (updated info + Refresh / Edit / Delete)
+          if (activeSub != null) ...[
+            Divider(height: 1, thickness: 1, color: t.line),
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(14, 2, 6, 2),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      subMeta,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 11.5, color: ThemeTokens.muted, fontFeatures: tabular),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: l.serversUpdate,
+                    icon: Icon(Icons.sync_rounded, size: 18, color: t.tx2),
+                    onPressed: s.updating ? null : () => onRefreshSub(activeSub),
+                  ),
+                  IconButton(
+                    tooltip: fa ? 'ویرایش' : 'Edit',
+                    icon: Icon(Icons.edit_outlined, size: 18, color: t.tx2),
+                    onPressed: () => _push(SubscriptionEditScreen(sub: activeSub)),
+                  ),
+                  IconButton(
+                    tooltip: l.commonDelete,
+                    icon: const Icon(Icons.delete_outline_rounded, size: 18, color: ThemeTokens.err),
+                    onPressed: () => unawaited(_deleteSubscription(activeSub, activeRows.length, digits)),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          if (cantTest)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+              child: Text(l.serversNeedDisconnect, style: Theme.of(context).textTheme.bodySmall),
+            ),
+          // Automatic fastest row (when > 1 server)
+          if (activeRows.length > 1 && query.trim().isEmpty) ...[
+            Divider(height: 1, thickness: 1, color: t.line),
+            _AutoRow(
+              title: l.serversAuto,
+              subtitle: autoSubtitle,
+              selected: autoOn,
+              onTap: () => unawaited(ctl.selectIn(activeServerGroup, null)),
+            ),
+          ],
+          if (activeRows.isNotEmpty) ...[
+            Divider(height: 1, thickness: 1, color: t.line),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (showInfo && activeSub != null)
+                    for (final info in activeSub.infoEntries)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
+                        child: Text(info, style: const TextStyle(fontSize: 11.5, color: ThemeTokens.muted)),
+                      ),
+                  for (var i = 0; i < activeRows.length; i++) ...[
+                    if (i > 0) Divider(height: 1, thickness: 1, indent: 10, endIndent: 10, color: t.line),
+                    _buildLocationRow(
+                      group: activeServerGroup,
+                      row: activeRows[i],
+                      selected: selectedId == activeRows[i].id,
+                      lang: lang,
+                      digits: digits,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ] else
+            Padding(
+              padding: const EdgeInsets.all(20),
+              child: Text(
+                l.serversNoMatch,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
+        ],
+      ),
     );
   }
 
@@ -924,7 +970,7 @@ class _CoreCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final r = BorderRadius.circular(18);
+    final r = BorderRadius.circular(14);
     return Semantics(
       selected: selected,
       button: true,
@@ -943,16 +989,16 @@ class _CoreCard extends StatelessWidget {
                 : null,
             border: Border.all(color: selected ? ThemeTokens.aqua.withValues(alpha: .65) : t.line),
             boxShadow: selected
-                ? [BoxShadow(color: t.glow.withValues(alpha: .3), blurRadius: 16, offset: const Offset(0, 5))]
+                ? [BoxShadow(color: t.glow.withValues(alpha: .26), blurRadius: 12, offset: const Offset(0, 4))]
                 : null,
           ),
           child: InkWell(
             borderRadius: r,
             onTap: onTap,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minWidth: 88, minHeight: 62),
+              constraints: const BoxConstraints(minWidth: 70, minHeight: 48),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -961,19 +1007,20 @@ class _CoreCard extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Container(
-                          width: 7,
-                          height: 7,
+                          width: 6,
+                          height: 6,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             color: selected ? const Color(0xFF6EE7A8) : t.tx.withValues(alpha: .55),
                           ),
                         ),
-                        const SizedBox(width: 7),
+                        const SizedBox(width: 5),
                         Text(
                           name,
                           maxLines: 1,
                           style: TextStyle(
-                            fontSize: 13.5,
+                            fontSize: 12.5,
+                            height: 1.15,
                             fontWeight: FontWeight.w800,
                             color: selected ? t.btx : ThemeTokens.text,
                           ),
@@ -985,7 +1032,8 @@ class _CoreCard extends StatelessWidget {
                       countText,
                       maxLines: 1,
                       style: TextStyle(
-                        fontSize: 11.5,
+                        fontSize: 10.5,
+                        height: 1.15,
                         fontWeight: FontWeight.w600,
                         color: selected ? const Color(0xD9FFFFFF) : ThemeTokens.muted,
                         fontFeatures: tabular,
@@ -1002,110 +1050,82 @@ class _CoreCard extends StatelessWidget {
   }
 }
 
-class _GroupAccordion extends StatelessWidget {
-  const _GroupAccordion({
+class _SubGroupTab extends StatelessWidget {
+  const _SubGroupTab({
     super.key,
     required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.expanded,
-    required this.onToggle,
-    required this.children,
+    required this.label,
+    required this.countText,
+    required this.selected,
+    required this.onTap,
   });
 
   final IconData icon;
-  final String title;
-  final String subtitle;
-  final bool expanded;
-  final VoidCallback onToggle;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      _GroupHeader(icon: icon, title: title, subtitle: subtitle, expanded: expanded, onToggle: onToggle),
-      AnimatedSize(
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOutCubic,
-        alignment: Alignment.topCenter,
-        child: expanded
-            ? Padding(
-                padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
-              )
-            : const SizedBox.shrink(),
-      ),
-    ],
-  );
-}
-
-class _GroupHeader extends StatelessWidget {
-  const _GroupHeader({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.expanded,
-    required this.onToggle,
-    this.trailing,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final bool expanded;
-  final VoidCallback onToggle;
-  final Widget? trailing;
+  final String label;
+  final String countText;
+  final bool selected;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    return InkWell(
-      onTap: onToggle,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 56),
-        child: Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(14, 8, 10, 8),
-          child: Row(
-            children: [
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: t.hi.withValues(alpha: .72),
-                  borderRadius: BorderRadius.circular(11),
-                  border: Border.all(color: t.line2.withValues(alpha: .55)),
-                ),
-                child: Icon(icon, size: 18, color: t.tx),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+    final r = BorderRadius.circular(14);
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: Material(
+        type: MaterialType.transparency,
+        child: Ink(
+          decoration: BoxDecoration(
+            borderRadius: r,
+            color: selected ? t.hi.withValues(alpha: .88) : t.card,
+            border: Border.all(
+              color: selected ? ThemeTokens.aqua.withValues(alpha: .72) : t.line,
+              width: selected ? 1.2 : 1,
+            ),
+          ),
+          child: InkWell(
+            borderRadius: r,
+            onTap: onTap,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 72, minHeight: 48),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    Icon(icon, size: 16, color: selected ? ThemeTokens.aqua : t.tx2),
+                    const SizedBox(width: 7),
                     Text(
-                      title,
+                      label,
                       maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        color: selected ? t.a1 : ThemeTokens.text,
+                      ),
                     ),
-                    Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 11.5, color: ThemeTokens.muted, fontFeatures: tabular),
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                      decoration: BoxDecoration(
+                        color: selected ? ThemeTokens.aqua.withValues(alpha: .2) : t.base2.withValues(alpha: .85),
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                      child: Text(
+                        countText,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: selected ? ThemeTokens.aqua : ThemeTokens.muted,
+                          fontFeatures: tabular,
+                        ),
+                      ),
                     ),
                   ],
                 ),
               ),
-              ?trailing,
-              Icon(
-                expanded ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
-                size: 22,
-                color: ThemeTokens.muted,
-              ),
-            ],
+            ),
           ),
         ),
       ),

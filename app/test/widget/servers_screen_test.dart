@@ -102,6 +102,25 @@ void main() {
     expect(find.text('Finland 2'), findsOneWidget);
   });
 
+  testWidgets('horizontal group tabs sit side-by-side and tapping a tab shows its configs below', (tester) async {
+    await open(tester);
+    final subTab = find.byKey(const Key('group-sub:1'));
+    final manualTab = find.byKey(const Key('group-manual'));
+    expect(subTab, findsOneWidget);
+    expect(manualTab, findsOneWidget);
+    expect(tester.getTopLeft(subTab).dy, closeTo(tester.getTopLeft(manualTab).dy, 2));
+    expect(find.text('Germany-1'), findsOneWidget);
+
+    await tester.tap(manualTab);
+    await tester.pumpAndSettle();
+    expect(find.text('My config'), findsOneWidget);
+    expect(find.text('Germany-1'), findsNothing);
+
+    await tester.tap(subTab);
+    await tester.pumpAndSettle();
+    expect(find.text('Germany-1'), findsOneWidget);
+  });
+
   testWidgets('location rows show cleaned names, country codes, protocol subtitles, and select cleanly', (
     tester,
   ) async {

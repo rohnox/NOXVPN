@@ -95,6 +95,22 @@ void main() {
     expect(await repo.subscriptions(), isEmpty);
   });
 
+  test('duplicate subscription links are rejected (including trailing slash / case / fragment variants)', () async {
+    final repo = await memoryRepo(fetcher: FakeFetcher([fetched(two), fetched(two)]));
+    await repo.addSubscription('https://Sub.Example.com/sub/x/');
+    for (final dup in [
+      'https://sub.example.com/sub/x',
+      'https://sub.example.com/sub/x/',
+      'https://SUB.EXAMPLE.COM/sub/x#profile',
+    ]) {
+      await expectLater(
+        repo.addSubscription(dup),
+        throwsA(isA<SubscriptionFetchException>().having((e) => e.code, 'code', 'duplicate')),
+      );
+    }
+    expect(await repo.subscriptions(), hasLength(1));
+  });
+
   test('server configs are stored encrypted and come back intact', () async {
     final repo = await memoryRepo();
     final id = await repo.addManual(parseShareLink(sampleRealityLink));

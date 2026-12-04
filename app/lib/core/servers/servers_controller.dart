@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../probe/probe_controller.dart';
+import '../probe/probe_settings.dart' show PingMode;
 import '../protocols/protocols_controller.dart';
 import '../routing/net_controller.dart';
 import '../settings/providers.dart';
@@ -357,6 +358,17 @@ class ServersController extends Notifier<ServersState> {
     return id;
   }
 
+  /// Imports a subscription URL if new, or refreshes the existing entry if already added (no duplicates).
+  Future<int> syncSubscriptionUrl(String url) async {
+    final existing = await _repo.findSubscription(url);
+    if (existing != null) {
+      await _repo.refresh(existing);
+      await reload();
+      return existing;
+    }
+    return addSubscription(url);
+  }
+
   Future<RefreshResult> refresh(int id) async {
     final r = await _repo.refresh(id);
     await reload();
@@ -582,13 +594,22 @@ class ServersController extends Notifier<ServersState> {
       final tester = ref.read(serverTesterProvider);
       final anti = ref.read(netSettingsProvider).anti;
       final protocols = ref.read(protocolSettingsProvider);
-      final delayUrl = ref.read(probeSettingsProvider).delayUrl;
+      final probe = ref.read(probeSettingsProvider);
+      final delayUrl = probe.delayUrl;
+      final mode = probe.pingMode;
       final skipOpenVpn = ref.read(openVpnFlagProvider);
 
-      if (!connected) {
-        // Disconnected: probe one server at a time (sequentially) and update UI live after each server.
+      if (mode == PingMode.tcp) {
+        // Fast sequential TCPing (v2rayNG TCPing style): no Go core spin-up overhead.
         for (var i = 0; i < ids.length; i++) {
           final tcpMs = await tester.tcpPing(specs[i]);
+          await _repo.recordTest(ids[i], tcpMs: tcpMs ?? -1, clearDelay: true);
+          await reload();
+        }
+      } else if (!connected) {
+        // Disconnected: probe one server at a time (sequentially) and update UI live after each server.
+        for (var i = 0; i < ids.length; i++) {
+          final tcpMs = mode == PingMode.both ? await tester.tcpPing(specs[i]) : null;
           int delayMs;
           try {
             delayMs = await tester.realDelayOne(
@@ -606,11 +627,8 @@ class ServersController extends Notifier<ServersState> {
           await reload();
         }
       } else {
-        // Connected: measure TCP sequentially and probe the live tunnel's urltest group cleanly.
-        final tcp = <int?>[];
-        for (final spec in specs) {
-          tcp.add(await tester.tcpPing(spec));
-        }
+        // Connected: probe the live tunnel's urltest group cleanly without interrupting the VPN.
+        final tcp = mode == PingMode.both ? <int?>[for (final spec in specs) await tester.tcpPing(spec)] : null;
         List<int?> delays = List.filled(specs.length, null);
         if (live) {
           try {
@@ -627,7 +645,7 @@ class ServersController extends Notifier<ServersState> {
           }
         }
         for (var i = 0; i < ids.length; i++) {
-          await _repo.recordTest(ids[i], tcpMs: tcp[i], delayMs: delays[i]);
+          await _repo.recordTest(ids[i], tcpMs: tcp?[i], delayMs: delays[i]);
         }
         await reload();
         if (live) await refreshLiveAuto();
