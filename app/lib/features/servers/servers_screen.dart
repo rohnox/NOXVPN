@@ -330,9 +330,11 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
         coreCards.where((c) => c.$1 == activeCore).firstOrNull?.$2 ?? l.serversAllProtocols;
     final groupsLabel = fa ? '· ${num(groupCount)} گروه' : '· ${num(groupCount)} groups';
 
-    return ListView(
-      padding: EdgeInsets.fromLTRB(20, 10, 20, 118 + MediaQuery.paddingOf(context).bottom),
-      children: [
+    return ColoredBox(
+      color: const Color(0xFF060A12),
+      child: ListView(
+        padding: EdgeInsets.fromLTRB(20, 10, 20, 118 + MediaQuery.paddingOf(context).bottom),
+        children: [
         // 1. Header: title + search, refresh-all, add "+", more
         Row(
           children: [
@@ -447,7 +449,12 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
                 fa ? '${num(engineCores.length)} فعال' : '${num(engineCores.length)} ACTIVE',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: t.tx, fontFeatures: tabular),
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFFA5B4FC),
+                  fontFeatures: tabular,
+                ),
               ),
             ),
           ],
@@ -523,6 +530,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
             onRefreshSub: (sub) => unawaited(updateSubs([sub])),
           ),
       ],
+      ),
     );
   }
 
@@ -618,10 +626,10 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
     return Container(
       key: const Key('selected-core-panel'),
       decoration: BoxDecoration(
-        color: t.card,
+        color: const Color(0xBA0B111E),
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: t.line),
-        boxShadow: const [BoxShadow(color: Color(0x47020614), blurRadius: 18, offset: Offset(0, 8))],
+        border: Border.all(color: const Color(0x17FFFFFF)),
+        boxShadow: const [BoxShadow(color: Color(0x99000000), blurRadius: 24, offset: Offset(0, 8))],
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -819,19 +827,17 @@ class _CircleBtn extends StatelessWidget {
   final IconData icon;
 
   @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    return Container(
-      width: 48,
-      height: 48,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: t.card,
-        border: Border.all(color: t.line2.withValues(alpha: .72)),
-      ),
-      child: Icon(icon, size: 22, color: t.tx2),
-    );
-  }
+  Widget build(BuildContext context) => Container(
+    width: 44,
+    height: 44,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: const Color(0xBA0B111E),
+      border: Border.all(color: const Color(0x1AFFFFFF)),
+      boxShadow: const [BoxShadow(color: Color(0x80000000), blurRadius: 12, offset: Offset(0, 4))],
+    ),
+    child: Icon(icon, size: 21, color: const Color(0xFFE2E8F0)),
+  );
 }
 
 class _CircleTap extends StatelessWidget {
@@ -844,45 +850,47 @@ class _CircleTap extends StatelessWidget {
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    return Tooltip(
-      message: tooltip,
-      child: Semantics(
-        button: true,
-        label: tooltip,
-        excludeSemantics: true,
-        child: Material(
-          type: MaterialType.transparency,
-          child: Ink(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: primary ? null : t.card,
-              gradient: primary
-                  ? LinearGradient(
-                      begin: AlignmentDirectional.topStart,
-                      end: AlignmentDirectional.bottomEnd,
-                      colors: [t.btn1, t.btn2],
+  Widget build(BuildContext context) => Tooltip(
+    message: tooltip,
+    child: Semantics(
+      button: true,
+      label: tooltip,
+      excludeSemantics: true,
+      child: Material(
+        type: MaterialType.transparency,
+        child: Ink(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: primary ? null : const Color(0xBA0B111E),
+            gradient: primary
+                ? const LinearGradient(
+                    begin: AlignmentDirectional.topStart,
+                    end: AlignmentDirectional.bottomEnd,
+                    colors: [Color(0xFF4F46E5), Color(0xFF7C3AED)],
+                  )
+                : null,
+            border: Border.all(color: primary ? const Color(0x73818CF8) : const Color(0x1AFFFFFF)),
+            boxShadow: const [BoxShadow(color: Color(0x80000000), blurRadius: 12, offset: Offset(0, 4))],
+          ),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onTap,
+            child: Center(
+              child: busy
+                  ? const SizedBox(
+                      width: 17,
+                      height: 17,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF7DD3FC)),
                     )
-                  : null,
-              border: Border.all(color: primary ? const Color(0x33FFFFFF) : t.line2.withValues(alpha: .72)),
-            ),
-            child: InkWell(
-              customBorder: const CircleBorder(),
-              onTap: onTap,
-              child: Center(
-                child: busy
-                    ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: t.tx))
-                    : Icon(icon, size: 22, color: primary ? t.btx : t.tx2),
-              ),
+                  : Icon(icon, size: 21, color: primary ? Colors.white : const Color(0xFFE2E8F0)),
             ),
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
 }
 
 class _ActionPill extends StatelessWidget {
@@ -895,8 +903,7 @@ class _ActionPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = context.tokens;
-    final r = BorderRadius.circular(99);
+    final r = BorderRadius.circular(18);
     final enabled = onTap != null;
     return Semantics(
       button: true,
@@ -911,18 +918,18 @@ class _ActionPill extends StatelessWidget {
             height: 48,
             decoration: BoxDecoration(
               borderRadius: r,
-              color: primary ? null : t.card,
+              color: primary ? null : const Color(0xBA0B111E),
               gradient: primary
-                  ? LinearGradient(
+                  ? const LinearGradient(
                       begin: AlignmentDirectional.centerStart,
                       end: AlignmentDirectional.centerEnd,
-                      colors: [t.btn1, t.btn2],
+                      colors: [Color(0xFF4F46E5), Color(0xFF6D5CE8), Color(0xFF7C3AED)],
                     )
                   : null,
-              border: Border.all(color: primary ? const Color(0x30FFFFFF) : t.line2.withValues(alpha: .72)),
+              border: Border.all(color: primary ? const Color(0x73818CF8) : const Color(0x1AFFFFFF)),
               boxShadow: primary
-                  ? [BoxShadow(color: t.glow.withValues(alpha: .28), blurRadius: 16, offset: const Offset(0, 6))]
-                  : null,
+                  ? const [BoxShadow(color: Color(0x4D7B68EE), blurRadius: 18, offset: Offset(0, 6))]
+                  : const [BoxShadow(color: Color(0x80000000), blurRadius: 14, offset: Offset(0, 4))],
             ),
             child: InkWell(
               borderRadius: r,
@@ -932,14 +939,14 @@ class _ActionPill extends StatelessWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(icon, size: 18, color: primary ? t.btx : t.tx),
+                    Icon(icon, size: 18, color: primary ? Colors.white : const Color(0xFF34D399)),
                     const SizedBox(width: 7),
                     Flexible(
                       child: Text(
                         label,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: primary ? t.btx : t.tx2),
+                        style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: Colors.white),
                       ),
                     ),
                   ],
@@ -969,7 +976,6 @@ class _CoreCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = context.tokens;
     final r = BorderRadius.circular(14);
     return Semantics(
       selected: selected,
@@ -979,17 +985,17 @@ class _CoreCard extends StatelessWidget {
         child: Ink(
           decoration: BoxDecoration(
             borderRadius: r,
-            color: selected ? null : t.card,
+            color: selected ? null : const Color(0xBA0B111E),
             gradient: selected
-                ? LinearGradient(
+                ? const LinearGradient(
                     begin: AlignmentDirectional.topStart,
                     end: AlignmentDirectional.bottomEnd,
-                    colors: [t.btn1, t.btn2],
+                    colors: [Color(0xFF4F46E5), Color(0xFF6D5CE8)],
                   )
                 : null,
-            border: Border.all(color: selected ? ThemeTokens.aqua.withValues(alpha: .65) : t.line),
+            border: Border.all(color: selected ? const Color(0x80818CF8) : const Color(0x17FFFFFF)),
             boxShadow: selected
-                ? [BoxShadow(color: t.glow.withValues(alpha: .26), blurRadius: 12, offset: const Offset(0, 4))]
+                ? const [BoxShadow(color: Color(0x407B68EE), blurRadius: 14, offset: Offset(0, 4))]
                 : null,
           ),
           child: InkWell(
@@ -1011,18 +1017,21 @@ class _CoreCard extends StatelessWidget {
                           height: 6,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: selected ? const Color(0xFF6EE7A8) : t.tx.withValues(alpha: .55),
+                            color: selected ? const Color(0xFF34D399) : const Color(0x80818CF8),
+                            boxShadow: selected
+                                ? const [BoxShadow(color: Color(0xFF10B981), blurRadius: 5)]
+                                : null,
                           ),
                         ),
                         const SizedBox(width: 5),
                         Text(
                           name,
                           maxLines: 1,
-                          style: TextStyle(
+                          style: const TextStyle(
                             fontSize: 12.5,
                             height: 1.15,
                             fontWeight: FontWeight.w800,
-                            color: selected ? t.btx : ThemeTokens.text,
+                            color: Colors.white,
                           ),
                         ),
                       ],
@@ -1035,7 +1044,7 @@ class _CoreCard extends StatelessWidget {
                         fontSize: 10.5,
                         height: 1.15,
                         fontWeight: FontWeight.w600,
-                        color: selected ? const Color(0xD9FFFFFF) : ThemeTokens.muted,
+                        color: selected ? const Color(0xD9FFFFFF) : const Color(0xFF94A3B8),
                         fontFeatures: tabular,
                       ),
                     ),
@@ -1068,7 +1077,6 @@ class _SubGroupTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = context.tokens;
     final r = BorderRadius.circular(14);
     return Semantics(
       selected: selected,
@@ -1078,9 +1086,9 @@ class _SubGroupTab extends StatelessWidget {
         child: Ink(
           decoration: BoxDecoration(
             borderRadius: r,
-            color: selected ? t.hi.withValues(alpha: .88) : t.card,
+            color: selected ? const Color(0x384F46E5) : const Color(0xBA0B111E),
             border: Border.all(
-              color: selected ? ThemeTokens.aqua.withValues(alpha: .72) : t.line,
+              color: selected ? const Color(0x80818CF8) : const Color(0x17FFFFFF),
               width: selected ? 1.2 : 1,
             ),
           ),
@@ -1094,7 +1102,7 @@ class _SubGroupTab extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(icon, size: 16, color: selected ? ThemeTokens.aqua : t.tx2),
+                    Icon(icon, size: 16, color: selected ? const Color(0xFFA5B4FC) : const Color(0xFF94A3B8)),
                     const SizedBox(width: 7),
                     Text(
                       label,
@@ -1102,14 +1110,14 @@ class _SubGroupTab extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w800,
-                        color: selected ? t.a1 : ThemeTokens.text,
+                        color: selected ? Colors.white : const Color(0xFFE2E8F0),
                       ),
                     ),
                     const SizedBox(width: 6),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
                       decoration: BoxDecoration(
-                        color: selected ? ThemeTokens.aqua.withValues(alpha: .2) : t.base2.withValues(alpha: .85),
+                        color: selected ? const Color(0x2610B981) : const Color(0x12FFFFFF),
                         borderRadius: BorderRadius.circular(99),
                       ),
                       child: Text(
@@ -1117,7 +1125,7 @@ class _SubGroupTab extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
-                          color: selected ? ThemeTokens.aqua : ThemeTokens.muted,
+                          color: selected ? const Color(0xFF34D399) : const Color(0xFF94A3B8),
                           fontFeatures: tabular,
                         ),
                       ),
@@ -1142,47 +1150,45 @@ class _AutoRow extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        color: selected ? t.hi.withValues(alpha: .42) : null,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-        child: Row(
-          children: [
-            Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                color: (selected ? ThemeTokens.aqua : t.a2).withValues(alpha: .16),
-                borderRadius: BorderRadius.circular(11),
-              ),
-              child: Icon(Icons.auto_awesome_rounded, size: 18, color: selected ? ThemeTokens.aqua : t.tx),
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    child: Container(
+      color: selected ? const Color(0x2B4F46E5) : null,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+      child: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: const Color(0x336366F1),
+              borderRadius: BorderRadius.circular(11),
+              border: Border.all(color: const Color(0x4D818CF8)),
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(title, maxLines: 1, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700)),
-                  Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 11.5, color: ThemeTokens.muted),
-                  ),
-                ],
-              ),
+            child: const Icon(Icons.auto_awesome_rounded, size: 18, color: Color(0xFFA5B4FC)),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(title, maxLines: 1, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w800)),
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8)),
+                ),
+              ],
             ),
-            const SizedBox(width: 8),
-            _SelectionDot(selected: selected),
-          ],
-        ),
+          ),
+          const SizedBox(width: 8),
+          _SelectionDot(selected: selected),
+        ],
       ),
-    );
-  }
+    ),
+  );
 }
 
 class _LocationRow extends StatelessWidget {
@@ -1202,17 +1208,16 @@ class _LocationRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = context.tokens;
     final l = context.l10n;
     final code = countryFromName(row.name);
     final ms = row.lastDelayMs ?? row.lastTcpMs;
     final pingText = ms == null || ms < 0 ? '—' : l.serversMs(localizeDigits('$ms', lang, digits));
     final pingColor = ms == null
-        ? ThemeTokens.muted
+        ? const Color(0xFF94A3B8)
         : ms < 0
         ? ThemeTokens.err
         : ms <= 150
-        ? ThemeTokens.ok
+        ? const Color(0xFF34D399)
         : ms <= 350
         ? ThemeTokens.warn
         : ThemeTokens.err;
@@ -1224,12 +1229,12 @@ class _LocationRow extends StatelessWidget {
         type: MaterialType.transparency,
         child: Ink(
           decoration: BoxDecoration(
-            color: selected ? t.hi.withValues(alpha: .55) : Colors.transparent,
-            borderRadius: BorderRadius.circular(14),
-            border: selected ? Border.all(color: ThemeTokens.aqua.withValues(alpha: .42)) : null,
+            color: selected ? const Color(0x2E4F46E5) : Colors.transparent,
+            borderRadius: BorderRadius.circular(15),
+            border: selected ? Border.all(color: const Color(0x73818CF8)) : null,
           ),
           child: InkWell(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(15),
             onTap: onTap,
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 56),
@@ -1243,7 +1248,7 @@ class _LocationRow extends StatelessWidget {
                       width: 38,
                       height: 28,
                       radius: 8,
-                      borderColor: selected ? ThemeTokens.aqua.withValues(alpha: .65) : t.line2,
+                      borderColor: selected ? const Color(0x80818CF8) : const Color(0x24FFFFFF),
                     ),
                     const SizedBox(width: 11),
                     // Name + compact country code & protocol/transport subtitle
@@ -1252,11 +1257,29 @@ class _LocationRow extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(
-                            cleanServerName(row.name),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  cleanServerName(row.name),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700),
+                                ),
+                              ),
+                              if (selected) ...[
+                                const SizedBox(width: 6),
+                                Container(
+                                  width: 7,
+                                  height: 7,
+                                  decoration: const BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: Color(0xFF34D399),
+                                    boxShadow: [BoxShadow(color: Color(0xFF10B981), blurRadius: 6)],
+                                  ),
+                                ),
+                              ],
+                            ],
                           ),
                           const SizedBox(height: 2),
                           Row(
@@ -1265,12 +1288,12 @@ class _LocationRow extends StatelessWidget {
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                                   decoration: BoxDecoration(
-                                    color: t.hi.withValues(alpha: .72),
+                                    color: const Color(0x2E6366F1),
                                     borderRadius: BorderRadius.circular(5),
                                   ),
                                   child: Text(
                                     code,
-                                    style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: t.tx),
+                                    style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: Color(0xFFA5B4FC)),
                                   ),
                                 ),
                                 const SizedBox(width: 5),
@@ -1280,7 +1303,7 @@ class _LocationRow extends StatelessWidget {
                                   row.label.isNotEmpty ? row.label : protocolName(row.protocol),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(fontSize: 11.5, color: ThemeTokens.muted),
+                                  style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
                                 ),
                               ),
                             ],
@@ -1292,26 +1315,34 @@ class _LocationRow extends StatelessWidget {
                     // 3-bar signal strength indicator
                     _SignalBars(ms: ms),
                     const SizedBox(width: 6),
-                    // Tabular ping (50 dp wide, end-aligned)
-                    SizedBox(
-                      width: 50,
+                    // Frosted dark-glass ping pill
+                    Container(
+                      constraints: const BoxConstraints(minWidth: 48),
+                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: const Color(0x73000000),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: pingColor.withValues(alpha: .30)),
+                      ),
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
-                        alignment: AlignmentDirectional.centerEnd,
-                        child: Text(
-                          pingText,
-                          maxLines: 1,
-                          textAlign: TextAlign.end,
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
-                            color: pingColor,
-                            fontFeatures: tabular,
+                        alignment: Alignment.center,
+                        child: Directionality(
+                          textDirection: TextDirection.ltr,
+                          child: Text(
+                            pingText,
+                            maxLines: 1,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: pingColor,
+                              fontFeatures: tabular,
+                            ),
                           ),
                         ),
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 7),
                     _SelectionDot(selected: selected),
                   ],
                 ),
@@ -1331,30 +1362,33 @@ class _SelectionDot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = context.tokens;
     if (!selected) {
       return SizedBox(
-        width: 24,
-        height: 24,
+        width: 22,
+        height: 22,
         child: Center(
           child: Container(
-            width: 18,
-            height: 18,
-            decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: t.line2, width: 1.4)),
+            width: 17,
+            height: 17,
+            decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0x33FFFFFF), width: 1.4)),
           ),
         ),
       );
     }
     return Container(
-      width: 24,
-      height: 24,
-      decoration: const BoxDecoration(shape: BoxShape.circle, color: ThemeTokens.fabOnTop),
-      child: const Icon(Icons.check_rounded, size: 15, color: Colors.white),
+      width: 22,
+      height: 22,
+      decoration: const BoxDecoration(
+        shape: BoxShape.circle,
+        color: Color(0xFF10B981),
+        boxShadow: [BoxShadow(color: Color(0x6610B981), blurRadius: 8)],
+      ),
+      child: const Icon(Icons.check_rounded, size: 14, color: Colors.white),
     );
   }
 }
 
-/// 3-bar signal meter based on real measured latency (green <= 150ms, amber <= 350ms, rose > 350ms).
+/// 3-bar signal meter based on real measured latency (emerald <= 150ms, amber <= 350ms, rose > 350ms).
 class _SignalBars extends StatelessWidget {
   const _SignalBars({required this.ms});
 
@@ -1362,10 +1396,9 @@ class _SignalBars extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = context.tokens;
     final (int bars, Color color) = switch (ms) {
-      null || < 0 => (0, t.line2),
-      <= 150 => (3, ThemeTokens.ok),
+      null || < 0 => (0, const Color(0x33FFFFFF)),
+      <= 150 => (3, const Color(0xFF34D399)),
       <= 350 => (2, ThemeTokens.warn),
       _ => (1, ThemeTokens.err),
     };
@@ -1382,7 +1415,7 @@ class _SignalBars extends StatelessWidget {
               height: heights[i],
               margin: EdgeInsets.only(left: i == 0 ? 0 : 2),
               decoration: BoxDecoration(
-                color: i < bars ? color : t.line2.withValues(alpha: .45),
+                color: i < bars ? color : const Color(0x26FFFFFF),
                 borderRadius: BorderRadius.circular(2),
               ),
             ),

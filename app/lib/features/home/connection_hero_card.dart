@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/fab/fab_logic.dart' show PingClass, pingClassOf;
+import '../../core/flags/country.dart';
 import '../../core/format/formatters.dart';
 import '../../core/probe/live_ping.dart';
 import '../../core/servers/openvpn_core.dart';
@@ -16,27 +18,23 @@ import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/tunnel/tunnel_controller.dart';
 import '../../core/tunnel/tunnel_state.dart';
-import '../../ui/widgets.dart';
-import '../flags/country_flag.dart';
 import '../servers/server_badges.dart' show coreLabelFor;
-import 'config_box.dart' show LiveDuration, configBoxCountry, formatDuration;
+import 'config_box.dart' show configBoxCountry;
 import 'quick_server_sheet.dart';
 
-/// Refined NOX Connection Hero Card (252 dp tall, 26 dp radius):
-/// - Real bundled SVG country flag blurred backdrop (for both connected exit country & selected server)
-/// - Crisp directional deep-navy glass scrim ensuring >= 7:1 contrast on any flag
-/// - Top row: frosted status pill + live tabular duration pill
-/// - Middle: real SVG flag tile + bold server name + protocol/engine subtitle + copyable IP chip
-/// - Bottom: 3-column frosted telemetry strip (Ping | Download | Upload) synced with [activePingProvider]
+/// Compact flat-flag server card matching the NOX flat-map design:
+/// - Sharp flat real SVG country flag anchored on the end 66% of the card (all 250+ countries)
+/// - Directional dark navy readability scrim (`#080D18` 96% -> 22%) for crisp text contrast
+/// - Start side: glowing status dot + bold server name + protocol/core chip + copyable Exit IP
+/// - End side: live frosted ping badge (synced with [activePingProvider]) + quick-switch chevron
+/// - Tap anywhere on the card to open [showQuickServerSheet]
 class ConnectionHeroCard extends ConsumerWidget {
   const ConnectionHeroCard({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
-    final t = context.tokens;
     final lang = context.lang;
-    final fa = lang == 'fa';
     final digits = ref.watch(digitsProvider);
     final status = ref.watch(tunnelProvider);
     final s = ref.watch(serversProvider);
@@ -47,6 +45,7 @@ class ConnectionHeroCard extends ConsumerWidget {
     final connecting = status.state == TunnelState.connecting || status.state == TunnelState.disconnecting;
     final checked = connected && status.verified;
     final country = configBoxCountry(serverName: row?.name, checked: checked, exitCountry: status.countryAfter);
+    final cc = flagCode(country);
 
     final groupName = switch (s.group) {
       AllGroup() => l.serversAllGroup,
@@ -62,23 +61,9 @@ class ConnectionHeroCard extends ConsumerWidget {
             row.protocol.toUpperCase(),
             coreLabelFor(row, openvpnCore: ref.watch(openVpnCoreVisibleProvider)),
           ].join(' · ');
-    final subtitle = [?country, proto].join(' · ');
-
-    final statusLabel = connected
-        ? l.homeConnectedWord
-        : connecting
-        ? l.homeConnecting
-        : l.homeDisconnectedWord;
-    final statusDot = connected
-        ? const Color(0xFF6EE7A8)
-        : connecting
-        ? ThemeTokens.aqua
-        : const Color(0xFF94A3B8);
 
     final ip = checked ? status.ipAfter : null;
     const dash = '—';
-    final live = checked && status.trafficAvailable;
-    String rate(int v) => l.cfgPerSecond(formatBytes(v, lang: lang, digits: digits));
 
     final rowMs = (row?.lastDelayMs != null && row!.lastDelayMs! > 0)
         ? row.lastDelayMs
@@ -92,338 +77,263 @@ class ConnectionHeroCard extends ConsumerWidget {
         ? dash
         : l.serversMs(localizeDigits('$ms', lang, digits));
     final pingColor = activePing.busy
-        ? ThemeTokens.aqua
+        ? const Color(0xFF7DD3FC)
         : activePing.failed
         ? ThemeTokens.err
         : ms == null
-        ? ThemeTokens.muted
+        ? const Color(0xFF94A3B8)
         : switch (pingClassOf(ms)) {
-            PingClass.good => ThemeTokens.ok,
+            PingClass.good => const Color(0xFF34D399),
             PingClass.medium => ThemeTokens.warn,
             PingClass.bad => ThemeTokens.err,
           };
 
-    final r = BorderRadius.circular(26);
+    final dotColor = connected
+        ? const Color(0xFF34D399)
+        : connecting
+        ? const Color(0xFF818CF8)
+        : const Color(0xFF34D399);
+
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final r = BorderRadius.circular(22);
+
     return DecoratedBox(
       key: const Key('home-hero-card'),
       decoration: BoxDecoration(
         borderRadius: r,
-        boxShadow: [
-          BoxShadow(
-            color: (connected ? const Color(0xFF0EA5E9) : t.glow).withValues(alpha: connected ? .26 : .16),
-            blurRadius: 28,
-            offset: const Offset(0, 12),
-          ),
-          const BoxShadow(color: Color(0x66020614), blurRadius: 20, offset: Offset(0, 8)),
+        boxShadow: const [
+          BoxShadow(color: Color(0xD9000000), blurRadius: 28, offset: Offset(0, 12)),
         ],
       ),
       child: ClipRRect(
         borderRadius: r,
         child: Material(
-          type: MaterialType.transparency,
+          color: const Color(0xFF0A101E),
           child: InkWell(
             borderRadius: r,
             onTap: () => unawaited(showQuickServerSheet(context)),
-            child: SizedBox(
-              height: 252,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  // Real blurred SVG country flag backdrop + directional deep-blue glass scrim
-                  CountryFlagBackdrop(countryCode: country, connected: connected),
-                  // Crisp luminous glass border
-                  IgnorePointer(
+            child: Stack(
+              children: [
+                // Flat real vector country flag layer anchored on the end 66% (left in RTL, right in LTR)
+                if (cc != null)
+                  Positioned.fill(
+                    child: Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: FractionallySizedBox(
+                        widthFactor: 0.66,
+                        heightFactor: 1,
+                        child: Opacity(
+                          opacity: 0.92,
+                          child: SvgPicture.asset(
+                            'assets/flags/${cc.toLowerCase()}.svg',
+                            fit: BoxFit.cover,
+                            placeholderBuilder: (_) => const SizedBox.shrink(),
+                          ),
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  const Positioned.fill(
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        borderRadius: r,
-                        border: Border.all(
-                          color: connected ? ThemeTokens.aqua.withValues(alpha: .5) : t.line2.withValues(alpha: .65),
-                          width: 1.15,
+                        gradient: LinearGradient(
+                          begin: AlignmentDirectional.centerStart,
+                          end: AlignmentDirectional.centerEnd,
+                          colors: [Color(0xFF0B111E), Color(0xFF151C36)],
                         ),
                       ),
                     ),
                   ),
-                  // Foreground content
-                  Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Row 1: status glass pill (start) + duration pill (end)
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Flexible(
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
-                                decoration: BoxDecoration(
-                                  color: connected ? const Color(0x3010B981) : const Color(0x24FFFFFF),
-                                  borderRadius: BorderRadius.circular(99),
-                                  border: Border.all(
-                                    color: connected ? const Color(0x666EE7A8) : const Color(0x2EFFFFFF),
-                                  ),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Container(
-                                      width: 8,
-                                      height: 8,
-                                      decoration: BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        color: statusDot,
-                                        boxShadow: connected
-                                            ? [BoxShadow(color: statusDot.withValues(alpha: .8), blurRadius: 8)]
-                                            : null,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 7),
-                                    Flexible(
-                                      child: Text(
-                                        statusLabel,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 12,
-                                          height: 1.2,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                              decoration: BoxDecoration(
-                                color: const Color(0x1EFFFFFF),
-                                borderRadius: BorderRadius.circular(99),
-                                border: Border.all(color: const Color(0x24FFFFFF)),
-                              ),
-                              child: DefaultTextStyle.merge(
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 12.5,
-                                  height: 1.2,
-                                  fontWeight: FontWeight.w700,
-                                  fontFeatures: tabular,
-                                ),
-                                child: LiveDuration(
-                                  since: connected ? status.connectedAt : null,
-                                  now: ref.watch(clockProvider),
-                                  format: (d) => localizeDigits(formatDuration(d), lang, digits),
-                                  placeholder: localizeDigits('00:00:00', lang, digits),
-                                ),
-                              ),
-                            ),
+                // Directional dark readability scrim over the flag
+                const Positioned.fill(
+                  child: IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: AlignmentDirectional.centerStart,
+                          end: AlignmentDirectional.centerEnd,
+                          colors: [
+                            Color(0xF5080D18),
+                            Color(0xE0080D18),
+                            Color(0x8F080D18),
+                            Color(0x38080D18),
                           ],
+                          stops: [0.0, 0.44, 0.72, 1.0],
                         ),
-                        const SizedBox(height: 14),
-                        // Row 2: Real flag tile + Server title + Protocol & IP
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            CountryFlagTile(
-                              countryCode: country,
-                              width: 44,
-                              height: 32,
-                              radius: 10,
-                              borderColor: connected ? ThemeTokens.aqua.withValues(alpha: .6) : const Color(0x40FFFFFF),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: Text(
-                                          title,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 22,
-                                            fontWeight: FontWeight.w800,
-                                            height: 1.15,
-                                            letterSpacing: -0.4,
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 6),
-                                      Container(
-                                        width: 28,
-                                        height: 28,
-                                        decoration: BoxDecoration(
-                                          shape: BoxShape.circle,
-                                          color: const Color(0x24FFFFFF),
-                                          border: Border.all(color: const Color(0x33FFFFFF)),
-                                        ),
-                                        child: const Icon(
-                                          Icons.unfold_more_rounded,
-                                          size: 17,
-                                          color: Color(0xE6FFFFFF),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 3),
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: Text(
-                                          subtitle,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            color: Color(0xD9F8FAFC),
-                                            fontSize: 12.5,
-                                            height: 1.2,
-                                            fontWeight: FontWeight.w500,
-                                          ),
-                                        ),
-                                      ),
-                                      if (showIp && ip != null) ...[
-                                        const SizedBox(width: 8),
-                                        GestureDetector(
-                                          onTap: () {
-                                            unawaited(Clipboard.setData(ClipboardData(text: ip)));
-                                            ScaffoldMessenger.maybeOf(context)
-                                              ?..hideCurrentSnackBar()
-                                              ..showSnackBar(SnackBar(content: Text(l.cfgCopied)));
-                                          },
-                                          child: Container(
-                                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                                            decoration: BoxDecoration(
-                                              color: const Color(0x28FFFFFF),
-                                              borderRadius: BorderRadius.circular(99),
-                                              border: Border.all(color: const Color(0x33FFFFFF)),
-                                            ),
-                                            child: Directionality(
-                                              textDirection: TextDirection.ltr,
-                                              child: Row(
-                                                mainAxisSize: MainAxisSize.min,
-                                                children: [
-                                                  Text(
-                                                    ip,
-                                                    style: const TextStyle(
-                                                      color: Colors.white,
-                                                      fontSize: 11.5,
-                                                      height: 1.2,
-                                                      fontWeight: FontWeight.w700,
-                                                      fontFeatures: tabular,
-                                                    ),
-                                                  ),
-                                                  const SizedBox(width: 4),
-                                                  const Icon(Icons.copy_rounded, size: 11.5, color: Color(0xCCF8FAFC)),
-                                                ],
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                        const Spacer(),
-                        // Row 3: 3-column frosted telemetry strip (Ping | Download | Upload)
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 9),
-                          decoration: BoxDecoration(
-                            color: const Color(0x22040A18),
-                            borderRadius: BorderRadius.circular(18),
-                            border: Border.all(color: const Color(0x29FFFFFF)),
-                          ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: GestureDetector(
-                                  key: const Key('hero-ping-cell'),
-                                  behavior: HitTestBehavior.opaque,
-                                  onTap: () => unawaited(ref.read(activePingProvider.notifier).measure()),
-                                  child: _MetricCell(
-                                    label: fa ? 'پینگ' : 'Ping',
-                                    value: pingText,
-                                    valueColor: pingColor,
-                                  ),
-                                ),
-                              ),
-                              Container(width: 1, height: 26, color: const Color(0x33FFFFFF)),
-                              Expanded(
-                                child: _MetricCell(
-                                  label: fa ? '↓ دانلود' : '↓ Down',
-                                  value: live ? rate(status.downlink) : (checked ? dash : rate(0)),
-                                  valueColor: Colors.white,
-                                ),
-                              ),
-                              Container(width: 1, height: 26, color: const Color(0x33FFFFFF)),
-                              Expanded(
-                                child: _MetricCell(
-                                  label: fa ? '↑ آپلود' : '↑ Up',
-                                  value: live ? rate(status.uplink) : (checked ? dash : rate(0)),
-                                  valueColor: Colors.white,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
-                ],
-              ),
+                ),
+                // Crisp outer glass hairline border
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: r,
+                        border: Border.all(
+                          color: connected ? const Color(0x4710B981) : const Color(0x1FFFFFFF),
+                          width: 1,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                // Foreground content
+                Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(14, 13, 12, 13),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Row(
+                              children: [
+                                Container(
+                                  width: 8,
+                                  height: 8,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: dotColor,
+                                    boxShadow: [BoxShadow(color: dotColor.withValues(alpha: .85), blurRadius: 8)],
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    title,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 14,
+                                      height: 1.25,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            Row(
+                              children: [
+                                Flexible(
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0x8C000000),
+                                      borderRadius: BorderRadius.circular(7),
+                                      border: Border.all(color: const Color(0x1AFFFFFF)),
+                                    ),
+                                    child: Text(
+                                      proto,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: Color(0xFFE2E8F0),
+                                        fontSize: 10,
+                                        height: 1.2,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                if (showIp && ip != null) ...[
+                                  const SizedBox(width: 7),
+                                  GestureDetector(
+                                    behavior: HitTestBehavior.opaque,
+                                    onTap: () {
+                                      unawaited(Clipboard.setData(ClipboardData(text: ip)));
+                                      ScaffoldMessenger.maybeOf(context)
+                                        ?..hideCurrentSnackBar()
+                                        ..showSnackBar(SnackBar(content: Text(l.cfgCopied)));
+                                    },
+                                    child: Directionality(
+                                      textDirection: TextDirection.ltr,
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            ip,
+                                            style: const TextStyle(
+                                              color: Color(0xE66EE7B7),
+                                              fontSize: 10.5,
+                                              height: 1.2,
+                                              fontWeight: FontWeight.w600,
+                                              fontFeatures: tabular,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 3),
+                                          const Icon(Icons.copy_rounded, size: 10.5, color: Color(0xB36EE7B7)),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      // End controls: live ping badge + quick-switch chevron
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          GestureDetector(
+                            key: const Key('hero-ping-cell'),
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => unawaited(ref.read(activePingProvider.notifier).measure()),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                              decoration: BoxDecoration(
+                                color: const Color(0xA6000000),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: pingColor.withValues(alpha: .35)),
+                              ),
+                              child: Directionality(
+                                textDirection: TextDirection.ltr,
+                                child: Text(
+                                  pingText,
+                                  maxLines: 1,
+                                  style: TextStyle(
+                                    color: pingColor,
+                                    fontSize: 11.5,
+                                    height: 1.15,
+                                    fontWeight: FontWeight.w700,
+                                    fontFeatures: tabular,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 7),
+                          Container(
+                            width: 28,
+                            height: 28,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: const Color(0x80000000),
+                              border: Border.all(color: const Color(0x26FFFFFF)),
+                            ),
+                            child: Icon(
+                              rtl ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
+                              size: 16,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
         ),
       ),
     );
   }
-}
-
-class _MetricCell extends StatelessWidget {
-  const _MetricCell({required this.label, required this.value, required this.valueColor});
-
-  final String label;
-  final String value;
-  final Color valueColor;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 4),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(color: Color(0xCCF8FAFC), fontSize: 11, height: 1.2, fontWeight: FontWeight.w500),
-        ),
-        const SizedBox(height: 3),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            value,
-            maxLines: 1,
-            style: TextStyle(
-              color: valueColor,
-              fontSize: 14,
-              height: 1.2,
-              fontWeight: FontWeight.w800,
-              fontFeatures: tabular,
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
 }

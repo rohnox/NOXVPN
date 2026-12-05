@@ -11,6 +11,8 @@ import '../settings/settings_repository.dart';
 import '../tunnel/singbox_config.dart' show autoTag, proxyTag, serverTag;
 import '../tunnel/tunnel_controller.dart';
 import '../tunnel/tunnel_state.dart';
+import 'failover.dart' show smartRankServers, smartServerScore;
+import 'health_history.dart' show healthProvider;
 import 'openvpn_core.dart';
 import 'server_repository.dart';
 import 'server_tester.dart';
@@ -297,10 +299,17 @@ class ServersController extends Notifier<ServersState> {
   }
 
   /// "Fastest": measures [g] now (when the running tunnel allows it, else the last results are
-  /// used), then uses its fastest server. Returns the chosen server, or null when none answered.
+  /// used), then uses its highest-scoring server (real delay + stability + protocol resilience).
+  /// Returns the chosen server, or null when none answered.
   Future<ServerRow?> pickFastest(ServerGroup g) async {
     if (!_connected || liveMatches(g)) await testGroup(group: g);
-    final best = state.bestOf(g);
+    final health = ref.read(healthProvider);
+    final now = DateTime.now();
+    final candidates = [
+      for (final r in state.serversOf(g))
+        if (smartServerScore(r, health: health[r.id], now: now) < (1 << 30)) r,
+    ];
+    final best = smartRankServers(candidates, health: health, now: now).firstOrNull;
     if (best != null) await selectIn(g, best.id);
     return best;
   }
@@ -672,20 +681,10 @@ class ServersController extends Notifier<ServersState> {
   /// still measuring.
   Future<({List<ServerSpec> specs, int? selectedIndex, String name})?> tunnelPlan() async {
     // WireGuard / OpenVPN: only the chosen profile (each one is a live connection of its own)
-    final rows = state.group is ProfilesGroup && state.selected != null ? [state.selected!] : [...state.groupServers];
+    var rows = state.group is ProfilesGroup && state.selected != null ? [state.selected!] : [...state.groupServers];
     if (state.selected == null) {
-      int score(ServerRow r) {
-        final d = r.lastDelayMs, t = r.lastTcpMs;
-        if (d != null && d > 0) return d;
-        if (t != null && t > 0) return 100000 + t;
-        return 1 << 30;
-      }
-
-      final pos = {for (var i = 0; i < rows.length; i++) rows[i].id: i};
-      rows.sort((a, b) {
-        final c = score(a).compareTo(score(b));
-        return c != 0 ? c : pos[a.id]!.compareTo(pos[b.id]!);
-      });
+      final health = ref.read(healthProvider);
+      rows = smartRankServers(rows, health: health);
     }
     final specs = <ServerSpec>[];
     final ids = <int>[];

@@ -4,10 +4,9 @@ import 'package:vpn_app/core/fab/fab_settings.dart';
 import 'package:vpn_app/core/servers/server_repository.dart';
 import 'package:vpn_app/core/servers/subscription.dart';
 import 'package:vpn_app/core/settings/settings_repository.dart';
-import 'package:vpn_app/features/home/announcement_banner.dart';
-import 'package:vpn_app/features/home/connect_pill_button.dart';
+import 'package:vpn_app/features/home/connect_orb_button.dart';
 import 'package:vpn_app/features/home/connection_hero_card.dart';
-import 'package:vpn_app/features/home/data_ring_card.dart';
+import 'package:vpn_app/features/home/flat_world_map.dart';
 import 'package:vpn_app/features/shell/floating_button.dart';
 
 import '../fakes.dart';
@@ -64,23 +63,23 @@ void main() {
             await tester.pumpAndSettle();
 
             expect(tester.takeException(), isNull);
-            expect(find.byType(AnnouncementBanner), banner ? findsOneWidget : findsNothing);
+            expect(find.byKey(const Key('home-announcement-pill')), banner ? findsOneWidget : findsNothing);
+            expect(find.byType(FlatWorldMap), findsOneWidget);
             expect(find.byType(ConnectionHeroCard), findsOneWidget);
-            expect(find.byType(DataRingCard), findsOneWidget);
-            expect(find.byType(PrimaryConnectPill), findsOneWidget);
+            expect(find.byKey(const Key('home-quota-bar')), findsOneWidget);
+            expect(find.byType(ConnectOrbButton), findsOneWidget);
             expect(find.byType(FloatingConnectButton), findsNothing);
 
             final hero = tester.getRect(find.byType(ConnectionHeroCard));
-            final ring = tester.getRect(find.byType(DataRingCard));
-            expect(hero.overlaps(ring), isFalse, reason: 'hero $hero vs ring $ring');
-            expect(hero.height, closeTo(252, 1));
+            final quota = tester.getRect(find.byKey(const Key('home-quota-bar')));
+            expect(hero.overlaps(quota), isFalse, reason: 'hero $hero vs quota $quota');
           });
         }
       }
     }
   }
 
-  testWidgets('floating mode toggle shows the draggable orb instead of the capsule button', (tester) async {
+  testWidgets('floating mode toggle shows the draggable orb instead of the central connect orb', (tester) async {
     tester.view.physicalSize = const Size(360, 780);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -94,7 +93,7 @@ void main() {
     final repo = await tester.runAsync(() => repoWith(banner: false));
     await tester.pumpWidget(testApp(s!, platform: FakeTunnelPlatform(), repo: repo!));
     await tester.pumpAndSettle();
-    expect(find.byType(PrimaryConnectPill), findsNothing);
+    expect(find.byType(ConnectOrbButton), findsNothing);
     expect(find.byType(FloatingConnectButton), findsOneWidget);
     final hero = tester.getRect(find.byType(ConnectionHeroCard));
     final fab = tester.getRect(find.byKey(const Key('floating-connect')));

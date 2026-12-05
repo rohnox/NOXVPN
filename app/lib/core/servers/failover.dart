@@ -120,3 +120,64 @@ List<int> planFailover({
       });
   return [chosenId, ...ranked.map((r) => r.id)].take(maxAttempts < 1 ? 1 : maxAttempts).toList();
 }
+
+/// Multi-factor smart server score (lower is better; `>= 1 << 29` = unreachable/unmeasured).
+/// Combines real end-to-end delay, historical reliability ([ServerHealth]), modern anti-censorship
+/// protocol resilience, and user favorite preference so Smart Auto & Connect Fastest always pick
+/// the genuinely strongest working node across all supported protocols.
+int smartServerScore(ServerRow r, {ServerHealth? health, DateTime? now}) {
+  final d = r.lastDelayMs;
+  final t = r.lastTcpMs;
+
+  int base;
+  if (d != null && d > 0) {
+    base = d;
+  } else if (t != null && t > 0) {
+    // Real HTTP 204 delay always ranks ahead of raw TCP handshake.
+    base = 100000 + t;
+  } else if ((d != null && d < 0) || (t != null && t < 0)) {
+    // Explicitly timed out / unreachable: demote behind everything else.
+    return (1 << 30) + 1000;
+  } else {
+    // Not yet measured.
+    return 1 << 30;
+  }
+
+  // Stability penalty/bonus from real past connections.
+  if (health != null) {
+    if (health.fails > 0) {
+      base += health.fails * 140;
+    } else if (health.okAt != null) {
+      final ageHours = (now ?? DateTime.now()).difference(health.okAt!).inHours;
+      if (ageHours < 48) base -= 25;
+    }
+  }
+
+  // Subtle tie-break preference for modern low-overhead / censorship-resilient protocols.
+  const resilientProtocols = {'vless', 'hysteria2', 'tuic', 'trojan', 'wireguard'};
+  if (resilientProtocols.contains(r.protocol.toLowerCase())) {
+    base -= 10;
+  }
+
+  // Gentle favorite preference when latency is neck-and-neck.
+  if (r.favorite) base -= 15;
+
+  return base < 1 ? 1 : base;
+}
+
+/// Ranks [rows] using [smartServerScore] while preserving original order on ties.
+List<ServerRow> smartRankServers(
+  List<ServerRow> rows, {
+  Map<int, ServerHealth> health = const {},
+  DateTime? now,
+}) {
+  if (rows.length <= 1) return [...rows];
+  final ts = now ?? DateTime.now();
+  final pos = {for (var i = 0; i < rows.length; i++) rows[i].id: i};
+  return [...rows]..sort((a, b) {
+    final sa = smartServerScore(a, health: health[a.id], now: ts);
+    final sb = smartServerScore(b, health: health[b.id], now: ts);
+    if (sa != sb) return sa.compareTo(sb);
+    return pos[a.id]!.compareTo(pos[b.id]!);
+  });
+}

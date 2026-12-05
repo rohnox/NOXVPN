@@ -1,11 +1,18 @@
 import 'dart:async';
+import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/fab/fab_logic.dart' show PingClass, pingClassOf;
 import '../../core/fab/fab_settings.dart';
 import '../../core/format/formatters.dart';
+import '../../core/probe/live_ping.dart';
+import '../../core/servers/server_repository.dart' show SubscriptionRow;
 import '../../core/servers/servers_controller.dart';
+import '../../core/settings/home_settings.dart';
 import '../../core/settings/providers.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.dart';
@@ -16,10 +23,12 @@ import '../../ui/widgets.dart';
 import '../config/add_sheet.dart';
 import '../settings/logs_screen.dart';
 import '../shell/shell.dart' show serversTab, shellTabProvider, shopTab;
-import 'announcement_banner.dart';
-import 'connect_pill_button.dart';
+import '../subscriptions/subscriptions_screen.dart';
+import '../subscriptions/usage_card.dart' show daysLeft, runningOut;
+import 'config_box.dart' show configBoxCountry;
+import 'connect_orb_button.dart';
 import 'connection_hero_card.dart';
-import 'data_ring_card.dart';
+import 'flat_world_map.dart';
 import 'usage_row.dart' show quotaSubscription;
 
 const _homeMaxWidth = 440.0;
@@ -55,30 +64,171 @@ String? tunnelErrorText(AppLocalizations l, String? code, {String? tried}) => sw
   _ => null,
 };
 
-/// NOX Home screen in Deep Blue Dark Glass:
-/// 1. Announcement banner (when active subscription has one)
-/// 2. Plan header row (name + last updated + circular refresh & add buttons)
-/// 3. Connection hero card (252 dp real blurred flag + scrim + live status/timer/city/IP + 3-col telemetry)
-/// 4. Data ring gauge card (96 dp circular remaining-share ring + remaining GB + progress + expiry chip)
-/// 5. Primary 62 dp connect/disconnect capsule pill pinned directly above the bottom menu
-class HomeScreen extends ConsumerWidget {
+/// NOX Home screen — Live Natural Earth I flat map + Violet/Indigo/Emerald design:
+/// 1. Full-bleed offline Natural Earth I world map with smooth pan, emerald radar pin & connected arc
+/// 2. Top glass header: subscription announcement pill (or active plan summary) + Sync & Add buttons
+/// 3. Central 152 dp circular Connect Orb with bezel ring, live status & emerald timer
+/// 4. Lower glass stack: Flat-flag config card + 3-column telemetry bar (Down / Up / Tap-to-Ping)
+///    + compact quota progress bar
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  String? _readAnnounceKey;
+
+  Future<void> _openAnnouncementSheet(BuildContext context, {required String text, String? url, String? subName}) {
+    setState(() => _readAnnounceKey = text);
+    final fa = context.lang == 'fa';
+    return showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (c) => Container(
+        decoration: const BoxDecoration(
+          color: Color(0xFF0A0F1D),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+          border: Border(top: BorderSide(color: Color(0x26FFFFFF))),
+        ),
+        padding: EdgeInsets.fromLTRB(20, 12, 20, MediaQuery.paddingOf(c).bottom + 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(color: const Color(0xFF334155), borderRadius: BorderRadius.circular(99)),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12),
+                    color: const Color(0x336366F1),
+                    border: Border.all(color: const Color(0x4D818CF8)),
+                  ),
+                  child: const Icon(Icons.campaign_rounded, size: 20, color: Color(0xFFA5B4FC)),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        fa ? 'اطلاعیه اشتراک' : 'Subscription notice',
+                        style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w800),
+                      ),
+                      Text(
+                        subName ?? (fa ? 'دریافت‌شده از لینک ساب' : 'From subscription link'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  onPressed: () => Navigator.of(c).pop(),
+                  icon: const Icon(Icons.close_rounded, size: 18, color: Color(0xFFCBD5E1)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: const Color(0x0AFFFFFF),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: const Color(0x14FFFFFF)),
+              ),
+              child: Text(
+                text,
+                style: const TextStyle(color: Color(0xFFE2E8F0), fontSize: 13, height: 1.65),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                if (url != null && url.isNotEmpty) ...[
+                  Expanded(
+                    child: OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFFA5B4FC),
+                        side: const BorderSide(color: Color(0x4D818CF8)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                      ),
+                      onPressed: () {
+                        Navigator.of(c).pop();
+                        final uri = Uri.tryParse(url);
+                        if (uri != null && (uri.scheme == 'https' || uri.scheme == 'http')) {
+                          unawaited(launchUrl(uri, mode: LaunchMode.externalApplication));
+                        }
+                      },
+                      child: Text(fa ? 'باز کردن لینک' : 'Open link', style: const TextStyle(fontWeight: FontWeight.w700)),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                ],
+                Expanded(
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0x594F46E5),
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      side: const BorderSide(color: Color(0x66818CF8)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                    ),
+                    onPressed: () => Navigator.of(c).pop(),
+                    child: Text(fa ? 'متوجه شدم' : 'Got it', style: const TextStyle(fontWeight: FontWeight.w700)),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l = context.l10n;
     final status = ref.watch(tunnelProvider);
     final servers = ref.watch(serversProvider);
     final fab = ref.watch(fabSettingsProvider);
+    final showIp = ref.watch(showExitIpProvider);
     final hasServers = servers.groupServers.isNotEmpty;
-    final hasSub = (quotaSubscription(servers) ?? servers.groupSubscriptions.firstOrNull) != null;
+    final quotaSub = quotaSubscription(servers) ?? servers.groupSubscriptions.firstOrNull;
+    final hasSub = quotaSub != null;
     final shown = status.shown;
+    final connected = status.state == TunnelState.connected;
+    final connecting = status.state == TunnelState.connecting || status.state == TunnelState.disconnecting;
+    final checked = connected && status.verified;
+    final row = servers.selected ?? servers.liveAuto;
+    final country = configBoxCountry(serverName: row?.name, checked: checked, exitCountry: status.countryAfter);
+
+    final mapBadge = [
+      if (showIp && checked && status.ipAfter != null) status.ipAfter!,
+      if (country != null) country,
+    ].join(' • ');
+
     final error = tunnelErrorText(
       l,
       status.error,
       tried: localizeDigits('${status.triedCount ?? 0}', context.lang, ref.watch(digitsProvider)),
     );
-    final announce = servers.groupSubscriptions.where((s) => (s.announce ?? '').isNotEmpty).firstOrNull;
+    final announceSub = servers.groupSubscriptions.where((s) => (s.announce ?? '').isNotEmpty).firstOrNull;
     final menu = MediaQuery.paddingOf(context).bottom;
     void openAdd() => unawaited(showAddSheet(context, ref));
 
@@ -91,125 +241,205 @@ class HomeScreen extends ConsumerWidget {
 
     final extras = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
       children: [
-        if (error != null) ...[const SizedBox(height: 12), _ErrorBox(text: error, detail: status.errorDetail)],
+        if (error != null) ...[_ErrorBox(text: error, detail: status.errorDetail), const SizedBox(height: 10)],
         if (status.fallbackFrom != null && shown == TunnelState.connected) ...[
-          const SizedBox(height: 12),
-          AppCard(
+          _GlassPanel(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             child: Row(
               children: [
-                Icon(Icons.alt_route_rounded, color: context.tokens.tx),
+                const Icon(Icons.alt_route_rounded, size: 18, color: Color(0xFFA5B4FC)),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     l.homeFallback(status.fallbackFrom!, status.profileName ?? ''),
-                    style: const TextStyle(fontSize: 13),
+                    style: const TextStyle(fontSize: 12.5, color: Color(0xFFE2E8F0)),
                   ),
                 ),
               ],
             ),
           ),
+          const SizedBox(height: 10),
         ],
       ],
     );
 
-    return LayoutBuilder(
-      builder: (context, c) {
-        final landscape = c.maxWidth > c.maxHeight && c.maxHeight < 520;
-        if (landscape) {
-          return Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 2 * _homeMaxWidth),
-              child: SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(20, 10, 20, menu + 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (announce != null) ...[
-                      AnnouncementBanner(text: announce.announce!, url: announce.announceUrl),
-                      const SizedBox(height: 12),
-                    ],
-                    _PlanHeaderRow(onAdd: openAdd),
-                    const SizedBox(height: 12),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+    final header = _HomeTopHeader(
+      announceText: announceSub?.announce,
+      announceUnread: announceSub?.announce != null && _readAnnounceKey != announceSub?.announce,
+      onOpenAnnouncement: announceSub?.announce == null
+          ? null
+          : () => unawaited(
+              _openAnnouncementSheet(
+                context,
+                text: announceSub!.announce!,
+                url: announceSub.announceUrl,
+                subName: announceSub.name,
+              ),
+            ),
+      onAdd: openAdd,
+    );
+
+    final lowerStack = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        extras,
+        if (hasServers) const ConnectionHeroCard() else _EmptyCard(onAdd: openAdd),
+        const SizedBox(height: 10),
+        const _TelemetryBar(),
+        if (hasSub) ...[const SizedBox(height: 10), _CompactQuotaBar(sub: quotaSub)],
+      ],
+    );
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        // 1. Full-bleed offline Natural Earth I flat world map
+        FlatWorldMap(
+          countryCode: country,
+          connected: connected,
+          connecting: connecting,
+          badgeText: mapBadge.isEmpty ? null : mapBadge,
+        ),
+        // 2. Foreground interactive Home UI
+        LayoutBuilder(
+          builder: (context, c) {
+            final landscape = c.maxWidth > c.maxHeight && c.maxHeight < 520;
+            if (landscape) {
+              return SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(18, 10, 18, menu + 14),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 2 * _homeMaxWidth),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Expanded(
-                          child: hasServers
-                              ? const _ZoneReporter(child: ConnectionHeroCard())
-                              : _EmptyCard(onAdd: openAdd),
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              if (hasSub) ...[DataRingCard(onAdd: openAdd), const SizedBox(height: 12)],
-                              if (!fab.useFloating) const PrimaryConnectPill(),
-                              extras,
+                        header,
+                        const SizedBox(height: 12),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            if (!fab.useFloating) ...[
+                              const Expanded(
+                                flex: 4,
+                                child: Center(child: ConnectOrbButton(size: 134)),
+                              ),
+                              const SizedBox(width: 16),
                             ],
-                          ),
+                            Expanded(
+                              flex: 6,
+                              child: fab.useFloating ? _ZoneReporter(child: lowerStack) : lowerStack,
+                            ),
+                          ],
                         ),
                       ],
                     ),
-                  ],
+                  ),
                 ),
-              ),
-            ),
-          );
-        }
+              );
+            }
 
-        return Column(
-          children: [
-            Expanded(
-              child: SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(18, 10, 18, fab.useFloating ? menu + 18 : 12),
+            // Floating button mode (optional user setting): keep hero card near top so draggable FAB sits below it.
+            if (fab.useFloating) {
+              return SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(18, 10, 18, menu + 18),
                 child: Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 460),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        if (announce != null) ...[
-                          AnnouncementBanner(text: announce.announce!, url: announce.announceUrl),
-                          const SizedBox(height: 12),
-                        ],
-                        _PlanHeaderRow(onAdd: openAdd),
-                        const SizedBox(height: 12),
+                        header,
+                        const SizedBox(height: 14),
+                        extras,
                         if (hasServers)
                           const _ZoneReporter(child: ConnectionHeroCard())
                         else
                           _ZoneReporter(child: _EmptyCard(onAdd: openAdd)),
-                        if (hasSub) ...[const SizedBox(height: 12), DataRingCard(onAdd: openAdd)],
-                        extras,
-                        if (fab.useFloating) const SizedBox(height: _floatingZoneHeight),
+                        const SizedBox(height: 10),
+                        const _TelemetryBar(),
+                        if (hasSub) ...[const SizedBox(height: 10), _CompactQuotaBar(sub: quotaSub)],
+                        const SizedBox(height: _floatingZoneHeight),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }
+
+            final orbSize = c.maxHeight < 610 ? 128.0 : 152.0;
+            final orbTopPad = c.maxHeight < 610 ? 12.0 : 38.0;
+
+            return SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(18, 10, 18, menu + 12),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: math.max(0, c.maxHeight - menu - 22)),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 460),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        header,
+                        Padding(
+                          padding: EdgeInsets.only(top: orbTopPad, bottom: 18),
+                          child: Center(child: ConnectOrbButton(size: orbSize)),
+                        ),
+                        lowerStack,
                       ],
                     ),
                   ),
                 ),
               ),
-            ),
-            if (!fab.useFloating)
-              Padding(
-                padding: EdgeInsets.fromLTRB(18, 6, 18, menu + 10),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 460),
-                    child: const PrimaryConnectPill(),
-                  ),
-                ),
-              ),
-          ],
-        );
-      },
+            );
+          },
+        ),
+      ],
     );
   }
 }
 
-/// Plan title + last updated subtitle on start, refresh + add circular buttons on end.
-class _PlanHeaderRow extends ConsumerWidget {
-  const _PlanHeaderRow({required this.onAdd});
+/// Shared frosted glass surface matching `.glass-card` (`rgba(11, 17, 30, 0.72)`).
+class _GlassPanel extends StatelessWidget {
+  const _GlassPanel({required this.child, this.padding, this.radius = 18, this.borderColor});
 
+  final Widget child;
+  final EdgeInsetsGeometry? padding;
+  final double radius;
+  final Color? borderColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final r = BorderRadius.circular(radius);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: r,
+        color: const Color(0xBA0B111E),
+        border: Border.all(color: borderColor ?? const Color(0x17FFFFFF), width: 1),
+        boxShadow: const [
+          BoxShadow(color: Color(0x99000000), blurRadius: 22, offset: Offset(0, 8)),
+        ],
+      ),
+      child: padding == null ? child : Padding(padding: padding!, child: child),
+    );
+  }
+}
+
+/// Top header row: frosted Announcement / Subscription pill on start + circular Sync & Add buttons.
+class _HomeTopHeader extends ConsumerWidget {
+  const _HomeTopHeader({
+    required this.announceText,
+    required this.announceUnread,
+    required this.onOpenAnnouncement,
+    required this.onAdd,
+  });
+
+  final String? announceText;
+  final bool announceUnread;
+  final VoidCallback? onOpenAnnouncement;
   final VoidCallback onAdd;
 
   String _relativeUpdate(DateTime? at, String lang, DigitStyle digits) {
@@ -237,9 +467,14 @@ class _PlanHeaderRow extends ConsumerWidget {
     final digits = ref.watch(digitsProvider);
     final s = ref.watch(serversProvider);
     final sub = quotaSubscription(s) ?? s.groupSubscriptions.firstOrNull;
+    final hasAnnounce = (announceText ?? '').isNotEmpty;
 
-    final planTitle = sub?.name ?? (fa ? 'اشتراک اصلی' : 'Main plan');
-    final subtitle = sub != null
+    final pillTitle = hasAnnounce
+        ? (fa ? 'اطلاعیه اشتراک' : 'Announcement')
+        : (sub?.name ?? (fa ? 'اشتراک اصلی' : 'Main plan'));
+    final pillBody = hasAnnounce
+        ? announceText!
+        : sub != null
         ? _relativeUpdate(sub.lastSuccessAt, lang, digits)
         : localizeDigits(
             fa ? '${s.allServers.length} سرور آماده' : '${s.allServers.length} configs ready',
@@ -250,87 +485,504 @@ class _PlanHeaderRow extends ConsumerWidget {
     return Row(
       children: [
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                planTitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+          child: Material(
+            type: MaterialType.transparency,
+            child: Ink(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(18),
+                color: const Color(0xBA0B111E),
+                border: Border.all(
+                  color: hasAnnounce ? const Color(0x33818CF8) : const Color(0x1AFFFFFF),
+                ),
+                boxShadow: const [BoxShadow(color: Color(0x8C000000), blurRadius: 18, offset: Offset(0, 6))],
               ),
-              Text(
-                subtitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 12, color: ThemeTokens.muted),
+              child: InkWell(
+                key: hasAnnounce ? const Key('home-announcement-pill') : null,
+                borderRadius: BorderRadius.circular(18),
+                onTap: hasAnnounce
+                    ? onOpenAnnouncement
+                    : sub != null
+                    ? () => Navigator.of(
+                        context,
+                      ).push(MaterialPageRoute<void>(builder: (_) => SubscriptionDetailScreen(subscriptionId: sub.id)))
+                    : onAdd,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Container(
+                            width: 26,
+                            height: 26,
+                            margin: const EdgeInsets.only(top: 1),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(8),
+                              color: const Color(0x336366F1),
+                              border: Border.all(color: const Color(0x4D818CF8)),
+                            ),
+                            child: Icon(
+                              hasAnnounce ? Icons.campaign_rounded : Icons.shield_outlined,
+                              size: 14,
+                              color: const Color(0xFFA5B4FC),
+                            ),
+                          ),
+                          if (announceUnread)
+                            Positioned(
+                              top: -2,
+                              right: -2,
+                              child: Container(
+                                width: 7,
+                                height: 7,
+                                decoration: const BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: Color(0xFF34D399),
+                                  boxShadow: [BoxShadow(color: Color(0xFF10B981), blurRadius: 6)],
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    pillTitle,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Color(0xFFA5B4FC),
+                                      fontSize: 10,
+                                      height: 1.15,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                                if (hasAnnounce) ...[
+                                  const SizedBox(width: 4),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0x1A10B981),
+                                      borderRadius: BorderRadius.circular(5),
+                                      border: Border.all(color: const Color(0x3310B981)),
+                                    ),
+                                    child: const Text(
+                                      'SUB',
+                                      style: TextStyle(
+                                        color: Color(0xE66EE7B7),
+                                        fontSize: 8.5,
+                                        height: 1.1,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              pillBody,
+                              maxLines: hasAnnounce ? 2 : 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Color(0xFFE2E8F0),
+                                fontSize: 10.5,
+                                height: 1.35,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
-            ],
+            ),
           ),
         ),
         const SizedBox(width: 8),
         if (s.subscriptions.isNotEmpty) ...[
-          _CircleAction(
+          _HeaderIconButton(
             icon: Icons.sync_rounded,
             tooltip: l.homeRefreshSub,
             busy: s.updating,
             onTap: s.updating ? null : () => unawaited(ref.read(serversProvider.notifier).refreshGroup()),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 6),
         ],
-        _CircleAction(icon: Icons.add_rounded, tooltip: l.subsAdd, primary: true, onTap: onAdd),
+        _HeaderIconButton(icon: Icons.add_rounded, tooltip: l.subsAdd, indigo: true, onTap: onAdd),
       ],
     );
   }
 }
 
-class _CircleAction extends StatelessWidget {
-  const _CircleAction({required this.icon, required this.tooltip, this.primary = false, this.busy = false, this.onTap});
+class _HeaderIconButton extends StatelessWidget {
+  const _HeaderIconButton({
+    required this.icon,
+    required this.tooltip,
+    this.indigo = false,
+    this.busy = false,
+    this.onTap,
+  });
 
   final IconData icon;
   final String tooltip;
-  final bool primary;
+  final bool indigo;
   final bool busy;
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    return Tooltip(
-      message: tooltip,
-      child: Semantics(
-        button: true,
-        label: tooltip,
-        excludeSemantics: true,
-        child: Material(
-          type: MaterialType.transparency,
-          child: Ink(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: primary ? null : t.card,
-              gradient: primary
-                  ? LinearGradient(
-                      begin: AlignmentDirectional.topStart,
-                      end: AlignmentDirectional.bottomEnd,
-                      colors: [t.btn1, t.btn2],
+  Widget build(BuildContext context) => Tooltip(
+    message: tooltip,
+    child: Semantics(
+      button: true,
+      label: tooltip,
+      excludeSemantics: true,
+      child: Material(
+        type: MaterialType.transparency,
+        child: Ink(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: indigo ? const Color(0x594F46E5) : const Color(0xBA0B111E),
+            border: Border.all(color: indigo ? const Color(0x66818CF8) : const Color(0x1AFFFFFF)),
+            boxShadow: const [BoxShadow(color: Color(0x80000000), blurRadius: 14, offset: Offset(0, 4))],
+          ),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onTap,
+            child: Center(
+              child: busy
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF7DD3FC)),
                     )
-                  : null,
-              border: Border.all(color: primary ? const Color(0x33FFFFFF) : t.line2.withValues(alpha: .72)),
+                  : Icon(icon, size: 19, color: indigo ? Colors.white : const Color(0xFFE2E8F0)),
             ),
-            child: InkWell(
-              customBorder: const CircleBorder(),
-              onTap: onTap,
-              child: Center(
-                child: busy
-                    ? SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: t.tx),
-                      )
-                    : Icon(icon, size: 22, color: primary ? t.btx : t.tx2),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// 3-column glass telemetry bar: ↓ Download | ↑ Upload | Tap-to-Ping (`activePingProvider`).
+class _TelemetryBar extends ConsumerWidget {
+  const _TelemetryBar();
+
+  Future<void> _onPingTap(WidgetRef ref) async {
+    if (ref.read(fabSettingsProvider).haptic) unawaited(HapticFeedback.selectionClick());
+    await ref.read(activePingProvider.notifier).measure();
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    final lang = context.lang;
+    final fa = lang == 'fa';
+    final digits = ref.watch(digitsProvider);
+    final status = ref.watch(tunnelProvider);
+    final servers = ref.watch(serversProvider);
+    final activePing = ref.watch(activePingProvider);
+
+    final connected = status.state == TunnelState.connected;
+    final checked = connected && status.verified;
+    final live = checked && status.trafficAvailable;
+    const dash = '—';
+    String rate(int v) => l.cfgPerSecond(formatBytes(v, lang: lang, digits: digits));
+
+    final row = servers.selected ?? servers.liveAuto;
+    final rowMs = (row?.lastDelayMs != null && row!.lastDelayMs! > 0)
+        ? row.lastDelayMs
+        : ((row?.lastTcpMs != null && row!.lastTcpMs! > 0) ? row.lastTcpMs : null);
+    final validMs = activePing.failed ? null : (activePing.validMs ?? rowMs);
+    final pingText = activePing.busy
+        ? '…'
+        : activePing.failed
+        ? dash
+        : validMs != null
+        ? l.serversMs(localizeDigits('$validMs', lang, digits))
+        : l.fabPing;
+    final pingColor = activePing.busy
+        ? const Color(0xFF7DD3FC)
+        : activePing.failed
+        ? ThemeTokens.err
+        : validMs == null
+        ? const Color(0xFF34D399)
+        : switch (pingClassOf(validMs)) {
+            PingClass.good => const Color(0xFF34D399),
+            PingClass.medium => ThemeTokens.warn,
+            PingClass.bad => ThemeTokens.err,
+          };
+
+    return _GlassPanel(
+      radius: 18,
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+      child: Row(
+        children: [
+          Expanded(
+            child: _TelemetryCell(
+              arrow: '↓',
+              arrowColor: const Color(0xFF34D399),
+              label: fa ? 'دانلود' : 'Down',
+              value: live ? rate(status.downlink) : (checked ? dash : rate(0)),
+              valueColor: const Color(0xFFF1F5F9),
+            ),
+          ),
+          Container(width: 1, height: 26, color: const Color(0x14FFFFFF)),
+          Expanded(
+            child: _TelemetryCell(
+              arrow: '↑',
+              arrowColor: const Color(0xFF818CF8),
+              label: fa ? 'آپلود' : 'Up',
+              value: live ? rate(status.uplink) : (checked ? dash : rate(0)),
+              valueColor: const Color(0xFFF1F5F9),
+            ),
+          ),
+          Container(width: 1, height: 26, color: const Color(0x14FFFFFF)),
+          Expanded(
+            child: Semantics(
+              key: const Key('capsule-ping-btn'),
+              button: true,
+              label: l.fabPing,
+              excludeSemantics: true,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => unawaited(_onPingTap(ref)),
+                child: _TelemetryCell(
+                  label: fa ? 'تست پینگ' : 'Ping test',
+                  value: pingText,
+                  valueColor: pingColor,
+                  busy: activePing.busy,
+                ),
               ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TelemetryCell extends StatelessWidget {
+  const _TelemetryCell({
+    this.arrow,
+    this.arrowColor,
+    required this.label,
+    required this.value,
+    required this.valueColor,
+    this.busy = false,
+  });
+
+  final String? arrow;
+  final Color? arrowColor;
+  final String label;
+  final String value;
+  final Color valueColor;
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 4),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (arrow != null) ...[
+              Text(
+                arrow!,
+                style: TextStyle(color: arrowColor, fontSize: 10.5, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(width: 3),
+            ],
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 10.5, height: 1.2, fontWeight: FontWeight.w500),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 3),
+        if (busy)
+          const SizedBox(
+            width: 13,
+            height: 13,
+            child: CircularProgressIndicator(strokeWidth: 1.9, color: Color(0xFF7DD3FC)),
+          )
+        else
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: Text(
+                value,
+                maxLines: 1,
+                style: TextStyle(
+                  color: valueColor,
+                  fontSize: 12.5,
+                  height: 1.2,
+                  fontWeight: FontWeight.w700,
+                  fontFeatures: tabular,
+                ),
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
+/// Compact frosted quota progress bar matching the NOX flat-map footer card.
+class _CompactQuotaBar extends ConsumerWidget {
+  const _CompactQuotaBar({required this.sub});
+
+  final SubscriptionRow sub;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    final lang = context.lang;
+    final fa = lang == 'fa';
+    final digits = ref.watch(digitsProvider);
+    final now = DateTime.now();
+
+    final used = sub.usage.used;
+    final total = sub.usage.total;
+    final unlimitedData = sub.usage.unlimitedData || total == null || total <= 0;
+    final remainingBytes = (!unlimitedData && used != null) ? math.max(0, total - used) : null;
+    final remainingRatio = (!unlimitedData && remainingBytes != null) ? (remainingBytes / total).clamp(0.0, 1.0) : 1.0;
+    final days = daysLeft(sub, now);
+    final low = runningOut(sub, now);
+
+    final remainingText = unlimitedData
+        ? '∞'
+        : remainingBytes != null
+        ? formatBytesCompact(remainingBytes, lang: lang, digits: digits)
+        : l.detailsUnknown;
+    final totalText = unlimitedData
+        ? l.subsUnlimited
+        : fa
+        ? 'از ${formatBytesCompact(total, lang: lang, digits: digits)}'
+        : 'of ${formatBytesCompact(total, lang: lang, digits: digits)}';
+    final daysChip = sub.usage.unlimitedTime
+        ? l.subsNoExpiry
+        : days == null
+        ? null
+        : days < 0
+        ? l.subsExpired
+        : l.subsDaysLeft(days);
+
+    final r = BorderRadius.circular(18);
+    return Material(
+      key: const Key('home-quota-bar'),
+      type: MaterialType.transparency,
+      child: Ink(
+        decoration: BoxDecoration(
+          borderRadius: r,
+          color: const Color(0xBA0B111E),
+          border: Border.all(color: low ? ThemeTokens.warn.withValues(alpha: .42) : const Color(0x17FFFFFF)),
+          boxShadow: const [BoxShadow(color: Color(0x99000000), blurRadius: 20, offset: Offset(0, 6))],
+        ),
+        child: InkWell(
+          borderRadius: r,
+          onTap: () => Navigator.of(
+            context,
+          ).push(MaterialPageRoute<void>(builder: (_) => SubscriptionDetailScreen(subscriptionId: sub.id))),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(
+                              text: fa ? 'حجم باقیمانده: ' : 'Remaining: ',
+                              style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11.5),
+                            ),
+                            TextSpan(
+                              text: remainingText,
+                              style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800),
+                            ),
+                            TextSpan(
+                              text: ' $totalText',
+                              style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11.5),
+                            ),
+                          ],
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (daysChip != null) ...[
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: low ? ThemeTokens.warn.withValues(alpha: .16) : const Color(0x266366F1),
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                        child: Text(
+                          localizeDigits(daysChip, lang, digits),
+                          style: TextStyle(
+                            color: low ? ThemeTokens.warn : const Color(0xFFA5B4FC),
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w600,
+                            fontFeatures: tabular,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 8),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(99),
+                  child: Container(
+                    height: 6,
+                    color: const Color(0x14FFFFFF),
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: FractionallySizedBox(
+                        widthFactor: remainingRatio.clamp(0.04, 1.0),
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(99),
+                            gradient: LinearGradient(
+                              begin: AlignmentDirectional.centerStart,
+                              end: AlignmentDirectional.centerEnd,
+                              colors: low
+                                  ? const [ThemeTokens.warn, ThemeTokens.err]
+                                  : const [Color(0xFF6366F1), Color(0xFF8B5CF6), Color(0xFF34D399)],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -375,7 +1027,7 @@ class _ErrorBox extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: const Color(0x29AE4F41),
+        color: const Color(0x38AE4F41),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: const Color(0x8CAE4F41)),
       ),
@@ -413,39 +1065,42 @@ class _EmptyCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
-    final t = context.tokens;
-    return AppCard(
-      highlighted: true,
-      onTap: () => ref.read(shellTabProvider.notifier).go(serversTab),
+    return _GlassPanel(
+      radius: 22,
+      borderColor: const Color(0x38818CF8),
+      padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               Container(
-                width: 44,
-                height: 44,
+                width: 40,
+                height: 40,
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(14),
-                  color: t.a2.withValues(alpha: .16),
-                  border: Border.all(color: t.line2),
+                  borderRadius: BorderRadius.circular(12),
+                  color: const Color(0x2E6366F1),
+                  border: Border.all(color: const Color(0x4D818CF8)),
                 ),
-                child: Icon(Icons.public_rounded, color: t.tx, size: 22),
+                child: const Icon(Icons.public_rounded, color: Color(0xFFA5B4FC), size: 20),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(l.cfgChooseServer, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
+                    Text(
+                      l.cfgChooseServer,
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14.5),
+                    ),
                     const SizedBox(height: 2),
-                    Text(l.cfgChooseServerBody, style: Theme.of(context).textTheme.bodySmall),
+                    Text(l.cfgChooseServerBody, style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 12)),
                   ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           Row(
             children: [
               if (ref.watch(shopEnabledProvider)) ...[
