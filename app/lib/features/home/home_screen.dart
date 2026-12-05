@@ -22,7 +22,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../ui/widgets.dart';
 import '../config/add_sheet.dart';
 import '../settings/logs_screen.dart';
-import '../shell/shell.dart' show serversTab, shellTabProvider, shopTab;
+import '../shell/shell.dart' show shellTabProvider, shopTab;
 import '../subscriptions/subscriptions_screen.dart';
 import '../subscriptions/usage_card.dart' show daysLeft, runningOut;
 import 'config_box.dart' show configBoxCountry;
@@ -220,7 +220,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     final mapBadge = [
       if (showIp && checked && status.ipAfter != null) status.ipAfter!,
-      if (country != null) country,
+      ?country,
     ].join(' • ');
 
     final error = tunnelErrorText(

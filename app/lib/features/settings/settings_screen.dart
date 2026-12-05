@@ -6,7 +6,6 @@ import '../../core/probe/probe_settings.dart' show PingMode;
 import '../../core/routing/net_controller.dart';
 import '../../core/routing/net_settings.dart' show RoutingMode;
 import '../../core/theme/app_theme.dart';
-import '../../core/theme/tokens.dart';
 import '../../ui/widgets.dart';
 import 'group_page.dart';
 import 'settings_registry.dart';
