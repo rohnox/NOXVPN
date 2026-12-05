@@ -63,11 +63,15 @@ jobs:
     outputs:
       version_name: ${{ steps.meta.outputs.name }}
       version_code: ${{ steps.meta.outputs.code }}
+      release_tag: ${{ steps.meta.outputs.tag }}
     defaults:
       run:
         working-directory: app
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
 
       - name: Free disk space on runner
         run: |
@@ -303,12 +307,34 @@ jobs:
       - name: Name and version
         id: meta
         run: |
+          set -euo pipefail
           prefix=$(dart run tool/apply_brand.dart --print file_prefix)
-          name=$(sed -n 's/^version: *\([0-9.]*\)+.*/\1/p' pubspec.yaml)
+          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            name="${GITHUB_REF_NAME#v}"
+            name="${name%%-*}"
+            tag="${GITHUB_REF_NAME}"
+          else
+            name=$(sed -n 's/^version: *\([0-9.]*\)+.*/\1/p' pubspec.yaml)
+            # Safety net: if a commit was pushed without the local hook (e.g. GitHub Web UI)
+            # and v<name> already tags an older commit, bump PATCH until an unused SemVer tag is found.
+            while git rev-parse -q --verify "refs/tags/v${name}" >/dev/null 2>&1; do
+              existing_sha=$(git rev-list -n 1 "refs/tags/v${name}")
+              if [ "$existing_sha" = "$GITHUB_SHA" ]; then
+                break
+              fi
+              name=$(printf '%s\n' "$name" | awk -F'.' '{printf "%d.%d.%d", $1+0, $2+0, $3+1}')
+            done
+            if git rev-parse -q --verify "refs/tags/v${name}" >/dev/null 2>&1; then
+              tag="v${name}-b${GITHUB_RUN_NUMBER}"
+            else
+              tag="v${name}"
+            fi
+          fi
           code=$(( GITHUB_RUN_NUMBER + VERSION_CODE_OFFSET ))
           echo "prefix=$prefix" >> "$GITHUB_OUTPUT"
           echo "name=$name" >> "$GITHUB_OUTPUT"
           echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
       - name: Build Android APKs (Universal + 3 split ABIs)
         # Builds 4 release APKs: universal (all ABIs) + arm64-v8a + armeabi-v7a + x86_64.
@@ -411,13 +437,8 @@ jobs:
       - name: Determine release tag and title
         id: rel
         run: |
-          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
-            tag="${{ github.ref_name }}"
-            title="${{ github.ref_name }}"
-          else
-            tag="v${{ needs.build.outputs.version_name }}-b${{ github.run_number }}"
-            title="v${{ needs.build.outputs.version_name }} (Build ${{ github.run_number }})"
-          fi
+          tag="${{ needs.build.outputs.release_tag }}"
+          title="v${{ needs.build.outputs.version_name }} (Build ${{ github.run_number }})"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "title=$title" >> "$GITHUB_OUTPUT"
       - uses: softprops/action-gh-release@v2

@@ -229,6 +229,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       tried: localizeDigits('${status.triedCount ?? 0}', context.lang, ref.watch(digitsProvider)),
     );
     final announceSub = servers.groupSubscriptions.where((s) => (s.announce ?? '').isNotEmpty).firstOrNull;
+    final topInset = MediaQuery.paddingOf(context).top;
     final menu = MediaQuery.paddingOf(context).bottom;
     void openAdd() => unawaited(showAddSheet(context, ref));
 
@@ -309,7 +310,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             final landscape = c.maxWidth > c.maxHeight && c.maxHeight < 520;
             if (landscape) {
               return SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(18, 10, 18, menu + 14),
+                padding: EdgeInsets.fromLTRB(18, topInset + 10, 18, menu + 14),
                 child: Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 2 * _homeMaxWidth),
@@ -344,7 +345,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             // Floating button mode (optional user setting): keep hero card near top so draggable FAB sits below it.
             if (fab.useFloating) {
               return SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(18, 10, 18, menu + 18),
+                padding: EdgeInsets.fromLTRB(18, topInset + 10, 18, menu + 18),
                 child: Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 460),
@@ -374,7 +375,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
             if (compact) {
               return SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(16, 8, 16, menu + 10),
+                padding: EdgeInsets.fromLTRB(16, topInset + 8, 16, menu + 10),
                 child: Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 460),
@@ -397,7 +398,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             // Full-height locked layout (matching the NOX flat-map composition):
             // Top header pinned at top · Connect Orb centered under the green map pin · Lower cards pinned above bottom nav.
             return Padding(
-              padding: EdgeInsets.fromLTRB(16, 10, 16, menu + 10),
+              padding: EdgeInsets.fromLTRB(16, topInset + 10, 16, menu + 10),
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 460),

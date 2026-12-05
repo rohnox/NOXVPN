@@ -121,12 +121,12 @@ void resetPingClient() {
   _sharedPingClient = null;
 }
 
-/// One real delay measurement to [url] through the current path: uses a keep-alive HTTP client
-/// so repeat pings measure true single-RTT latency instead of paying a cold DNS+TLS handshake
-/// every tap. If a pooled keep-alive socket was closed by an intermediate proxy/NAT, automatically
-/// retries once on a fresh socket instead of falsely reporting failure.
+/// One real delay measurement to [url] (v2rayNG `generate_204` style) through the current path:
+/// uses a keep-alive HTTP client with redirects disabled so repeat pings measure true single-RTT
+/// latency without captive-portal false positives. If a pooled keep-alive socket was closed by an
+/// intermediate proxy/NAT, automatically retries once on a fresh socket.
 /// Returns ms until response headers arrive, or null on timeout/error.
-Future<int?> measureDelay(String url, {Duration timeout = const Duration(seconds: 7)}) async {
+Future<int?> measureDelay(String url, {Duration timeout = const Duration(seconds: 6)}) async {
   final uri = Uri.parse(url);
   for (var attempt = 0; attempt < 2; attempt++) {
     final reused = _sharedPingClient != null;
@@ -134,11 +134,15 @@ Future<int?> measureDelay(String url, {Duration timeout = const Duration(seconds
     final sw = Stopwatch()..start();
     try {
       final req = await client.getUrl(uri).timeout(timeout);
+      req.followRedirects = false;
       req.persistentConnection = true;
+      req.headers.set(HttpHeaders.userAgentHeader, 'curl/8');
+      req.headers.set(HttpHeaders.acceptHeader, '*/*');
       final res = await req.close().timeout(timeout);
       sw.stop();
       await res.drain<void>().timeout(timeout);
-      return res.statusCode < 500 ? sw.elapsedMilliseconds : null;
+      final ok = res.statusCode == 204 || (res.statusCode >= 200 && res.statusCode < 400);
+      return ok ? sw.elapsedMilliseconds : null;
     } on Object {
       resetPingClient();
       // Only retry immediately when a previously pooled keep-alive socket went stale.

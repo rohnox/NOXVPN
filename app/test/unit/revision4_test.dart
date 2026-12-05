@@ -281,7 +281,7 @@ void main() {
       platform.probeResult = const {'s0': 700, 's1': 120};
       final picked = await ctl.pickFastest(g);
       expect(picked!.id, rows[1].id);
-      expect(platform.calls.where((x) => x == 'probe:probe').length, rows.length, reason: 'probed sequentially one-by-one');
+      expect(platform.calls.where((x) => x == 'probe:probe').length, 1, reason: 'batched in one v2rayNG-style probe');
       expect(c.read(serversProvider).group, g);
       expect(c.read(serversProvider).selectedId, rows[1].id);
     });

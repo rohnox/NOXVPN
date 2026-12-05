@@ -151,7 +151,7 @@ class _FlatWorldMapState extends ConsumerState<FlatWorldMap> with TickerProvider
               },
             ),
           ),
-          // Top & bottom vignette + subtle radial edge darkening for crisp readability
+          // Smooth top & bottom vignette melting seamlessly into the obsidian top edge & footer
           const IgnorePointer(
             child: DecoratedBox(
               decoration: BoxDecoration(
@@ -159,13 +159,14 @@ class _FlatWorldMapState extends ConsumerState<FlatWorldMap> with TickerProvider
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    Color(0xDB060A12),
-                    Color(0x16060A12),
-                    Color(0x04060A12),
+                    Color(0xFF060A12),
                     Color(0xCC060A12),
+                    Color(0x2E060A12),
+                    Color(0x00060A12),
+                    Color(0xC2060A12),
                     Color(0xFA060A12),
                   ],
-                  stops: [0.0, 0.16, 0.50, 0.78, 1.0],
+                  stops: [0.0, 0.08, 0.19, 0.42, 0.76, 1.0],
                 ),
               ),
             ),

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -6,7 +8,9 @@ import '../../core/probe/probe_settings.dart' show PingMode;
 import '../../core/routing/net_controller.dart';
 import '../../core/routing/net_settings.dart' show RoutingMode;
 import '../../core/theme/app_theme.dart';
+import '../../core/update/app_updater.dart';
 import '../../ui/widgets.dart';
+import 'about_screen.dart' show packageInfoProvider;
 import 'group_page.dart';
 import 'settings_registry.dart';
 
@@ -23,11 +27,50 @@ class SettingsScreen extends ConsumerStatefulWidget {
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   final _search = TextEditingController();
+  bool _checkingUpdate = false;
 
   @override
   void dispose() {
     _search.dispose();
     super.dispose();
+  }
+
+  Future<void> _checkUpdateManual() async {
+    if (_checkingUpdate) return;
+    setState(() => _checkingUpdate = true);
+    final info = await checkForAppUpdate(ref, manual: true);
+    if (!mounted) return;
+    setState(() => _checkingUpdate = false);
+    final fa = context.lang == 'fa';
+    if (info == null) {
+      ScaffoldMessenger.maybeOf(context)
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              fa
+                  ? 'امکان بررسی بروزرسانی نبود؛ اتصال اینترنت را بررسی کنید.'
+                  : 'Could not check for updates right now.',
+            ),
+          ),
+        );
+      return;
+    }
+    if (info.hasUpdate) {
+      await showAppUpdateSheet(context, info);
+      return;
+    }
+    ScaffoldMessenger.maybeOf(context)
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            fa
+                ? 'شما از آخرین نسخه برنامه استفاده می‌کنید (v${info.currentVersion})'
+                : 'You are on the latest version (v${info.currentVersion})',
+          ),
+        ),
+      );
   }
 
   @override
@@ -224,6 +267,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       ),
                       glassCard([for (final g in sections[i].$2) groupTile(g)]),
                     ],
+                    const SizedBox(height: 14),
+                    _CheckUpdateCard(
+                      checking: _checkingUpdate,
+                      version: ref.watch(packageInfoProvider).value?.version,
+                      onTap: () => unawaited(_checkUpdateManual()),
+                    ),
                   ] else if (entries.isEmpty && groups.isEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: 18),
@@ -321,6 +370,98 @@ class _QuickStatChip extends StatelessWidget {
                       color: emerald ? const Color(0xFF6EE7B7) : Colors.white,
                       fontFeatures: tabular,
                     ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CheckUpdateCard extends StatelessWidget {
+  const _CheckUpdateCard({required this.checking, required this.version, required this.onTap});
+
+  final bool checking;
+  final String? version;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final fa = context.lang == 'fa';
+    final verLabel = version == null || version!.isEmpty ? '' : 'v$version · ';
+    final r = BorderRadius.circular(22);
+    return Material(
+      key: const Key('settings-check-update'),
+      type: MaterialType.transparency,
+      child: Ink(
+        decoration: BoxDecoration(
+          borderRadius: r,
+          color: const Color(0xBA0B111E),
+          border: Border.all(color: const Color(0x3310B981)),
+          boxShadow: const [BoxShadow(color: Color(0x8C000000), blurRadius: 20, offset: Offset(0, 6))],
+        ),
+        child: InkWell(
+          borderRadius: r,
+          onTap: checking ? null : onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+            child: Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(13),
+                    color: const Color(0x1F10B981),
+                    border: Border.all(color: const Color(0x4D34D399)),
+                  ),
+                  child: checking
+                      ? const Center(
+                          child: SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF34D399)),
+                          ),
+                        )
+                      : const Icon(Icons.system_update_rounded, color: Color(0xFF34D399), size: 20),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        fa ? 'بررسی بروزرسانی برنامه و هسته‌ها' : 'Check for app & core updates',
+                        style: const TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w800),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '$verLabel$bundledCoresLabel',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Color(0xFF94A3B8),
+                          fontSize: 11,
+                          fontFeatures: tabular,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: const Color(0x1F10B981),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: const Color(0x4034D399)),
+                  ),
+                  child: Text(
+                    checking ? '…' : (fa ? 'بررسی' : 'Check'),
+                    style: const TextStyle(color: Color(0xFF6EE7B7), fontSize: 11.5, fontWeight: FontWeight.w700),
                   ),
                 ),
               ],

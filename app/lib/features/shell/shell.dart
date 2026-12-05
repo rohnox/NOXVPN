@@ -18,6 +18,7 @@ import '../../core/stats/stats_policy.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/tunnel/tunnel_controller.dart';
+import '../../core/update/app_updater.dart';
 import '../../ui/widgets.dart';
 import '../config/import_confirm_screen.dart';
 import '../home/home_screen.dart';
@@ -100,6 +101,7 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
       await ref.read(serversProvider.notifier).reload();
       unawaited(ref.read(serversProvider.notifier).refreshOnOpen());
       unawaited(_checkOrders());
+      unawaited(_checkAppUpdate());
       try {
         final initial = await _intentChannel.invokeMethod<String>('initial');
         if (initial != null && initial.isNotEmpty) _openImport(initial);
@@ -168,6 +170,12 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
     Navigator.of(context).push(MaterialPageRoute<bool>(builder: (_) => ImportConfirmScreen(text: text)));
   }
 
+  Future<void> _checkAppUpdate() async {
+    final info = await checkForAppUpdate(ref, manual: false);
+    if (!mounted || info == null || !info.hasUpdate) return;
+    await showAppUpdateSheet(context, info);
+  }
+
   void _needServer() {
     ref.read(shellTabProvider.notifier).go(serversTab);
     ScaffoldMessenger.maybeOf(context)
@@ -218,6 +226,7 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
                   child: MediaQuery(
                     data: inner.copyWith(padding: inner.padding.copyWith(bottom: navRoom)),
                     child: SafeArea(
+                      top: tab != homeTab,
                       bottom: false,
                       // hidden tabs keep their state but stop animating (battery)
                       child: IndexedStack(

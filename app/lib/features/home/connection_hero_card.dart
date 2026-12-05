@@ -5,17 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/fab/fab_logic.dart' show PingClass, pingClassOf;
 import '../../core/flags/country.dart';
-import '../../core/format/formatters.dart';
-import '../../core/probe/live_ping.dart';
 import '../../core/servers/openvpn_core.dart';
 import '../../core/servers/server_name.dart';
 import '../../core/servers/servers_controller.dart';
 import '../../core/settings/home_settings.dart';
-import '../../core/settings/providers.dart';
 import '../../core/theme/app_theme.dart' show tabular;
-import '../../core/theme/tokens.dart';
 import '../../core/tunnel/tunnel_controller.dart';
 import '../../core/tunnel/tunnel_state.dart';
 import '../../ui/widgets.dart';
@@ -24,22 +19,19 @@ import 'config_box.dart' show configBoxCountry;
 import 'quick_server_sheet.dart';
 
 /// Polished NOX flat-flag config card:
-/// - Real bundled SVG flag smoothly feathered via [ShaderMask] on the end 62% (zero harsh cut!)
-/// - Balanced dark readability scrim so both flag colors and foreground text/badges pop cleanly
-/// - Single-line server title, single-line protocol/IP metadata, single-line frosted ping badge
+/// - Real bundled SVG flag smoothly feathered via [ShaderMask] on the end 62% (zero harsh cut)
+/// - Balanced dark readability scrim so both flag colors and foreground text pop cleanly
+/// - Single-line server title + single-line protocol/IP metadata (ping lives in the telemetry bar below)
 /// - Prominent Indigo-glass server-switcher icon button (`Icons.swap_horiz_rounded`) opening
-///   [showQuickServerSheet] so users immediately recognize they can switch servers
+///   [showQuickServerSheet]
 class ConnectionHeroCard extends ConsumerWidget {
   const ConnectionHeroCard({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
-    final lang = context.lang;
-    final digits = ref.watch(digitsProvider);
     final status = ref.watch(tunnelProvider);
     final s = ref.watch(serversProvider);
-    final activePing = ref.watch(activePingProvider);
     final showIp = ref.watch(showExitIpProvider);
     final row = s.selected ?? s.liveAuto;
     final connected = status.state == TunnelState.connected;
@@ -64,30 +56,6 @@ class ConnectionHeroCard extends ConsumerWidget {
           ].join(' · ');
 
     final ip = checked ? status.ipAfter : null;
-    const dash = '—';
-
-    final rowMs = (row?.lastDelayMs != null && row!.lastDelayMs! > 0)
-        ? row.lastDelayMs
-        : ((row?.lastTcpMs != null && row!.lastTcpMs! > 0) ? row.lastTcpMs : null);
-    final ms = activePing.failed ? null : (activePing.validMs ?? rowMs);
-    final pingText = activePing.busy
-        ? '…'
-        : activePing.failed
-        ? dash
-        : ms == null
-        ? dash
-        : l.serversMs(localizeDigits('$ms', lang, digits));
-    final pingColor = activePing.busy
-        ? const Color(0xFF7DD3FC)
-        : activePing.failed
-        ? ThemeTokens.err
-        : ms == null
-        ? const Color(0xFF94A3B8)
-        : switch (pingClassOf(ms)) {
-            PingClass.good => const Color(0xFF34D399),
-            PingClass.medium => ThemeTokens.warn,
-            PingClass.bad => ThemeTokens.err,
-          };
 
     final dotColor = connected
         ? const Color(0xFF34D399)
@@ -117,7 +85,7 @@ class ConnectionHeroCard extends ConsumerWidget {
               constraints: const BoxConstraints(minHeight: 74),
               child: Stack(
                 children: [
-                  // Smoothly feathered real SVG flag on the end 62% (zero harsh seam!)
+                  // Smoothly feathered real SVG flag on the end 62% (zero harsh seam)
                   if (cc != null)
                     Positioned.fill(
                       child: Align(
@@ -170,8 +138,8 @@ class ConnectionHeroCard extends ConsumerWidget {
                             colors: [
                               Color(0xD9080D18),
                               Color(0xB3080D18),
-                              Color(0x66080D18),
-                              Color(0x47080D18),
+                              Color(0x59080D18),
+                              Color(0x38080D18),
                             ],
                             stops: [0.0, 0.45, 0.78, 1.0],
                           ),
@@ -193,9 +161,9 @@ class ConnectionHeroCard extends ConsumerWidget {
                       ),
                     ),
                   ),
-                  // Foreground content
+                  // Foreground content: server title & metadata + clean Indigo server-switch icon
                   Padding(
-                    padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 11, 12),
+                    padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 12, 12),
                     child: Row(
                       children: [
                         Expanded(
@@ -303,62 +271,27 @@ class ConnectionHeroCard extends ConsumerWidget {
                             ],
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        // End controls: crisp single-line ping badge + prominent Indigo server-switch icon
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            GestureDetector(
-                              key: const Key('hero-ping-cell'),
-                              behavior: HitTestBehavior.opaque,
-                              onTap: () => unawaited(ref.read(activePingProvider.notifier).measure()),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xBF060A12),
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(color: pingColor.withValues(alpha: .42)),
-                                ),
-                                child: Directionality(
-                                  textDirection: TextDirection.ltr,
-                                  child: Text(
-                                    pingText,
-                                    maxLines: 1,
-                                    softWrap: false,
-                                    style: TextStyle(
-                                      color: pingColor,
-                                      fontSize: 11.5,
-                                      height: 1.1,
-                                      fontWeight: FontWeight.w700,
-                                      fontFeatures: tabular,
-                                    ),
-                                  ),
-                                ),
-                              ),
+                        const SizedBox(width: 10),
+                        Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(12),
+                            gradient: const LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [Color(0xC24F46E5), Color(0xC26D5CE8)],
                             ),
-                            const SizedBox(width: 7),
-                            Container(
-                              width: 34,
-                              height: 34,
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(11),
-                                gradient: const LinearGradient(
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                  colors: [Color(0xB84F46E5), Color(0xB86D5CE8)],
-                                ),
-                                border: Border.all(color: const Color(0x8C818CF8), width: 1.1),
-                                boxShadow: const [
-                                  BoxShadow(color: Color(0x594F46E5), blurRadius: 10, offset: Offset(0, 2)),
-                                ],
-                              ),
-                              child: const Icon(
-                                Icons.swap_horiz_rounded,
-                                size: 19,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ],
+                            border: Border.all(color: const Color(0x99818CF8), width: 1.1),
+                            boxShadow: const [
+                              BoxShadow(color: Color(0x594F46E5), blurRadius: 10, offset: Offset(0, 2)),
+                            ],
+                          ),
+                          child: const Icon(
+                            Icons.swap_horiz_rounded,
+                            size: 20,
+                            color: Colors.white,
+                          ),
                         ),
                       ],
                     ),

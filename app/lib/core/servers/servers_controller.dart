@@ -620,30 +620,42 @@ class ServersController extends Notifier<ServersState> {
       final skipOpenVpn = ref.read(openVpnFlagProvider);
 
       if (mode == PingMode.tcp) {
-        // Fast sequential TCPing (v2rayNG TCPing style): no Go core spin-up overhead.
-        for (var i = 0; i < ids.length; i++) {
-          final tcpMs = await tester.tcpPing(specs[i]);
-          await _repo.recordTest(ids[i], tcpMs: tcpMs ?? -1, clearDelay: true);
+        // Fast concurrent-batch TCPing (v2rayNG style): 6 sockets per batch, streaming UI updates.
+        const tcpBatch = 6;
+        for (var start = 0; start < ids.length; start += tcpBatch) {
+          final end = (start + tcpBatch).clamp(0, ids.length);
+          final results = await Future.wait([for (var i = start; i < end; i++) tester.tcpPing(specs[i])]);
+          for (var k = 0; k < results.length; k++) {
+            await _repo.recordTest(ids[start + k], tcpMs: results[k] ?? -1, clearDelay: true);
+          }
           await reload();
         }
       } else if (!connected) {
-        // Disconnected: probe one server at a time (sequentially) and update UI live after each server.
-        for (var i = 0; i < ids.length; i++) {
-          final tcpMs = mode == PingMode.both ? await tester.tcpPing(specs[i]) : null;
-          int delayMs;
+        // Disconnected: v2rayNG-style concurrent batches of 4 servers per core boot, streaming results live.
+        const batchSize = 4;
+        for (var start = 0; start < ids.length; start += batchSize) {
+          final end = (start + batchSize).clamp(0, ids.length);
+          final batchSpecs = specs.sublist(start, end);
+          final tcpFuture = mode == PingMode.both
+              ? Future.wait([for (final spec in batchSpecs) tester.tcpPing(spec)])
+              : null;
+          List<int> delays;
           try {
-            delayMs = await tester.realDelayOne(
-              specs[i],
-              index: i,
+            delays = await tester.realDelaysBatch(
+              batchSpecs,
+              tagOffset: start,
               anti: anti,
               protocols: protocols,
               delayUrl: delayUrl,
               skipOpenVpn: skipOpenVpn,
             );
           } on Object {
-            delayMs = -1;
+            delays = List<int>.filled(batchSpecs.length, -1);
           }
-          await _repo.recordTest(ids[i], tcpMs: tcpMs, delayMs: delayMs);
+          final tcp = tcpFuture == null ? null : await tcpFuture;
+          for (var k = 0; k < batchSpecs.length; k++) {
+            await _repo.recordTest(ids[start + k], tcpMs: tcp?[k], delayMs: delays[k]);
+          }
           await reload();
         }
       } else {

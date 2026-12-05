@@ -1,0 +1,93 @@
+#!/bin/sh
+# Automatic Semantic Versioning (MAJOR.MINOR.PATCH+BUILD) for NOXVPN.
+# Triggered automatically after every local `git commit` when `core.hooksPath` is `.githooks`.
+#
+# Versioning rules (based on commit message):
+#   - `BREAKING CHANGE:`, `major:`, `feat!:`, `fix!:` -> MAJOR (+1.0.0)
+#   - `feat:`, `feat(...):`, `minor:`                 -> MINOR (+0.1.0)
+#   - Any other commit (`fix:`, file path, Persian)   -> PATCH (+0.0.1)
+#   - Build number (`+N`) always increments by +1.
+#
+# Safe skips:
+#   - Recursive amend call (`NOXVPN_VERSION_BUMPING=1`)
+#   - Merge commits (more than 1 parent) or active rebase
+#   - Commits that already modified `app/pubspec.yaml` manually
+#   - Unstaged local edits already present in `app/pubspec.yaml`
+#   - Commit messages containing `[no-bump]` or `[skip bump]`
+
+set -eu
+
+[ "${NOXVPN_VERSION_BUMPING:-}" = "1" ] && exit 0
+
+repo_root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+git_dir=$(git rev-parse --git-dir 2>/dev/null) || exit 0
+cd "$repo_root"
+
+# Skip during rebase operations
+if [ -d "$git_dir/rebase-merge" ] || [ -d "$git_dir/rebase-apply" ]; then
+  exit 0
+fi
+
+pubspec="app/pubspec.yaml"
+[ -f "$pubspec" ] || exit 0
+
+# Skip merge commits (HEAD has >1 parent)
+parent_count=$(git rev-list --parents -n 1 HEAD | awk '{print NF - 1}')
+[ "$parent_count" -gt 1 ] && exit 0
+
+# Skip if commit message explicitly opts out
+msg=$(git log -1 --pretty=%B)
+case "$msg" in
+  *"[no-bump]"*|*"[skip bump]"*) exit 0 ;;
+esac
+
+# Skip if app/pubspec.yaml was already modified in this commit (respect manual version bumps)
+if git diff-tree --no-commit-id --name-only -r --root HEAD | grep -qx "$pubspec"; then
+  exit 0
+fi
+
+# Skip if app/pubspec.yaml has unstaged local modifications
+if ! git diff --quiet -- "$pubspec"; then
+  exit 0
+fi
+
+# Determine SemVer bump type from commit message
+subject=$(git log -1 --pretty=%s)
+bump="patch"
+if printf '%s\n' "$msg" | grep -Eqi '(^|[[:space:]])BREAKING[ -]CHANGE:|^(major|breaking)(\([^)]*\))?:|^[a-zA-Z]+(\([^)]*\))?!:'; then
+  bump="major"
+elif printf '%s\n' "$subject" | grep -Eqi '^(feat|minor)(\([^)]*\))?:'; then
+  bump="minor"
+fi
+
+current=$(awk '{gsub(/\r/, "")} /^version:[[:space:]]*[0-9]+\.[0-9]+\.[0-9]+\+[0-9]+/ {print $2; exit}' "$pubspec")
+[ -n "$current" ] || exit 0
+
+next=$(printf '%s\n' "$current" | awk -F'[.+]' -v kind="$bump" '
+  {
+    maj = $1 + 0; min = $2 + 0; pat = $3 + 0; bld = $4 + 1;
+    if (kind == "major") { maj += 1; min = 0; pat = 0; }
+    else if (kind == "minor") { min += 1; pat = 0; }
+    else { pat += 1; }
+    printf "%d.%d.%d+%d", maj, min, pat, bld;
+  }
+')
+[ -n "$next" ] || exit 0
+
+tmp="${pubspec}.ver.tmp"
+awk -v newver="$next" '
+  { sub(/\r$/, "") }
+  !done && /^version:[[:space:]]*[0-9]+\.[0-9]+\.[0-9]+\+[0-9]+/ {
+    print "version: " newver;
+    done = 1;
+    next;
+  }
+  { print }
+' "$pubspec" > "$tmp"
+
+mv "$tmp" "$pubspec"
+
+git add "$pubspec"
+NOXVPN_VERSION_BUMPING=1 git commit --amend --no-edit --no-verify >/dev/null 2>&1 || exit 0
+
+printf '[nox-version] %s -> %s (%s)\n' "$current" "$next" "$bump"

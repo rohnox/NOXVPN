@@ -54,10 +54,49 @@ class ServerTester {
       ),
       xray: buildXrayConfig([spec], bridge),
       group: probeTag,
-      timeoutMs: 8000,
+      timeoutMs: 6000,
     );
     final d = r[serverTag(index)];
     return (d != null && d > 0) ? d : -1;
+  }
+
+  /// Real HTTP 204 delay for a small concurrent batch of servers when disconnected (v2rayNG
+  /// `testAllRealPing` style): boots the test core ONCE per batch instead of once per server.
+  Future<List<int>> realDelaysBatch(
+    List<ServerSpec> specs, {
+    int tagOffset = 0,
+    AntiCensor anti = const AntiCensor(),
+    ProtocolSettings protocols = const ProtocolSettings(),
+    String delayUrl = urlTestUrl,
+    bool skipOpenVpn = false,
+  }) async {
+    if (specs.isEmpty) return const [];
+    final keep = <int>[
+      for (var i = 0; i < specs.length; i++)
+        if (!(skipOpenVpn && specs[i].protocol == 'openvpn')) i,
+    ];
+    if (keep.isEmpty) return List<int>.filled(specs.length, -1);
+    final active = [for (final i in keep) specs[i]];
+    final bridge = await XrayBridge.allocate(active);
+    final r = await _platform.probe(
+      config: buildProbeConfig(
+        active,
+        xray: bridge,
+        anti: anti,
+        protocols: protocols,
+        delayUrl: delayUrl,
+        tagOffset: tagOffset,
+      ),
+      xray: buildXrayConfig(active, bridge),
+      group: probeTag,
+      timeoutMs: 6500,
+    );
+    final out = List<int>.filled(specs.length, -1);
+    for (var k = 0; k < keep.length; k++) {
+      final d = r[serverTag(tagOffset + k)];
+      out[keep[k]] = (d != null && d > 0) ? d : -1;
+    }
+    return out;
   }
 
   /// Real HTTP delay through each server, measured by sing-box (urltest).
