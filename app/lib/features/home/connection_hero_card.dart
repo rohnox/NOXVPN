@@ -23,12 +23,12 @@ import '../servers/server_badges.dart' show coreLabelFor;
 import 'config_box.dart' show configBoxCountry;
 import 'quick_server_sheet.dart';
 
-/// Compact flat-flag server card matching the NOX flat-map design:
-/// - Sharp flat real SVG country flag anchored on the end 66% of the card (all 250+ countries)
-/// - Directional dark navy readability scrim (`#080D18` 96% -> 22%) for crisp text contrast
-/// - Start side: glowing status dot + bold server name + protocol/core chip + copyable Exit IP
-/// - End side: live frosted ping badge (synced with [activePingProvider]) + quick-switch chevron
-/// - Tap anywhere on the card to open [showQuickServerSheet]
+/// Polished NOX flat-flag config card:
+/// - Real bundled SVG flag smoothly feathered via [ShaderMask] on the end 62% (zero harsh cut!)
+/// - Balanced dark readability scrim so both flag colors and foreground text/badges pop cleanly
+/// - Single-line server title, single-line protocol/IP metadata, single-line frosted ping badge
+/// - Prominent Indigo-glass server-switcher icon button (`Icons.swap_horiz_rounded`) opening
+///   [showQuickServerSheet] so users immediately recognize they can switch servers
 class ConnectionHeroCard extends ConsumerWidget {
   const ConnectionHeroCard({super.key});
 
@@ -103,234 +103,268 @@ class ConnectionHeroCard extends ConsumerWidget {
       decoration: BoxDecoration(
         borderRadius: r,
         boxShadow: const [
-          BoxShadow(color: Color(0xD9000000), blurRadius: 28, offset: Offset(0, 12)),
+          BoxShadow(color: Color(0xD9000000), blurRadius: 28, offset: Offset(0, 10)),
         ],
       ),
       child: ClipRRect(
         borderRadius: r,
         child: Material(
-          color: const Color(0xFF0A101E),
+          color: const Color(0xFF0B111E),
           child: InkWell(
             borderRadius: r,
             onTap: () => unawaited(showQuickServerSheet(context)),
-            child: Stack(
-              children: [
-                // Flat real vector country flag layer anchored on the end 66% (left in RTL, right in LTR)
-                if (cc != null)
-                  Positioned.fill(
-                    child: Align(
-                      alignment: AlignmentDirectional.centerEnd,
-                      child: FractionallySizedBox(
-                        widthFactor: 0.66,
-                        heightFactor: 1,
-                        child: Opacity(
-                          opacity: 0.92,
-                          child: SvgPicture.asset(
-                            'assets/flags/${cc.toLowerCase()}.svg',
-                            fit: BoxFit.cover,
-                            placeholderBuilder: (_) => const SizedBox.shrink(),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 74),
+              child: Stack(
+                children: [
+                  // Smoothly feathered real SVG flag on the end 62% (zero harsh seam!)
+                  if (cc != null)
+                    Positioned.fill(
+                      child: Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: FractionallySizedBox(
+                          widthFactor: 0.62,
+                          heightFactor: 1,
+                          child: ShaderMask(
+                            blendMode: BlendMode.dstIn,
+                            shaderCallback: (bounds) => LinearGradient(
+                              begin: rtl ? Alignment.centerRight : Alignment.centerLeft,
+                              end: rtl ? Alignment.centerLeft : Alignment.centerRight,
+                              colors: const [
+                                Color(0x00FFFFFF),
+                                Color(0x47FFFFFF),
+                                Color(0xB8FFFFFF),
+                                Color(0xEBFFFFFF),
+                              ],
+                              stops: const [0.0, 0.28, 0.68, 1.0],
+                            ).createShader(bounds),
+                            child: SvgPicture.asset(
+                              'assets/flags/${cc.toLowerCase()}.svg',
+                              fit: BoxFit.cover,
+                              placeholderBuilder: (_) => const SizedBox.shrink(),
+                            ),
+                          ),
+                        ),
+                      ),
+                    )
+                  else
+                    const Positioned.fill(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: AlignmentDirectional.centerStart,
+                            end: AlignmentDirectional.centerEnd,
+                            colors: [Color(0xFF0B111E), Color(0xFF151C36)],
                           ),
                         ),
                       ),
                     ),
-                  )
-                else
+                  // Subtle dark glass readability veil keeping both text and flag crisp
                   const Positioned.fill(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: AlignmentDirectional.centerStart,
-                          end: AlignmentDirectional.centerEnd,
-                          colors: [Color(0xFF0B111E), Color(0xFF151C36)],
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: AlignmentDirectional.centerStart,
+                            end: AlignmentDirectional.centerEnd,
+                            colors: [
+                              Color(0xD9080D18),
+                              Color(0xB3080D18),
+                              Color(0x66080D18),
+                              Color(0x47080D18),
+                            ],
+                            stops: [0.0, 0.45, 0.78, 1.0],
+                          ),
                         ),
                       ),
                     ),
                   ),
-                // Directional dark readability scrim over the flag
-                const Positioned.fill(
-                  child: IgnorePointer(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: AlignmentDirectional.centerStart,
-                          end: AlignmentDirectional.centerEnd,
-                          colors: [
-                            Color(0xF5080D18),
-                            Color(0xE0080D18),
-                            Color(0x8F080D18),
-                            Color(0x38080D18),
-                          ],
-                          stops: [0.0, 0.44, 0.72, 1.0],
+                  // Crisp outer hairline border
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          borderRadius: r,
+                          border: Border.all(
+                            color: connected ? const Color(0x5210B981) : const Color(0x22FFFFFF),
+                            width: 1,
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-                // Crisp outer glass hairline border
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        borderRadius: r,
-                        border: Border.all(
-                          color: connected ? const Color(0x4710B981) : const Color(0x1FFFFFFF),
-                          width: 1,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                // Foreground content
-                Padding(
-                  padding: const EdgeInsetsDirectional.fromSTEB(14, 13, 12, 13),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Row(
-                              children: [
-                                Container(
-                                  width: 8,
-                                  height: 8,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: dotColor,
-                                    boxShadow: [BoxShadow(color: dotColor.withValues(alpha: .85), blurRadius: 8)],
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    title,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 14,
-                                      height: 1.25,
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 6),
-                            Row(
-                              children: [
-                                Flexible(
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  // Foreground content
+                  Padding(
+                    padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 11, 12),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Row(
+                                children: [
+                                  Container(
+                                    width: 8,
+                                    height: 8,
                                     decoration: BoxDecoration(
-                                      color: const Color(0x8C000000),
-                                      borderRadius: BorderRadius.circular(7),
-                                      border: Border.all(color: const Color(0x1AFFFFFF)),
+                                      shape: BoxShape.circle,
+                                      color: dotColor,
+                                      boxShadow: [BoxShadow(color: dotColor.withValues(alpha: .85), blurRadius: 8)],
                                     ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
                                     child: Text(
-                                      proto,
+                                      title,
                                       maxLines: 1,
+                                      softWrap: false,
                                       overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
-                                        color: Color(0xFFE2E8F0),
-                                        fontSize: 10,
+                                        color: Colors.white,
+                                        fontSize: 14,
                                         height: 1.2,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                if (showIp && ip != null) ...[
-                                  const SizedBox(width: 7),
-                                  GestureDetector(
-                                    behavior: HitTestBehavior.opaque,
-                                    onTap: () {
-                                      unawaited(Clipboard.setData(ClipboardData(text: ip)));
-                                      ScaffoldMessenger.maybeOf(context)
-                                        ?..hideCurrentSnackBar()
-                                        ..showSnackBar(SnackBar(content: Text(l.cfgCopied)));
-                                    },
-                                    child: Directionality(
-                                      textDirection: TextDirection.ltr,
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Text(
-                                            ip,
-                                            style: const TextStyle(
-                                              color: Color(0xE66EE7B7),
-                                              fontSize: 10.5,
-                                              height: 1.2,
-                                              fontWeight: FontWeight.w600,
-                                              fontFeatures: tabular,
-                                            ),
-                                          ),
-                                          const SizedBox(width: 3),
-                                          const Icon(Icons.copy_rounded, size: 10.5, color: Color(0xB36EE7B7)),
-                                        ],
+                                        fontWeight: FontWeight.w800,
                                       ),
                                     ),
                                   ),
                                 ],
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      // End controls: live ping badge + quick-switch chevron
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          GestureDetector(
-                            key: const Key('hero-ping-cell'),
-                            behavior: HitTestBehavior.opaque,
-                            onTap: () => unawaited(ref.read(activePingProvider.notifier).measure()),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-                              decoration: BoxDecoration(
-                                color: const Color(0xA6000000),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: pingColor.withValues(alpha: .35)),
                               ),
-                              child: Directionality(
-                                textDirection: TextDirection.ltr,
-                                child: Text(
-                                  pingText,
-                                  maxLines: 1,
-                                  style: TextStyle(
-                                    color: pingColor,
-                                    fontSize: 11.5,
-                                    height: 1.15,
-                                    fontWeight: FontWeight.w700,
-                                    fontFeatures: tabular,
+                              const SizedBox(height: 6),
+                              Row(
+                                children: [
+                                  Flexible(
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0x99050812),
+                                        borderRadius: BorderRadius.circular(7),
+                                        border: Border.all(color: const Color(0x1FFFFFFF)),
+                                      ),
+                                      child: Text(
+                                        proto,
+                                        maxLines: 1,
+                                        softWrap: false,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          color: Color(0xFFE2E8F0),
+                                          fontSize: 10,
+                                          height: 1.2,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  if (showIp && ip != null) ...[
+                                    const SizedBox(width: 7),
+                                    GestureDetector(
+                                      behavior: HitTestBehavior.opaque,
+                                      onTap: () {
+                                        unawaited(Clipboard.setData(ClipboardData(text: ip)));
+                                        ScaffoldMessenger.maybeOf(context)
+                                          ?..hideCurrentSnackBar()
+                                          ..showSnackBar(SnackBar(content: Text(l.cfgCopied)));
+                                      },
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0x8C050812),
+                                          borderRadius: BorderRadius.circular(7),
+                                          border: Border.all(color: const Color(0x3310B981)),
+                                        ),
+                                        child: Directionality(
+                                          textDirection: TextDirection.ltr,
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Text(
+                                                ip,
+                                                maxLines: 1,
+                                                softWrap: false,
+                                                style: const TextStyle(
+                                                  color: Color(0xFF6EE7B7),
+                                                  fontSize: 10,
+                                                  height: 1.2,
+                                                  fontWeight: FontWeight.w700,
+                                                  fontFeatures: tabular,
+                                                ),
+                                              ),
+                                              const SizedBox(width: 3),
+                                              const Icon(Icons.copy_rounded, size: 10, color: Color(0xCC6EE7B7)),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        // End controls: crisp single-line ping badge + prominent Indigo server-switch icon
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            GestureDetector(
+                              key: const Key('hero-ping-cell'),
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () => unawaited(ref.read(activePingProvider.notifier).measure()),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xBF060A12),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(color: pingColor.withValues(alpha: .42)),
+                                ),
+                                child: Directionality(
+                                  textDirection: TextDirection.ltr,
+                                  child: Text(
+                                    pingText,
+                                    maxLines: 1,
+                                    softWrap: false,
+                                    style: TextStyle(
+                                      color: pingColor,
+                                      fontSize: 11.5,
+                                      height: 1.1,
+                                      fontWeight: FontWeight.w700,
+                                      fontFeatures: tabular,
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 7),
-                          Container(
-                            width: 28,
-                            height: 28,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: const Color(0x80000000),
-                              border: Border.all(color: const Color(0x26FFFFFF)),
+                            const SizedBox(width: 7),
+                            Container(
+                              width: 34,
+                              height: 34,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(11),
+                                gradient: const LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [Color(0xB84F46E5), Color(0xB86D5CE8)],
+                                ),
+                                border: Border.all(color: const Color(0x8C818CF8), width: 1.1),
+                                boxShadow: const [
+                                  BoxShadow(color: Color(0x594F46E5), blurRadius: 10, offset: Offset(0, 2)),
+                                ],
+                              ),
+                              child: const Icon(
+                                Icons.swap_horiz_rounded,
+                                size: 19,
+                                color: Colors.white,
+                              ),
                             ),
-                            child: Icon(
-                              rtl ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
-                              size: 16,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

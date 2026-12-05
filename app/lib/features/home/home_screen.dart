@@ -219,8 +219,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final country = configBoxCountry(serverName: row?.name, checked: checked, exitCountry: status.countryAfter);
 
     final mapBadge = [
-      if (showIp && checked && status.ipAfter != null) status.ipAfter!,
       ?country,
+      if (showIp && checked && status.ipAfter != null) status.ipAfter!,
     ].join(' • ');
 
     final error = tunnelErrorText(
@@ -369,28 +369,53 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               );
             }
 
-            final orbSize = c.maxHeight < 610 ? 128.0 : 152.0;
-            final orbTopPad = c.maxHeight < 610 ? 12.0 : 38.0;
+            final compact = c.maxHeight < 580;
+            final orbSize = compact ? 124.0 : (c.maxHeight < 680 ? 138.0 : 152.0);
 
-            return SingleChildScrollView(
-              padding: EdgeInsets.fromLTRB(18, 10, 18, menu + 12),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: math.max(0, c.maxHeight - menu - 22)),
+            if (compact) {
+              return SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(16, 8, 16, menu + 10),
                 child: Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 460),
                     child: Column(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         header,
                         Padding(
-                          padding: EdgeInsets.only(top: orbTopPad, bottom: 18),
+                          padding: const EdgeInsets.only(top: 18, bottom: 16),
                           child: Center(child: ConnectOrbButton(size: orbSize)),
                         ),
                         lowerStack,
                       ],
                     ),
+                  ),
+                ),
+              );
+            }
+
+            // Full-height locked layout (matching the NOX flat-map composition):
+            // Top header pinned at top · Connect Orb centered under the green map pin · Lower cards pinned above bottom nav.
+            return Padding(
+              padding: EdgeInsets.fromLTRB(16, 10, 16, menu + 10),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 460),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      header,
+                      Expanded(
+                        child: Align(
+                          alignment: const Alignment(0, 0.24),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: ConnectOrbButton(size: orbSize),
+                          ),
+                        ),
+                      ),
+                      lowerStack,
+                    ],
                   ),
                 ),
               ),
