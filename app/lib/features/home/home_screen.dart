@@ -535,11 +535,13 @@ class _HomeTopHeader extends ConsumerWidget {
                         context,
                       ).push(MaterialPageRoute<void>(builder: (_) => SubscriptionDetailScreen(subscriptionId: sub.id)))
                     : onAdd,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
                       Stack(
                         clipBehavior: Clip.none,
                         children: [
@@ -632,14 +634,15 @@ class _HomeTopHeader extends ConsumerWidget {
                           ],
                         ),
                       ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 4),
         if (s.subscriptions.isNotEmpty) ...[
           _HeaderIconButton(
             icon: Icons.sync_rounded,
@@ -647,7 +650,6 @@ class _HomeTopHeader extends ConsumerWidget {
             busy: s.updating,
             onTap: s.updating ? null : () => unawaited(ref.read(serversProvider.notifier).refreshGroup()),
           ),
-          const SizedBox(width: 6),
         ],
         _HeaderIconButton(icon: Icons.add_rounded, tooltip: l.subsAdd, accent: true, onTap: onAdd),
       ],
@@ -681,26 +683,32 @@ class _HeaderIconButton extends StatelessWidget {
         excludeSemantics: true,
         child: Material(
           type: MaterialType.transparency,
-          child: Ink(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: accent ? t.btn1 : Color.alphaBlend(t.card, t.base2).withValues(alpha: .84),
-              border: Border.all(color: accent ? t.line2 : t.line),
-              boxShadow: const [BoxShadow(color: Color(0x80000000), blurRadius: 14, offset: Offset(0, 4))],
-            ),
+          child: SizedBox(
+            width: 48,
+            height: 48,
             child: InkWell(
               customBorder: const CircleBorder(),
               onTap: onTap,
               child: Center(
-                child: busy
-                    ? SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: t.a1),
-                      )
-                    : Icon(icon, size: 19, color: accent ? t.btx : ThemeTokens.text),
+                child: Ink(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: accent ? t.btn1 : Color.alphaBlend(t.card, t.base2).withValues(alpha: .84),
+                    border: Border.all(color: accent ? t.line2 : t.line),
+                    boxShadow: const [BoxShadow(color: Color(0x80000000), blurRadius: 14, offset: Offset(0, 4))],
+                  ),
+                  child: Center(
+                    child: busy
+                        ? SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2, color: t.a1),
+                          )
+                        : Icon(icon, size: 19, color: accent ? t.btx : ThemeTokens.text),
+                  ),
+                ),
               ),
             ),
           ),
@@ -762,7 +770,7 @@ class _TelemetryBar extends ConsumerWidget {
 
     return _GlassPanel(
       radius: 18,
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
       child: Row(
         children: [
           Expanded(
@@ -794,11 +802,16 @@ class _TelemetryBar extends ConsumerWidget {
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: () => unawaited(_onPingTap(ref)),
-                child: _TelemetryCell(
-                  label: fa ? 'تست پینگ' : 'Ping test',
-                  value: pingText,
-                  valueColor: pingColor,
-                  busy: activePing.busy,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: Center(
+                    child: _TelemetryCell(
+                      label: fa ? 'تست پینگ' : 'Ping test',
+                      value: pingText,
+                      valueColor: pingColor,
+                      busy: activePing.busy,
+                    ),
+                  ),
                 ),
               ),
             ),

@@ -352,23 +352,19 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
                 if (!_searchOpen) _search.clear();
               }),
             ),
-            if (s.subscriptions.isNotEmpty) ...[
-              const SizedBox(width: 4),
+            if (s.subscriptions.isNotEmpty)
               _CircleTap(
                 icon: Icons.sync_rounded,
                 tooltip: l.serversUpdate,
                 busy: s.updating,
                 onTap: s.updating ? null : () => unawaited(updateSubs(s.subscriptions)),
               ),
-            ],
-            const SizedBox(width: 4),
             _CircleTap(
               icon: Icons.add_rounded,
               tooltip: l.subsAdd,
               primary: true,
               onTap: () => unawaited(showAddSheet(context, ref)),
             ),
-            const SizedBox(width: 4),
             moreMenu,
           ],
         ),
@@ -826,16 +822,22 @@ class _CircleBtn extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    return Container(
-      width: 44,
-      height: 44,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: t.card,
-        border: Border.all(color: t.line),
-        boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 12, offset: Offset(0, 4))],
+    return SizedBox(
+      width: 48,
+      height: 48,
+      child: Center(
+        child: Container(
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: t.card,
+            border: Border.all(color: t.line),
+            boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 12, offset: Offset(0, 4))],
+          ),
+          child: Icon(icon, size: 20, color: ThemeTokens.text),
+        ),
       ),
-      child: Icon(icon, size: 21, color: ThemeTokens.text),
     );
   }
 }
@@ -860,33 +862,39 @@ class _CircleTap extends StatelessWidget {
         excludeSemantics: true,
         child: Material(
           type: MaterialType.transparency,
-          child: Ink(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: primary ? null : t.card,
-              gradient: primary
-                  ? LinearGradient(
-                      begin: AlignmentDirectional.topStart,
-                      end: AlignmentDirectional.bottomEnd,
-                      colors: [t.btn1, t.btn2],
-                    )
-                  : null,
-              border: Border.all(color: primary ? t.line2 : t.line),
-              boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 12, offset: Offset(0, 4))],
-            ),
+          child: SizedBox(
+            width: 48,
+            height: 48,
             child: InkWell(
               customBorder: const CircleBorder(),
               onTap: onTap,
               child: Center(
-                child: busy
-                    ? SizedBox(
-                        width: 17,
-                        height: 17,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: t.a1),
-                      )
-                    : Icon(icon, size: 21, color: primary ? t.btx : ThemeTokens.text),
+                child: Ink(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: primary ? null : t.card,
+                    gradient: primary
+                        ? LinearGradient(
+                            begin: AlignmentDirectional.topStart,
+                            end: AlignmentDirectional.bottomEnd,
+                            colors: [t.btn1, t.btn2],
+                          )
+                        : null,
+                    border: Border.all(color: primary ? t.line2 : t.line),
+                    boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 12, offset: Offset(0, 4))],
+                  ),
+                  child: Center(
+                    child: busy
+                        ? SizedBox(
+                            width: 17,
+                            height: 17,
+                            child: CircularProgressIndicator(strokeWidth: 2, color: t.a1),
+                          )
+                        : Icon(icon, size: 20, color: primary ? t.btx : ThemeTokens.text),
+                  ),
+                ),
               ),
             ),
           ),
@@ -1327,10 +1335,10 @@ class _LocationRow extends StatelessWidget {
                     // 3-bar signal strength indicator
                     _SignalBars(ms: ms),
                     const SizedBox(width: 6),
-                    // Frosted dark-glass ping pill
+                    // Frosted dark-glass ping pill (clamped maxWidth so long localized units like "میلی‌ثانیه" scale cleanly)
                     Container(
-                      constraints: const BoxConstraints(minWidth: 48),
-                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+                      constraints: const BoxConstraints(minWidth: 46, maxWidth: 68),
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                       decoration: BoxDecoration(
                         color: const Color(0x73000000),
                         borderRadius: BorderRadius.circular(10),

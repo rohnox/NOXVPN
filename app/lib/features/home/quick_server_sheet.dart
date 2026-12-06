@@ -489,22 +489,27 @@ class _QuickServerTile extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    constraints: const BoxConstraints(minWidth: 46, maxWidth: 68),
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                     decoration: BoxDecoration(
                       color: const Color(0x73000000),
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(color: pingColor.withValues(alpha: .32)),
                     ),
-                    child: Directionality(
-                      textDirection: TextDirection.ltr,
-                      child: Text(
-                        pingText,
-                        maxLines: 1,
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
-                          color: pingColor,
-                          fontFeatures: tabular,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.center,
+                      child: Directionality(
+                        textDirection: TextDirection.ltr,
+                        child: Text(
+                          pingText,
+                          maxLines: 1,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: pingColor,
+                            fontFeatures: tabular,
+                          ),
                         ),
                       ),
                     ),

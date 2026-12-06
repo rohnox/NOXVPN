@@ -67,39 +67,30 @@ void main() {
       await tester.pumpWidget(testApp(s!, platform: FakeTunnelPlatform(), repo: repo!));
       await tester.pumpAndSettle();
 
-      expect(find.byType(AnnouncementBanner), findsOneWidget);
-      // English app, Persian text: the banner itself is right-to-left
-      final dir = tester.widget<Directionality>(
-        find.descendant(of: find.byType(AnnouncementBanner), matching: find.byType(Directionality)).first,
-      );
-      expect(dir.textDirection, TextDirection.rtl);
+      final pill = find.byKey(const Key('home-announcement-pill'));
+      expect(pill, findsOneWidget);
+      expect(find.textContaining('سرورهای جدید اضافه شد'), findsOneWidget);
 
-      // two lines collapsed, everything once expanded
-      final collapsed = tester.getSize(find.byType(AnnouncementBanner)).height;
-      await tester.tap(find.byIcon(Icons.expand_more_rounded));
-      await tester.pumpAndSettle();
-      expect(tester.getSize(find.byType(AnnouncementBanner)).height, greaterThan(collapsed));
-
-      // the link button asks first; Cancel opens nothing
-      await tester.tap(find.byTooltip('Open the link'));
-      await tester.pumpAndSettle();
-      expect(find.text('Open this link?'), findsOneWidget);
-      expect(find.text('https://t.me/example'), findsOneWidget);
-      await tester.tap(find.text('Cancel'));
-      await tester.pumpAndSettle();
-      expect(find.text('Open this link?'), findsNothing);
-
-      // there is no way to dismiss it
+      // there is no dismiss button on Home
       expect(find.byTooltip('Dismiss'), findsNothing);
       expect(find.byIcon(Icons.close_rounded), findsNothing);
-      expect(find.byType(AnnouncementBanner), findsOneWidget);
+
+      // tapping the top pill opens the full announcement sheet with link action
+      await tester.tap(pill);
+      await tester.pumpAndSettle();
+      expect(find.text('Open link'), findsOneWidget);
+      expect(find.text('Got it'), findsOneWidget);
+      await tester.tap(find.text('Got it'));
+      await tester.pumpAndSettle();
+      expect(find.text('Got it'), findsNothing);
+      expect(pill, findsOneWidget);
 
       // a fresh start with the same announcement: still there
       final again = await tester.runAsync(() => _repo(text, 'https://t.me/example'));
       await tester.pumpWidget(const SizedBox());
       await tester.pumpWidget(testApp(s, platform: FakeTunnelPlatform(), repo: again!));
       await tester.pumpAndSettle();
-      expect(find.byType(AnnouncementBanner), findsOneWidget);
+      expect(find.byKey(const Key('home-announcement-pill')), findsOneWidget);
     });
 
     testWidgets('no announcement: nothing is shown and the page starts with the next element', (tester) async {
@@ -110,6 +101,7 @@ void main() {
       final repo = await tester.runAsync(() => _repo(null, null));
       await tester.pumpWidget(testApp(s!, platform: FakeTunnelPlatform(), repo: repo!));
       await tester.pumpAndSettle();
+      expect(find.byKey(const Key('home-announcement-pill')), findsNothing);
       expect(find.byType(AnnouncementBanner), findsNothing);
     });
   });
