@@ -12,7 +12,7 @@ import '../../core/format/formatters.dart';
 import '../../core/servers/servers_controller.dart';
 import '../../core/settings/providers.dart' show clockProvider, digitsProvider, shopEnabledProvider;
 import '../../core/stats/stats_policy.dart';
-import '../../core/theme/app_theme.dart' show tabular;
+import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/tunnel/tunnel_controller.dart';
 import '../../core/tunnel/tunnel_state.dart';
@@ -142,6 +142,7 @@ class _ConnectOrbButtonState extends ConsumerState<ConnectOrbButton> with Ticker
     });
 
     final l = context.l10n;
+    final t = context.tokens;
     final lang = context.lang;
     final fa = lang == 'fa';
     final digits = ref.watch(digitsProvider);
@@ -191,12 +192,12 @@ class _ConnectOrbButtonState extends ConsumerState<ConnectOrbButton> with Ticker
     };
 
     final statusColor = switch (orbState) {
-      _OrbState.connected => Colors.white,
-      _OrbState.connecting => const Color(0xFFC7D2FE),
-      _OrbState.updating => const Color(0xFF7DD3FC),
+      _OrbState.connected => ThemeTokens.text,
+      _OrbState.connecting => t.a1,
+      _OrbState.updating => t.a2,
       _OrbState.failed => ThemeTokens.err,
-      _OrbState.disconnecting => const Color(0xFFCBD5E1),
-      _ => const Color(0xFFE2E8F0),
+      _OrbState.disconnecting => ThemeTokens.muted,
+      _ => t.tx2,
     };
 
     final size = widget.size;
@@ -227,7 +228,7 @@ class _ConnectOrbButtonState extends ConsumerState<ConnectOrbButton> with Ticker
               alignment: Alignment.center,
               clipBehavior: Clip.none,
               children: [
-                // Expanding violet click ripple
+                // Expanding theme-accent click ripple
                 AnimatedBuilder(
                   animation: _ripple,
                   builder: (context, _) {
@@ -242,7 +243,7 @@ class _ConnectOrbButtonState extends ConsumerState<ConnectOrbButton> with Ticker
                           height: size,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            border: Border.all(color: const Color(0xB37B68EE), width: 2),
+                            border: Border.all(color: t.a2.withValues(alpha: .72), width: 2),
                           ),
                         ),
                       ),
@@ -255,21 +256,21 @@ class _ConnectOrbButtonState extends ConsumerState<ConnectOrbButton> with Ticker
                     animation: Listenable.merge([_spin, _pulse]),
                     builder: (context, _) {
                       final pulseT = _pulse.isAnimating ? _pulse.value : 0.45;
-                      final shadows = _bezelShadows(orbState, pulseT);
+                      final shadows = _bezelShadows(orbState, pulseT, t);
                       final showSpinner = orbState == _OrbState.connecting || orbState == _OrbState.updating;
                       return Container(
                         width: size,
                         height: size,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          gradient: _bezelGradient(orbState),
+                          gradient: _bezelGradient(orbState, t),
                           boxShadow: shadows,
                           border: Border.all(
                             color: connected
-                                ? const Color(0x73FFFFFF)
+                                ? t.a1.withValues(alpha: .55)
                                 : orbState == _OrbState.failed
                                 ? const Color(0x99E8935A)
-                                : const Color(0x38FFFFFF),
+                                : t.line2,
                             width: 1.2,
                           ),
                         ),
@@ -281,20 +282,8 @@ class _ConnectOrbButtonState extends ConsumerState<ConnectOrbButton> with Ticker
                                     decoration: BoxDecoration(
                                       gradient: SweepGradient(
                                         colors: orbState == _OrbState.updating
-                                            ? const [
-                                                Color(0xFF38BDF8),
-                                                Color(0xFF0EA5E9),
-                                                Color(0xFF6366F1),
-                                                Color(0xFF818CF8),
-                                                Color(0xFF38BDF8),
-                                              ]
-                                            : const [
-                                                Color(0xFF4F46E5),
-                                                Color(0xFF7C3AED),
-                                                Color(0xFFD946EF),
-                                                Color(0xFF10B981),
-                                                Color(0xFF4F46E5),
-                                              ],
+                                            ? [t.a2, t.btn1, t.a1, t.a3, t.a2]
+                                            : [t.btn2, t.btn1, t.a2, const Color(0xFF10B981), t.btn2],
                                         stops: const [0.0, 0.28, 0.55, 0.80, 1.0],
                                       ),
                                     ),
@@ -312,11 +301,15 @@ class _ConnectOrbButtonState extends ConsumerState<ConnectOrbButton> with Ticker
                   height: innerSize,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    gradient: const RadialGradient(
-                      center: Alignment(-0.24, -0.44),
+                    gradient: RadialGradient(
+                      center: const Alignment(-0.24, -0.44),
                       radius: 0.92,
-                      colors: [Color(0xFF1A163A), Color(0xFF0D0B1F), Color(0xFF05050F)],
-                      stops: [0.0, 0.58, 1.0],
+                      colors: [
+                        Color.lerp(t.base2, t.a3, 0.26)!,
+                        t.base2,
+                        t.base,
+                      ],
+                      stops: const [0.0, 0.58, 1.0],
                     ),
                     border: Border.all(color: const Color(0xB3000000), width: 1),
                     boxShadow: const [
@@ -414,18 +407,18 @@ class _ConnectOrbButtonState extends ConsumerState<ConnectOrbButton> with Ticker
     );
   }
 
-  LinearGradient _bezelGradient(_OrbState state) => switch (state) {
-    _OrbState.connected => const LinearGradient(
+  LinearGradient _bezelGradient(_OrbState state, ThemeTokens t) => switch (state) {
+    _OrbState.connected => LinearGradient(
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
-      colors: [Color(0xFF8B7BFF), Color(0xFF6D5CE8), Color(0xFF5847D8)],
-      stops: [0.0, 0.55, 1.0],
+      colors: [t.a2, t.btn1, t.btn2],
+      stops: const [0.0, 0.55, 1.0],
     ),
-    _OrbState.disconnecting => const LinearGradient(
+    _OrbState.disconnecting => LinearGradient(
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
-      colors: [Color(0xFF7464E8), Color(0xFF4C3FB8), Color(0xFF2C246E)],
-      stops: [0.0, 0.60, 1.0],
+      colors: [t.btn1, t.a3, t.base2],
+      stops: const [0.0, 0.60, 1.0],
     ),
     _OrbState.failed => const LinearGradient(
       begin: Alignment.topLeft,
@@ -433,38 +426,42 @@ class _ConnectOrbButtonState extends ConsumerState<ConnectOrbButton> with Ticker
       colors: [Color(0xFFE8935A), Color(0xFFB45309), Color(0xFF451A03)],
       stops: [0.0, 0.55, 1.0],
     ),
-    _ => const LinearGradient(
+    _ => LinearGradient(
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
-      colors: [Color(0xFF3B336B), Color(0xFF1C1838), Color(0xFF100D22)],
-      stops: [0.0, 0.48, 1.0],
+      colors: [
+        Color.lerp(t.base2, t.a3, 0.48)!,
+        Color.lerp(t.base, t.base2, 0.72)!,
+        t.base,
+      ],
+      stops: const [0.0, 0.48, 1.0],
     ),
   };
 
-  List<BoxShadow> _bezelShadows(_OrbState state, double pulseT) => switch (state) {
-    _OrbState.connected => const [
-      BoxShadow(color: Color(0x9E7B68EE), blurRadius: 28, spreadRadius: 5),
-      BoxShadow(color: Color(0x3810B981), blurRadius: 54, spreadRadius: 10),
+  List<BoxShadow> _bezelShadows(_OrbState state, double pulseT, ThemeTokens t) => switch (state) {
+    _OrbState.connected => [
+      BoxShadow(color: t.glow.withValues(alpha: .58), blurRadius: 28, spreadRadius: 5),
+      const BoxShadow(color: Color(0x3D10B981), blurRadius: 54, spreadRadius: 10),
     ],
     _OrbState.connecting => [
       BoxShadow(
-        color: Color.lerp(const Color(0x737C3AED), const Color(0xC7A855F7), pulseT)!,
+        color: Color.lerp(t.glow2, t.glow, pulseT)!,
         blurRadius: 22 + 14 * pulseT,
         spreadRadius: 4 + 5 * pulseT,
       ),
       BoxShadow(
-        color: Color.lerp(const Color(0x33C026D3), const Color(0x4210B981), pulseT)!,
+        color: Color.lerp(t.glow2, const Color(0x4210B981), pulseT)!,
         blurRadius: 46 + 20 * pulseT,
         spreadRadius: 8 + 6 * pulseT,
       ),
     ],
-    _OrbState.updating => const [
-      BoxShadow(color: Color(0x8038BDF8), blurRadius: 28, spreadRadius: 5),
-      BoxShadow(color: Color(0x40818CF8), blurRadius: 52, spreadRadius: 9),
+    _OrbState.updating => [
+      BoxShadow(color: t.glow.withValues(alpha: .52), blurRadius: 28, spreadRadius: 5),
+      BoxShadow(color: t.glow2, blurRadius: 52, spreadRadius: 9),
     ],
     _OrbState.disconnecting => [
       BoxShadow(
-        color: const Color(0xFF7B68EE).withValues(alpha: 0.15 + 0.30 * (1 - pulseT)),
+        color: t.a2.withValues(alpha: 0.15 + 0.30 * (1 - pulseT)),
         blurRadius: 12 + 12 * (1 - pulseT),
         spreadRadius: 2 + 2 * (1 - pulseT),
       ),
@@ -472,9 +469,9 @@ class _ConnectOrbButtonState extends ConsumerState<ConnectOrbButton> with Ticker
     _OrbState.failed => const [
       BoxShadow(color: Color(0x80E8935A), blurRadius: 26, spreadRadius: 4),
     ],
-    _ => const [
-      BoxShadow(color: Color(0xEB000000), blurRadius: 36, offset: Offset(0, 16)),
-      BoxShadow(color: Color(0x267B68EE), blurRadius: 24, spreadRadius: 1),
+    _ => [
+      const BoxShadow(color: Color(0xEB000000), blurRadius: 36, offset: Offset(0, 16)),
+      BoxShadow(color: t.glow2, blurRadius: 24, spreadRadius: 1),
     ],
   };
 }

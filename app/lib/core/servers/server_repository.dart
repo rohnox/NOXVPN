@@ -496,6 +496,22 @@ class ServerRepository {
     whereArgs: [serverId],
   );
 
+  /// Resets stored TCP and real-delay ping measurements for [serverIds] to null so a fresh
+  /// batch test starts clean with zero stale latency values left on screen.
+  Future<void> clearTests(List<int> serverIds) async {
+    if (serverIds.isEmpty) return;
+    final b = _d.batch();
+    for (final id in serverIds) {
+      b.update(
+        'servers',
+        {'last_tcp_ms': null, 'last_delay_ms': null, 'last_test_at': null},
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+    }
+    await b.commit(noResult: true);
+  }
+
   Future<void> deleteServer(int id) => _d.delete('servers', where: 'id = ?', whereArgs: [id]);
 
   /// The user's own name for a subscription; null or empty = the panel's again.

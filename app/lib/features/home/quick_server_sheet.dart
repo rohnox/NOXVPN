@@ -9,7 +9,7 @@ import '../../core/servers/server_name.dart';
 import '../../core/servers/server_repository.dart';
 import '../../core/servers/servers_controller.dart';
 import '../../core/settings/providers.dart';
-import '../../core/theme/app_theme.dart' show tabular;
+import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../ui/widgets.dart';
 import '../flags/country_flag.dart';
@@ -92,14 +92,15 @@ class _QuickServerSheetState extends ConsumerState<_QuickServerSheet> {
     final selectedId = s.group is ProfilesGroup ? null : s.selectedId;
     final autoOn = selectedId == null && s.group == targetGroup;
     final maxH = MediaQuery.sizeOf(context).height * .76;
+    final t = context.tokens;
 
     return Container(
       key: const Key('quick-server-sheet'),
       constraints: BoxConstraints(maxHeight: maxH),
-      decoration: const BoxDecoration(
-        color: Color(0xFF0A0F1D),
-        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
-        border: Border(top: BorderSide(color: Color(0x26FFFFFF), width: 1.1)),
+      decoration: BoxDecoration(
+        color: t.base2,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+        border: Border(top: BorderSide(color: t.line2, width: 1.1)),
       ),
       child: SafeArea(
         top: false,
@@ -114,7 +115,7 @@ class _QuickServerSheetState extends ConsumerState<_QuickServerSheet> {
                 height: 4,
                 margin: const EdgeInsets.only(top: 10, bottom: 10),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF334155),
+                  color: t.line2,
                   borderRadius: BorderRadius.circular(99),
                 ),
               ),
@@ -136,7 +137,7 @@ class _QuickServerSheetState extends ConsumerState<_QuickServerSheet> {
                                 fa ? 'انتخاب لوکیشن و کانفیگ' : 'Quick switch server',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(color: Colors.white, fontSize: 15.5, fontWeight: FontWeight.w800),
+                                style: const TextStyle(color: ThemeTokens.text, fontSize: 15.5, fontWeight: FontWeight.w800),
                               ),
                             ),
                             const SizedBox(width: 7),
@@ -168,7 +169,7 @@ class _QuickServerSheetState extends ConsumerState<_QuickServerSheet> {
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8), fontFeatures: tabular),
+                          style: const TextStyle(fontSize: 11, color: ThemeTokens.muted, fontFeatures: tabular),
                         ),
                       ],
                     ),
@@ -178,8 +179,8 @@ class _QuickServerSheetState extends ConsumerState<_QuickServerSheet> {
                       Navigator.of(context).pop();
                       unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const DetailsScreen())));
                     },
-                    icon: const Icon(Icons.info_outline_rounded, size: 16, color: Color(0xFFA5B4FC)),
-                    label: Text(fa ? 'جزئیات' : 'Details', style: const TextStyle(fontSize: 12, color: Color(0xFFA5B4FC))),
+                    icon: Icon(Icons.info_outline_rounded, size: 16, color: t.a1),
+                    label: Text(fa ? 'جزئیات' : 'Details', style: TextStyle(fontSize: 12, color: t.a1)),
                   ),
                   InkWell(
                     customBorder: const CircleBorder(),
@@ -189,10 +190,10 @@ class _QuickServerSheetState extends ConsumerState<_QuickServerSheet> {
                       height: 32,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: const Color(0x0FFFFFFF),
-                        border: Border.all(color: const Color(0x1AFFFFFF)),
+                        color: t.card,
+                        border: Border.all(color: t.line),
                       ),
-                      child: const Icon(Icons.close_rounded, size: 17, color: Color(0xFFCBD5E1)),
+                      child: const Icon(Icons.close_rounded, size: 17, color: ThemeTokens.muted),
                     ),
                   ),
                 ],
@@ -218,7 +219,7 @@ class _QuickServerSheetState extends ConsumerState<_QuickServerSheet> {
               ),
               const SizedBox(height: 10),
             ],
-            const Divider(height: 1, thickness: 1, color: Color(0x14FFFFFF)),
+            Divider(height: 1, thickness: 1, color: t.line),
             // Scrollable server list
             Flexible(
               child: ListView(
@@ -263,14 +264,15 @@ class _TabChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.tokens;
     final r = BorderRadius.circular(12);
     return Material(
       type: MaterialType.transparency,
       child: Ink(
         decoration: BoxDecoration(
           borderRadius: r,
-          color: selected ? const Color(0x384F46E5) : const Color(0x0AFFFFFF),
-          border: Border.all(color: selected ? const Color(0x73818CF8) : const Color(0x14FFFFFF)),
+          color: selected ? t.hi : t.card,
+          border: Border.all(color: selected ? t.line2 : t.line),
         ),
         child: InkWell(
           borderRadius: r,
@@ -286,7 +288,7 @@ class _TabChip extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: selected ? Colors.white : const Color(0xFF94A3B8),
+                    color: selected ? ThemeTokens.text : ThemeTokens.muted,
                   ),
                 ),
               ),
@@ -308,14 +310,15 @@ class _QuickAutoTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.tokens;
     final r = BorderRadius.circular(16);
     return Material(
       type: MaterialType.transparency,
       child: Ink(
         decoration: BoxDecoration(
           borderRadius: r,
-          color: selected ? const Color(0x334F46E5) : const Color(0x0AFFFFFF),
-          border: Border.all(color: selected ? const Color(0x73818CF8) : const Color(0x12FFFFFF)),
+          color: selected ? t.hi : t.card,
+          border: Border.all(color: selected ? t.line2 : t.line),
         ),
         child: InkWell(
           borderRadius: r,
@@ -330,11 +333,11 @@ class _QuickAutoTile extends StatelessWidget {
                     width: 36,
                     height: 26,
                     decoration: BoxDecoration(
-                      color: const Color(0x336366F1),
+                      color: t.hi,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: const Color(0x4D818CF8)),
+                      border: Border.all(color: t.line2),
                     ),
-                    child: const Icon(Icons.auto_awesome_rounded, size: 16, color: Color(0xFFA5B4FC)),
+                    child: Icon(Icons.auto_awesome_rounded, size: 16, color: t.a1),
                   ),
                   const SizedBox(width: 11),
                   Expanded(
@@ -349,7 +352,7 @@ class _QuickAutoTile extends StatelessWidget {
                                 title,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w800),
+                                style: const TextStyle(color: ThemeTokens.text, fontSize: 13.5, fontWeight: FontWeight.w800),
                               ),
                             ),
                             if (selected) ...[
@@ -370,7 +373,7 @@ class _QuickAutoTile extends StatelessWidget {
                           subtitle,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+                          style: const TextStyle(fontSize: 11, color: ThemeTokens.muted),
                         ),
                       ],
                     ),
@@ -405,11 +408,12 @@ class _QuickServerTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
+    final t = context.tokens;
     final code = countryFromName(row.name);
     final ms = row.lastDelayMs ?? row.lastTcpMs;
     final pingText = ms == null || ms < 0 ? '—' : l.serversMs(localizeDigits('$ms', lang, digits));
     final pingColor = ms == null
-        ? const Color(0xFF94A3B8)
+        ? ThemeTokens.muted
         : ms < 0
         ? ThemeTokens.err
         : ms <= 150
@@ -424,8 +428,8 @@ class _QuickServerTile extends StatelessWidget {
       child: Ink(
         decoration: BoxDecoration(
           borderRadius: r,
-          color: selected ? const Color(0x334F46E5) : const Color(0x0AFFFFFF),
-          border: Border.all(color: selected ? const Color(0x73818CF8) : const Color(0x12FFFFFF)),
+          color: selected ? t.hi : t.card,
+          border: Border.all(color: selected ? t.line2 : t.line),
         ),
         child: InkWell(
           borderRadius: r,
@@ -441,7 +445,7 @@ class _QuickServerTile extends StatelessWidget {
                     width: 36,
                     height: 26,
                     radius: 7,
-                    borderColor: selected ? const Color(0x73818CF8) : const Color(0x26FFFFFF),
+                    borderColor: selected ? t.line2 : t.line,
                   ),
                   const SizedBox(width: 11),
                   Expanded(

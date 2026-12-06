@@ -10,7 +10,8 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../services/nox_api.dart';
 import '../../ui/widgets.dart';
 import '../settings/providers.dart';
-import '../theme/app_theme.dart' show tabular;
+import '../theme/app_theme.dart';
+import '../theme/tokens.dart';
 
 const _kLastUpdateCheck = 'update.lastCheckMs';
 const _autoCheckInterval = Duration(hours: 6);
@@ -129,6 +130,7 @@ Future<AppUpdateInfo?> checkForAppUpdate(WidgetRef ref, {required bool manual}) 
 /// Presents a sleek dark-glass update bottom sheet with release notes and a direct browser download link.
 Future<void> showAppUpdateSheet(BuildContext context, AppUpdateInfo info) {
   final fa = context.lang == 'fa';
+  final t = context.tokens;
   final latestDisplay = info.latestVersion.startsWith('v') || info.latestVersion.startsWith('V')
       ? info.latestVersion
       : 'v${info.latestVersion}';
@@ -146,10 +148,10 @@ Future<void> showAppUpdateSheet(BuildContext context, AppUpdateInfo info) {
       canPop: !info.forceUpdate,
       child: Container(
         key: const Key('app-update-sheet'),
-        decoration: const BoxDecoration(
-          color: Color(0xFF0A0F1D),
-          borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
-          border: Border(top: BorderSide(color: Color(0x2E818CF8), width: 1.2)),
+        decoration: BoxDecoration(
+          color: t.base2,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+          border: Border(top: BorderSide(color: t.line2, width: 1.2)),
         ),
         padding: EdgeInsets.fromLTRB(20, 12, 20, MediaQuery.paddingOf(c).bottom + 20),
         child: Column(
@@ -160,7 +162,7 @@ Future<void> showAppUpdateSheet(BuildContext context, AppUpdateInfo info) {
               child: Container(
                 width: 40,
                 height: 4,
-                decoration: BoxDecoration(color: const Color(0xFF334155), borderRadius: BorderRadius.circular(99)),
+                decoration: BoxDecoration(color: t.line2, borderRadius: BorderRadius.circular(99)),
               ),
             ),
             const SizedBox(height: 16),
@@ -171,15 +173,15 @@ Future<void> showAppUpdateSheet(BuildContext context, AppUpdateInfo info) {
                   height: 46,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(15),
-                    gradient: const LinearGradient(
+                    gradient: LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
-                      colors: [Color(0xFF4F46E5), Color(0xFF7C3AED)],
+                      colors: [t.btn1, t.btn2],
                     ),
-                    border: Border.all(color: const Color(0x80818CF8)),
-                    boxShadow: const [BoxShadow(color: Color(0x4D7B68EE), blurRadius: 14)],
+                    border: Border.all(color: t.line2),
+                    boxShadow: [BoxShadow(color: t.glow2, blurRadius: 14)],
                   ),
-                  child: const Icon(Icons.system_update_rounded, color: Colors.white, size: 24),
+                  child: Icon(Icons.system_update_rounded, color: t.btx, size: 24),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -188,7 +190,7 @@ Future<void> showAppUpdateSheet(BuildContext context, AppUpdateInfo info) {
                     children: [
                       Text(
                         fa ? 'نسخه جدید NOX آماده است' : 'New NOX update available',
-                        style: const TextStyle(color: Colors.white, fontSize: 15.5, fontWeight: FontWeight.w800),
+                        style: const TextStyle(color: ThemeTokens.text, fontSize: 15.5, fontWeight: FontWeight.w800),
                       ),
                       const SizedBox(height: 3),
                       Directionality(
@@ -199,7 +201,7 @@ Future<void> showAppUpdateSheet(BuildContext context, AppUpdateInfo info) {
                             Text(
                               currentDisplay,
                               style: const TextStyle(
-                                color: Color(0xFF94A3B8),
+                                color: ThemeTokens.muted,
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
                                 fontFeatures: tabular,
@@ -207,7 +209,7 @@ Future<void> showAppUpdateSheet(BuildContext context, AppUpdateInfo info) {
                             ),
                             const Padding(
                               padding: EdgeInsets.symmetric(horizontal: 6),
-                              child: Icon(Icons.arrow_forward_rounded, size: 13, color: Color(0xFF64748B)),
+                              child: Icon(Icons.arrow_forward_rounded, size: 13, color: ThemeTokens.muted),
                             ),
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
@@ -239,21 +241,21 @@ Future<void> showAppUpdateSheet(BuildContext context, AppUpdateInfo info) {
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: const Color(0x0AFFFFFF),
+                  color: t.card,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0x14FFFFFF)),
+                  border: Border.all(color: t.line),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       fa ? 'تغییرات نسخه جدید:' : "What's new:",
-                      style: const TextStyle(color: Color(0xFFA5B4FC), fontSize: 11.5, fontWeight: FontWeight.w700),
+                      style: TextStyle(color: t.a1, fontSize: 11.5, fontWeight: FontWeight.w700),
                     ),
                     const SizedBox(height: 6),
                     Text(
                       info.changelog,
-                      style: const TextStyle(color: Color(0xFFE2E8F0), fontSize: 12.5, height: 1.65),
+                      style: const TextStyle(color: ThemeTokens.text, fontSize: 12.5, height: 1.65),
                     ),
                   ],
                 ),
@@ -264,12 +266,12 @@ Future<void> showAppUpdateSheet(BuildContext context, AppUpdateInfo info) {
               height: 48,
               child: ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF4F46E5),
-                  foregroundColor: Colors.white,
+                  backgroundColor: t.btn1,
+                  foregroundColor: t.btx,
                   elevation: 0,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
-                    side: const BorderSide(color: Color(0x80818CF8)),
+                    side: BorderSide(color: t.line2),
                   ),
                 ),
                 icon: const Icon(Icons.download_rounded, size: 20),
@@ -292,7 +294,7 @@ Future<void> showAppUpdateSheet(BuildContext context, AppUpdateInfo info) {
                 onPressed: () => Navigator.of(c).pop(),
                 child: Text(
                   fa ? 'فعلاً نه، بعداً یادآوری کن' : 'Not now, remind me later',
-                  style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 12.5, fontWeight: FontWeight.w600),
+                  style: const TextStyle(color: ThemeTokens.muted, fontSize: 12.5, fontWeight: FontWeight.w600),
                 ),
               ),
             ],

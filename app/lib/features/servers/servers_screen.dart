@@ -330,11 +330,9 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
         coreCards.where((c) => c.$1 == activeCore).firstOrNull?.$2 ?? l.serversAllProtocols;
     final groupsLabel = fa ? '· ${num(groupCount)} گروه' : '· ${num(groupCount)} groups';
 
-    return ColoredBox(
-      color: const Color(0xFF060A12),
-      child: ListView(
-        padding: EdgeInsets.fromLTRB(20, 10, 20, 118 + MediaQuery.paddingOf(context).bottom),
-        children: [
+    return ListView(
+      padding: EdgeInsets.fromLTRB(20, 10, 20, 118 + MediaQuery.paddingOf(context).bottom),
+      children: [
         // 1. Header: title + search, refresh-all, add "+", more
         Row(
           children: [
@@ -449,10 +447,10 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
                 fa ? '${num(engineCores.length)} فعال' : '${num(engineCores.length)} ACTIVE',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFFA5B4FC),
+                  color: t.a1,
                   fontFeatures: tabular,
                 ),
               ),
@@ -530,7 +528,6 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
             onRefreshSub: (sub) => unawaited(updateSubs([sub])),
           ),
       ],
-      ),
     );
   }
 
@@ -626,10 +623,10 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
     return Container(
       key: const Key('selected-core-panel'),
       decoration: BoxDecoration(
-        color: const Color(0xBA0B111E),
+        color: t.card,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0x17FFFFFF)),
-        boxShadow: const [BoxShadow(color: Color(0x99000000), blurRadius: 24, offset: Offset(0, 8))],
+        border: Border.all(color: t.line),
+        boxShadow: const [BoxShadow(color: Color(0x70000000), blurRadius: 24, offset: Offset(0, 8))],
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -827,17 +824,20 @@ class _CircleBtn extends StatelessWidget {
   final IconData icon;
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: 44,
-    height: 44,
-    decoration: BoxDecoration(
-      shape: BoxShape.circle,
-      color: const Color(0xBA0B111E),
-      border: Border.all(color: const Color(0x1AFFFFFF)),
-      boxShadow: const [BoxShadow(color: Color(0x80000000), blurRadius: 12, offset: Offset(0, 4))],
-    ),
-    child: Icon(icon, size: 21, color: const Color(0xFFE2E8F0)),
-  );
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Container(
+      width: 44,
+      height: 44,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: t.card,
+        border: Border.all(color: t.line),
+        boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 12, offset: Offset(0, 4))],
+      ),
+      child: Icon(icon, size: 21, color: ThemeTokens.text),
+    );
+  }
 }
 
 class _CircleTap extends StatelessWidget {
@@ -850,47 +850,50 @@ class _CircleTap extends StatelessWidget {
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) => Tooltip(
-    message: tooltip,
-    child: Semantics(
-      button: true,
-      label: tooltip,
-      excludeSemantics: true,
-      child: Material(
-        type: MaterialType.transparency,
-        child: Ink(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: primary ? null : const Color(0xBA0B111E),
-            gradient: primary
-                ? const LinearGradient(
-                    begin: AlignmentDirectional.topStart,
-                    end: AlignmentDirectional.bottomEnd,
-                    colors: [Color(0xFF4F46E5), Color(0xFF7C3AED)],
-                  )
-                : null,
-            border: Border.all(color: primary ? const Color(0x73818CF8) : const Color(0x1AFFFFFF)),
-            boxShadow: const [BoxShadow(color: Color(0x80000000), blurRadius: 12, offset: Offset(0, 4))],
-          ),
-          child: InkWell(
-            customBorder: const CircleBorder(),
-            onTap: onTap,
-            child: Center(
-              child: busy
-                  ? const SizedBox(
-                      width: 17,
-                      height: 17,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF7DD3FC)),
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Tooltip(
+      message: tooltip,
+      child: Semantics(
+        button: true,
+        label: tooltip,
+        excludeSemantics: true,
+        child: Material(
+          type: MaterialType.transparency,
+          child: Ink(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: primary ? null : t.card,
+              gradient: primary
+                  ? LinearGradient(
+                      begin: AlignmentDirectional.topStart,
+                      end: AlignmentDirectional.bottomEnd,
+                      colors: [t.btn1, t.btn2],
                     )
-                  : Icon(icon, size: 21, color: primary ? Colors.white : const Color(0xFFE2E8F0)),
+                  : null,
+              border: Border.all(color: primary ? t.line2 : t.line),
+              boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 12, offset: Offset(0, 4))],
+            ),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: onTap,
+              child: Center(
+                child: busy
+                    ? SizedBox(
+                        width: 17,
+                        height: 17,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: t.a1),
+                      )
+                    : Icon(icon, size: 21, color: primary ? t.btx : ThemeTokens.text),
+              ),
             ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _ActionPill extends StatelessWidget {
@@ -903,6 +906,7 @@ class _ActionPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.tokens;
     final r = BorderRadius.circular(18);
     final enabled = onTap != null;
     return Semantics(
@@ -918,18 +922,18 @@ class _ActionPill extends StatelessWidget {
             height: 48,
             decoration: BoxDecoration(
               borderRadius: r,
-              color: primary ? null : const Color(0xBA0B111E),
+              color: primary ? null : t.card,
               gradient: primary
-                  ? const LinearGradient(
+                  ? LinearGradient(
                       begin: AlignmentDirectional.centerStart,
                       end: AlignmentDirectional.centerEnd,
-                      colors: [Color(0xFF4F46E5), Color(0xFF6D5CE8), Color(0xFF7C3AED)],
+                      colors: [t.btn1, t.btn2],
                     )
                   : null,
-              border: Border.all(color: primary ? const Color(0x73818CF8) : const Color(0x1AFFFFFF)),
+              border: Border.all(color: primary ? t.line2 : t.line),
               boxShadow: primary
-                  ? const [BoxShadow(color: Color(0x4D7B68EE), blurRadius: 18, offset: Offset(0, 6))]
-                  : const [BoxShadow(color: Color(0x80000000), blurRadius: 14, offset: Offset(0, 4))],
+                  ? [BoxShadow(color: t.glow2, blurRadius: 18, offset: const Offset(0, 6))]
+                  : const [BoxShadow(color: Color(0x66000000), blurRadius: 14, offset: Offset(0, 4))],
             ),
             child: InkWell(
               borderRadius: r,
@@ -939,14 +943,18 @@ class _ActionPill extends StatelessWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(icon, size: 18, color: primary ? Colors.white : const Color(0xFF34D399)),
+                    Icon(icon, size: 18, color: primary ? t.btx : const Color(0xFF34D399)),
                     const SizedBox(width: 7),
                     Flexible(
                       child: Text(
                         label,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: Colors.white),
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w800,
+                          color: primary ? t.btx : ThemeTokens.text,
+                        ),
                       ),
                     ),
                   ],
@@ -976,6 +984,7 @@ class _CoreCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.tokens;
     final r = BorderRadius.circular(14);
     return Semantics(
       selected: selected,
@@ -985,18 +994,16 @@ class _CoreCard extends StatelessWidget {
         child: Ink(
           decoration: BoxDecoration(
             borderRadius: r,
-            color: selected ? null : const Color(0xBA0B111E),
+            color: selected ? null : t.card,
             gradient: selected
-                ? const LinearGradient(
+                ? LinearGradient(
                     begin: AlignmentDirectional.topStart,
                     end: AlignmentDirectional.bottomEnd,
-                    colors: [Color(0xFF4F46E5), Color(0xFF6D5CE8)],
+                    colors: [t.btn1, t.btn2],
                   )
                 : null,
-            border: Border.all(color: selected ? const Color(0x80818CF8) : const Color(0x17FFFFFF)),
-            boxShadow: selected
-                ? const [BoxShadow(color: Color(0x407B68EE), blurRadius: 14, offset: Offset(0, 4))]
-                : null,
+            border: Border.all(color: selected ? t.line2 : t.line),
+            boxShadow: selected ? [BoxShadow(color: t.glow2, blurRadius: 14, offset: const Offset(0, 4))] : null,
           ),
           child: InkWell(
             borderRadius: r,
@@ -1017,7 +1024,7 @@ class _CoreCard extends StatelessWidget {
                           height: 6,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: selected ? const Color(0xFF34D399) : const Color(0x80818CF8),
+                            color: selected ? const Color(0xFF34D399) : t.a2.withValues(alpha: .65),
                             boxShadow: selected
                                 ? const [BoxShadow(color: Color(0xFF10B981), blurRadius: 5)]
                                 : null,
@@ -1027,11 +1034,11 @@ class _CoreCard extends StatelessWidget {
                         Text(
                           name,
                           maxLines: 1,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12.5,
                             height: 1.15,
                             fontWeight: FontWeight.w800,
-                            color: Colors.white,
+                            color: selected ? t.btx : ThemeTokens.text,
                           ),
                         ),
                       ],
@@ -1044,7 +1051,7 @@ class _CoreCard extends StatelessWidget {
                         fontSize: 10.5,
                         height: 1.15,
                         fontWeight: FontWeight.w600,
-                        color: selected ? const Color(0xD9FFFFFF) : const Color(0xFF94A3B8),
+                        color: selected ? t.btx.withValues(alpha: .82) : ThemeTokens.muted,
                         fontFeatures: tabular,
                       ),
                     ),
@@ -1077,6 +1084,7 @@ class _SubGroupTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.tokens;
     final r = BorderRadius.circular(14);
     return Semantics(
       selected: selected,
@@ -1086,9 +1094,9 @@ class _SubGroupTab extends StatelessWidget {
         child: Ink(
           decoration: BoxDecoration(
             borderRadius: r,
-            color: selected ? const Color(0x384F46E5) : const Color(0xBA0B111E),
+            color: selected ? t.hi : t.card,
             border: Border.all(
-              color: selected ? const Color(0x80818CF8) : const Color(0x17FFFFFF),
+              color: selected ? t.line2 : t.line,
               width: selected ? 1.2 : 1,
             ),
           ),
@@ -1102,7 +1110,7 @@ class _SubGroupTab extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(icon, size: 16, color: selected ? const Color(0xFFA5B4FC) : const Color(0xFF94A3B8)),
+                    Icon(icon, size: 16, color: selected ? t.a1 : ThemeTokens.muted),
                     const SizedBox(width: 7),
                     Text(
                       label,
@@ -1110,14 +1118,14 @@ class _SubGroupTab extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w800,
-                        color: selected ? Colors.white : const Color(0xFFE2E8F0),
+                        color: selected ? ThemeTokens.text : ThemeTokens.muted,
                       ),
                     ),
                     const SizedBox(width: 6),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
                       decoration: BoxDecoration(
-                        color: selected ? const Color(0x2610B981) : const Color(0x12FFFFFF),
+                        color: selected ? const Color(0x2610B981) : t.line,
                         borderRadius: BorderRadius.circular(99),
                       ),
                       child: Text(
@@ -1125,7 +1133,7 @@ class _SubGroupTab extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
-                          color: selected ? const Color(0xFF34D399) : const Color(0xFF94A3B8),
+                          color: selected ? const Color(0xFF34D399) : ThemeTokens.muted,
                           fontFeatures: tabular,
                         ),
                       ),
@@ -1150,45 +1158,48 @@ class _AutoRow extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    child: Container(
-      color: selected ? const Color(0x2B4F46E5) : null,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-      child: Row(
-        children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: const Color(0x336366F1),
-              borderRadius: BorderRadius.circular(11),
-              border: Border.all(color: const Color(0x4D818CF8)),
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        color: selected ? t.hi : null,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        child: Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: t.hi,
+                borderRadius: BorderRadius.circular(11),
+                border: Border.all(color: t.line2),
+              ),
+              child: Icon(Icons.auto_awesome_rounded, size: 18, color: t.a1),
             ),
-            child: const Icon(Icons.auto_awesome_rounded, size: 18, color: Color(0xFFA5B4FC)),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(title, maxLines: 1, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w800)),
-                Text(
-                  subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8)),
-                ),
-              ],
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(title, maxLines: 1, style: const TextStyle(color: ThemeTokens.text, fontSize: 14, fontWeight: FontWeight.w800)),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 11.5, color: ThemeTokens.muted),
+                  ),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(width: 8),
-          _SelectionDot(selected: selected),
-        ],
+            const SizedBox(width: 8),
+            _SelectionDot(selected: selected),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _LocationRow extends StatelessWidget {
@@ -1209,11 +1220,12 @@ class _LocationRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
+    final t = context.tokens;
     final code = countryFromName(row.name);
     final ms = row.lastDelayMs ?? row.lastTcpMs;
     final pingText = ms == null || ms < 0 ? '—' : l.serversMs(localizeDigits('$ms', lang, digits));
     final pingColor = ms == null
-        ? const Color(0xFF94A3B8)
+        ? ThemeTokens.muted
         : ms < 0
         ? ThemeTokens.err
         : ms <= 150
@@ -1229,9 +1241,9 @@ class _LocationRow extends StatelessWidget {
         type: MaterialType.transparency,
         child: Ink(
           decoration: BoxDecoration(
-            color: selected ? const Color(0x2E4F46E5) : Colors.transparent,
+            color: selected ? t.hi : Colors.transparent,
             borderRadius: BorderRadius.circular(15),
-            border: selected ? Border.all(color: const Color(0x73818CF8)) : null,
+            border: selected ? Border.all(color: t.line2) : null,
           ),
           child: InkWell(
             borderRadius: BorderRadius.circular(15),
@@ -1248,7 +1260,7 @@ class _LocationRow extends StatelessWidget {
                       width: 38,
                       height: 28,
                       radius: 8,
-                      borderColor: selected ? const Color(0x80818CF8) : const Color(0x24FFFFFF),
+                      borderColor: selected ? t.line2 : t.line,
                     ),
                     const SizedBox(width: 11),
                     // Name + compact country code & protocol/transport subtitle
@@ -1264,7 +1276,7 @@ class _LocationRow extends StatelessWidget {
                                   cleanServerName(row.name),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700),
+                                  style: const TextStyle(color: ThemeTokens.text, fontSize: 14, fontWeight: FontWeight.w700),
                                 ),
                               ),
                               if (selected) ...[
@@ -1288,12 +1300,12 @@ class _LocationRow extends StatelessWidget {
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                                   decoration: BoxDecoration(
-                                    color: const Color(0x2E6366F1),
+                                    color: t.hi,
                                     borderRadius: BorderRadius.circular(5),
                                   ),
                                   child: Text(
                                     code,
-                                    style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: Color(0xFFA5B4FC)),
+                                    style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: t.a1),
                                   ),
                                 ),
                                 const SizedBox(width: 5),
@@ -1303,7 +1315,7 @@ class _LocationRow extends StatelessWidget {
                                   row.label.isNotEmpty ? row.label : protocolName(row.protocol),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+                                  style: const TextStyle(fontSize: 11, color: ThemeTokens.muted),
                                 ),
                               ),
                             ],

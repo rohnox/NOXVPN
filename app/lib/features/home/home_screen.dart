@@ -83,15 +83,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Future<void> _openAnnouncementSheet(BuildContext context, {required String text, String? url, String? subName}) {
     setState(() => _readAnnounceKey = text);
     final fa = context.lang == 'fa';
+    final t = context.tokens;
     return showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       builder: (c) => Container(
-        decoration: const BoxDecoration(
-          color: Color(0xFF0A0F1D),
-          borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
-          border: Border(top: BorderSide(color: Color(0x26FFFFFF))),
+        decoration: BoxDecoration(
+          color: t.base2,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+          border: Border(top: BorderSide(color: t.line2)),
         ),
         padding: EdgeInsets.fromLTRB(20, 12, 20, MediaQuery.paddingOf(c).bottom + 20),
         child: Column(
@@ -102,7 +103,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               child: Container(
                 width: 40,
                 height: 4,
-                decoration: BoxDecoration(color: const Color(0xFF334155), borderRadius: BorderRadius.circular(99)),
+                decoration: BoxDecoration(color: t.line2, borderRadius: BorderRadius.circular(99)),
               ),
             ),
             const SizedBox(height: 14),
@@ -113,10 +114,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   height: 38,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(12),
-                    color: const Color(0x336366F1),
-                    border: Border.all(color: const Color(0x4D818CF8)),
+                    color: t.hi,
+                    border: Border.all(color: t.line2),
                   ),
-                  child: const Icon(Icons.campaign_rounded, size: 20, color: Color(0xFFA5B4FC)),
+                  child: Icon(Icons.campaign_rounded, size: 20, color: t.a1),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -125,20 +126,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     children: [
                       Text(
                         fa ? 'اطلاعیه اشتراک' : 'Subscription notice',
-                        style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w800),
+                        style: const TextStyle(color: ThemeTokens.text, fontSize: 14, fontWeight: FontWeight.w800),
                       ),
                       Text(
                         subName ?? (fa ? 'دریافت‌شده از لینک ساب' : 'From subscription link'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11),
+                        style: const TextStyle(color: ThemeTokens.muted, fontSize: 11),
                       ),
                     ],
                   ),
                 ),
                 IconButton(
                   onPressed: () => Navigator.of(c).pop(),
-                  icon: const Icon(Icons.close_rounded, size: 18, color: Color(0xFFCBD5E1)),
+                  icon: const Icon(Icons.close_rounded, size: 18, color: ThemeTokens.muted),
                 ),
               ],
             ),
@@ -146,13 +147,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: const Color(0x0AFFFFFF),
+                color: t.card,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0x14FFFFFF)),
+                border: Border.all(color: t.line),
               ),
               child: Text(
                 text,
-                style: const TextStyle(color: Color(0xFFE2E8F0), fontSize: 13, height: 1.65),
+                style: const TextStyle(color: ThemeTokens.text, fontSize: 13, height: 1.65),
               ),
             ),
             const SizedBox(height: 14),
@@ -162,8 +163,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   Expanded(
                     child: OutlinedButton(
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFFA5B4FC),
-                        side: const BorderSide(color: Color(0x4D818CF8)),
+                        foregroundColor: t.a1,
+                        side: BorderSide(color: t.line2),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                         padding: const EdgeInsets.symmetric(vertical: 12),
                       ),
@@ -182,10 +183,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 Expanded(
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0x594F46E5),
-                      foregroundColor: Colors.white,
+                      backgroundColor: t.btn1,
+                      foregroundColor: t.btx,
                       elevation: 0,
-                      side: const BorderSide(color: Color(0x66818CF8)),
+                      side: BorderSide(color: t.line2),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                       padding: const EdgeInsets.symmetric(vertical: 12),
                     ),
@@ -250,12 +251,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             child: Row(
               children: [
-                const Icon(Icons.alt_route_rounded, size: 18, color: Color(0xFFA5B4FC)),
+                Icon(Icons.alt_route_rounded, size: 18, color: context.tokens.a1),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     l.homeFallback(status.fallbackFrom!, status.profileName ?? ''),
-                    style: const TextStyle(fontSize: 12.5, color: Color(0xFFE2E8F0)),
+                    style: const TextStyle(fontSize: 12.5, color: ThemeTokens.text),
                   ),
                 ),
               ],
@@ -428,7 +429,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 }
 
-/// Shared frosted glass surface matching `.glass-card` (`rgba(11, 17, 30, 0.72)`).
+/// Shared frosted glass surface synced to the active [ThemeTokens].
 class _GlassPanel extends StatelessWidget {
   const _GlassPanel({required this.child, this.padding, this.radius = 18, this.borderColor});
 
@@ -439,14 +440,15 @@ class _GlassPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.tokens;
     final r = BorderRadius.circular(radius);
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: r,
-        color: const Color(0xBA0B111E),
-        border: Border.all(color: borderColor ?? const Color(0x17FFFFFF), width: 1),
+        color: Color.alphaBlend(t.card, t.base2).withValues(alpha: .84),
+        border: Border.all(color: borderColor ?? t.line, width: 1),
         boxShadow: const [
-          BoxShadow(color: Color(0x99000000), blurRadius: 22, offset: Offset(0, 8)),
+          BoxShadow(color: Color(0x8C000000), blurRadius: 20, offset: Offset(0, 8)),
         ],
       ),
       child: padding == null ? child : Padding(padding: padding!, child: child),
@@ -508,6 +510,7 @@ class _HomeTopHeader extends ConsumerWidget {
             digits,
           );
 
+    final t = context.tokens;
     return Row(
       children: [
         Expanded(
@@ -516,11 +519,11 @@ class _HomeTopHeader extends ConsumerWidget {
             child: Ink(
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(18),
-                color: const Color(0xBA0B111E),
+                color: Color.alphaBlend(t.card, t.base2).withValues(alpha: .84),
                 border: Border.all(
-                  color: hasAnnounce ? const Color(0x33818CF8) : const Color(0x1AFFFFFF),
+                  color: hasAnnounce ? t.line2 : t.line,
                 ),
-                boxShadow: const [BoxShadow(color: Color(0x8C000000), blurRadius: 18, offset: Offset(0, 6))],
+                boxShadow: const [BoxShadow(color: Color(0x80000000), blurRadius: 18, offset: Offset(0, 6))],
               ),
               child: InkWell(
                 key: hasAnnounce ? const Key('home-announcement-pill') : null,
@@ -546,13 +549,13 @@ class _HomeTopHeader extends ConsumerWidget {
                             margin: const EdgeInsets.only(top: 1),
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(8),
-                              color: const Color(0x336366F1),
-                              border: Border.all(color: const Color(0x4D818CF8)),
+                              color: t.hi,
+                              border: Border.all(color: t.line2),
                             ),
                             child: Icon(
                               hasAnnounce ? Icons.campaign_rounded : Icons.shield_outlined,
                               size: 14,
-                              color: const Color(0xFFA5B4FC),
+                              color: t.a1,
                             ),
                           ),
                           if (announceUnread)
@@ -584,8 +587,8 @@ class _HomeTopHeader extends ConsumerWidget {
                                     pillTitle,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: Color(0xFFA5B4FC),
+                                    style: TextStyle(
+                                      color: t.a1,
                                       fontSize: 10,
                                       height: 1.15,
                                       fontWeight: FontWeight.w700,
@@ -620,7 +623,7 @@ class _HomeTopHeader extends ConsumerWidget {
                               maxLines: hasAnnounce ? 2 : 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                color: Color(0xFFE2E8F0),
+                                color: ThemeTokens.text,
                                 fontSize: 10.5,
                                 height: 1.35,
                                 fontWeight: FontWeight.w500,
@@ -646,7 +649,7 @@ class _HomeTopHeader extends ConsumerWidget {
           ),
           const SizedBox(width: 6),
         ],
-        _HeaderIconButton(icon: Icons.add_rounded, tooltip: l.subsAdd, indigo: true, onTap: onAdd),
+        _HeaderIconButton(icon: Icons.add_rounded, tooltip: l.subsAdd, accent: true, onTap: onAdd),
       ],
     );
   }
@@ -656,52 +659,55 @@ class _HeaderIconButton extends StatelessWidget {
   const _HeaderIconButton({
     required this.icon,
     required this.tooltip,
-    this.indigo = false,
+    this.accent = false,
     this.busy = false,
     this.onTap,
   });
 
   final IconData icon;
   final String tooltip;
-  final bool indigo;
+  final bool accent;
   final bool busy;
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) => Tooltip(
-    message: tooltip,
-    child: Semantics(
-      button: true,
-      label: tooltip,
-      excludeSemantics: true,
-      child: Material(
-        type: MaterialType.transparency,
-        child: Ink(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: indigo ? const Color(0x594F46E5) : const Color(0xBA0B111E),
-            border: Border.all(color: indigo ? const Color(0x66818CF8) : const Color(0x1AFFFFFF)),
-            boxShadow: const [BoxShadow(color: Color(0x80000000), blurRadius: 14, offset: Offset(0, 4))],
-          ),
-          child: InkWell(
-            customBorder: const CircleBorder(),
-            onTap: onTap,
-            child: Center(
-              child: busy
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF7DD3FC)),
-                    )
-                  : Icon(icon, size: 19, color: indigo ? Colors.white : const Color(0xFFE2E8F0)),
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Tooltip(
+      message: tooltip,
+      child: Semantics(
+        button: true,
+        label: tooltip,
+        excludeSemantics: true,
+        child: Material(
+          type: MaterialType.transparency,
+          child: Ink(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: accent ? t.btn1 : Color.alphaBlend(t.card, t.base2).withValues(alpha: .84),
+              border: Border.all(color: accent ? t.line2 : t.line),
+              boxShadow: const [BoxShadow(color: Color(0x80000000), blurRadius: 14, offset: Offset(0, 4))],
+            ),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: onTap,
+              child: Center(
+                child: busy
+                    ? SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: t.a1),
+                      )
+                    : Icon(icon, size: 19, color: accent ? t.btx : ThemeTokens.text),
+              ),
             ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// 3-column glass telemetry bar: ↓ Download | ↑ Upload | Tap-to-Ping (`activePingProvider`).
@@ -741,8 +747,9 @@ class _TelemetryBar extends ConsumerWidget {
         : validMs != null
         ? l.serversMs(localizeDigits('$validMs', lang, digits))
         : l.fabPing;
+    final t = context.tokens;
     final pingColor = activePing.busy
-        ? const Color(0xFF7DD3FC)
+        ? t.a2
         : activePing.failed
         ? ThemeTokens.err
         : validMs == null
@@ -764,20 +771,20 @@ class _TelemetryBar extends ConsumerWidget {
               arrowColor: const Color(0xFF34D399),
               label: fa ? 'دانلود' : 'Down',
               value: live ? rate(status.downlink) : (checked ? dash : rate(0)),
-              valueColor: const Color(0xFFF1F5F9),
+              valueColor: ThemeTokens.text,
             ),
           ),
-          Container(width: 1, height: 26, color: const Color(0x14FFFFFF)),
+          Container(width: 1, height: 26, color: t.line),
           Expanded(
             child: _TelemetryCell(
               arrow: '↑',
-              arrowColor: const Color(0xFF818CF8),
+              arrowColor: t.a2,
               label: fa ? 'آپلود' : 'Up',
               value: live ? rate(status.uplink) : (checked ? dash : rate(0)),
-              valueColor: const Color(0xFFF1F5F9),
+              valueColor: ThemeTokens.text,
             ),
           ),
-          Container(width: 1, height: 26, color: const Color(0x14FFFFFF)),
+          Container(width: 1, height: 26, color: t.line),
           Expanded(
             child: Semantics(
               key: const Key('capsule-ping-btn'),
@@ -848,10 +855,10 @@ class _TelemetryCell extends StatelessWidget {
         ),
         const SizedBox(height: 3),
         if (busy)
-          const SizedBox(
+          SizedBox(
             width: 13,
             height: 13,
-            child: CircularProgressIndicator(strokeWidth: 1.9, color: Color(0xFF7DD3FC)),
+            child: CircularProgressIndicator(strokeWidth: 1.9, color: context.tokens.a2),
           )
         else
           FittedBox(
@@ -916,6 +923,7 @@ class _CompactQuotaBar extends ConsumerWidget {
         ? l.subsExpired
         : l.subsDaysLeft(days);
 
+    final t = context.tokens;
     final r = BorderRadius.circular(18);
     return Material(
       key: const Key('home-quota-bar'),
@@ -923,9 +931,9 @@ class _CompactQuotaBar extends ConsumerWidget {
       child: Ink(
         decoration: BoxDecoration(
           borderRadius: r,
-          color: const Color(0xBA0B111E),
-          border: Border.all(color: low ? ThemeTokens.warn.withValues(alpha: .42) : const Color(0x17FFFFFF)),
-          boxShadow: const [BoxShadow(color: Color(0x99000000), blurRadius: 20, offset: Offset(0, 6))],
+          color: Color.alphaBlend(t.card, t.base2).withValues(alpha: .84),
+          border: Border.all(color: low ? ThemeTokens.warn.withValues(alpha: .42) : t.line),
+          boxShadow: const [BoxShadow(color: Color(0x8C000000), blurRadius: 20, offset: Offset(0, 6))],
         ),
         child: InkWell(
           borderRadius: r,
@@ -945,15 +953,15 @@ class _CompactQuotaBar extends ConsumerWidget {
                           children: [
                             TextSpan(
                               text: fa ? 'حجم باقیمانده: ' : 'Remaining: ',
-                              style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11.5),
+                              style: const TextStyle(color: ThemeTokens.muted, fontSize: 11.5),
                             ),
                             TextSpan(
                               text: remainingText,
-                              style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800),
+                              style: const TextStyle(color: ThemeTokens.text, fontSize: 12, fontWeight: FontWeight.w800),
                             ),
                             TextSpan(
                               text: ' $totalText',
-                              style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11.5),
+                              style: const TextStyle(color: ThemeTokens.muted, fontSize: 11.5),
                             ),
                           ],
                         ),
@@ -966,13 +974,13 @@ class _CompactQuotaBar extends ConsumerWidget {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
                         decoration: BoxDecoration(
-                          color: low ? ThemeTokens.warn.withValues(alpha: .16) : const Color(0x266366F1),
+                          color: low ? ThemeTokens.warn.withValues(alpha: .16) : t.hi,
                           borderRadius: BorderRadius.circular(99),
                         ),
                         child: Text(
                           localizeDigits(daysChip, lang, digits),
                           style: TextStyle(
-                            color: low ? ThemeTokens.warn : const Color(0xFFA5B4FC),
+                            color: low ? ThemeTokens.warn : t.a1,
                             fontSize: 10.5,
                             fontWeight: FontWeight.w600,
                             fontFeatures: tabular,
@@ -987,7 +995,7 @@ class _CompactQuotaBar extends ConsumerWidget {
                   borderRadius: BorderRadius.circular(99),
                   child: Container(
                     height: 6,
-                    color: const Color(0x14FFFFFF),
+                    color: t.line,
                     child: Align(
                       alignment: AlignmentDirectional.centerStart,
                       child: FractionallySizedBox(
@@ -1000,7 +1008,7 @@ class _CompactQuotaBar extends ConsumerWidget {
                               end: AlignmentDirectional.centerEnd,
                               colors: low
                                   ? const [ThemeTokens.warn, ThemeTokens.err]
-                                  : const [Color(0xFF6366F1), Color(0xFF8B5CF6), Color(0xFF34D399)],
+                                  : [t.btn2, t.a2, const Color(0xFF34D399)],
                             ),
                           ),
                         ),
@@ -1091,9 +1099,10 @@ class _EmptyCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
+    final t = context.tokens;
     return _GlassPanel(
       radius: 22,
-      borderColor: const Color(0x38818CF8),
+      borderColor: t.line2,
       padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1105,10 +1114,10 @@ class _EmptyCard extends ConsumerWidget {
                 height: 40,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(12),
-                  color: const Color(0x2E6366F1),
-                  border: Border.all(color: const Color(0x4D818CF8)),
+                  color: t.hi,
+                  border: Border.all(color: t.line2),
                 ),
-                child: const Icon(Icons.public_rounded, color: Color(0xFFA5B4FC), size: 20),
+                child: Icon(Icons.public_rounded, color: t.a1, size: 20),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -1117,10 +1126,10 @@ class _EmptyCard extends ConsumerWidget {
                   children: [
                     Text(
                       l.cfgChooseServer,
-                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14.5),
+                      style: const TextStyle(color: ThemeTokens.text, fontWeight: FontWeight.w800, fontSize: 14.5),
                     ),
                     const SizedBox(height: 2),
-                    Text(l.cfgChooseServerBody, style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 12)),
+                    Text(l.cfgChooseServerBody, style: const TextStyle(color: ThemeTokens.muted, fontSize: 12)),
                   ],
                 ),
               ),

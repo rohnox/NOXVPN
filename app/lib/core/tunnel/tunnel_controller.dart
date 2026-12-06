@@ -44,6 +44,7 @@ final appLogsProvider = FutureProvider<AppLogs?>((ref) async {
 class TunnelController extends Notifier<TunnelStatus> {
   StreamSubscription<Map<String, Object?>>? _sub;
   bool _checking = false;
+  int _healthGen = 0;
 
   @override
   TunnelStatus build() {
@@ -152,8 +153,10 @@ class TunnelController extends Notifier<TunnelStatus> {
         if (m['error'] == null) unawaited(_attachCoreError());
       case TunnelState.disconnected:
         _stopTimer?.cancel();
+        _healthGen++;
         _blocking = false; // the tunnel is really gone now
         _lastStats = null;
+        resetPingClient();
         unawaited(ref.read(statsRepositoryProvider)?.endOpen());
         // Keep a failure visible until the user acts; otherwise show "disconnected".
         if (state.state == TunnelState.failed) return;
@@ -213,34 +216,105 @@ class TunnelController extends Notifier<TunnelStatus> {
     }
   }
 
+  /// Probes the active tunnel cleanly. On real connections ([UrlIpChecker]), gives newly created
+  /// Android TUN / sing-box / Xray sockets a brief warm-up and retries fast transient socket resets
+  /// within [budget] before ever declaring a server dead. For the user's explicitly chosen server
+  /// ([isChosen]), also verifies real internet reachability via HTTP 204 (`generate_204`) if the
+  /// IP-echo service rate-limits rapid reconnects from the same exit IP.
+  Future<IpInfo?> _probeServer(
+    IpChecker ip, {
+    required Duration budget,
+    required bool isChosen,
+    required int gen,
+    Duration settle = Duration.zero,
+  }) async {
+    if (ip is! UrlIpChecker) {
+      return ip.lookup(timeout: budget);
+    }
+    if (settle > Duration.zero) {
+      await Future<void>.delayed(settle);
+      if (gen != _healthGen || state.state != TunnelState.connected) return null;
+    }
+    final deadline = DateTime.now().add(budget);
+    final maxTries = isChosen ? 3 : 2;
+    for (var attempt = 0; attempt < maxTries; attempt++) {
+      final remaining = deadline.difference(DateTime.now());
+      if (remaining <= const Duration(milliseconds: 600)) break;
+      final sw = Stopwatch()..start();
+      final info = await ip.lookup(timeout: remaining);
+      sw.stop();
+      if (gen != _healthGen || state.state != TunnelState.connected) return null;
+      if (info != null) return info;
+      // Fast failure (e.g. SocketException while TUN/Xray finishes binding): back off and retry.
+      // For fallback servers, skip retry if the attempt already spent most of its timeout budget.
+      if (!isChosen && sw.elapsedMilliseconds >= 1800) break;
+      if (attempt + 1 < maxTries) {
+        final pause = Duration(milliseconds: 450 * (attempt + 1));
+        if (deadline.difference(DateTime.now()) > pause + const Duration(milliseconds: 600)) {
+          await Future<void>.delayed(pause);
+          if (gen != _healthGen || state.state != TunnelState.connected) return null;
+        }
+      }
+    }
+    // Secondary connectivity check for the user's chosen server: if HTTP 204 succeeds through the
+    // tunnel, the server is genuinely working (only the IP-echo API rate-limited/reset).
+    if (isChosen) {
+      final delayUrl = ref.read(probeSettingsProvider).delayUrl;
+      final ms = await measureDelay(delayUrl, timeout: const Duration(seconds: 5));
+      if (gen != _healthGen || state.state != TunnelState.connected) return null;
+      if (ms != null) {
+        unawaited(_log('check through the tunnel: HTTP 204 ok (${ms}ms); fetching exit IP in background'));
+        return const IpInfo('', null);
+      }
+    }
+    return null;
+  }
+
   /// Post-connect check: a real request through the tunnel. With automatic connection (failover)
   /// on for the subscription, other servers of it are tried one at a time until one answers.
   /// No answer at all -> failed + stop.
   Future<void> _healthCheck() async {
-    if (_checking) return;
+    final gen = ++_healthGen;
     _checking = true;
     try {
       final ip = ref.read(ipCheckerProvider);
       await _enforceChoice();
-      if (state.state != TunnelState.connected) return;
+      if (gen != _healthGen || state.state != TunnelState.connected) return;
       final plan = await _failoverPlan();
-      if (state.state != TunnelState.connected) return;
+      if (gen != _healthGen || state.state != TunnelState.connected) return;
       IpInfo? info;
       _tried = 0;
       if (plan == null) {
-        for (var i = 0; i < 2 && info == null; i++) {
-          info = await ip.lookup(timeout: const Duration(seconds: 8));
-          if (state.state != TunnelState.connected) return;
+        if (ip is UrlIpChecker) {
+          info = await _probeServer(
+            ip,
+            budget: const Duration(seconds: 14),
+            isChosen: true,
+            gen: gen,
+            settle: const Duration(milliseconds: 350),
+          );
+        } else {
+          for (var i = 0; i < 2 && info == null; i++) {
+            info = await ip.lookup(timeout: const Duration(seconds: 8));
+            if (gen != _healthGen || state.state != TunnelState.connected) return;
+          }
         }
+        if (gen != _healthGen || state.state != TunnelState.connected) return;
         final sel = ref.read(serversProvider).selected;
         if (info != null && sel != null) unawaited(ref.read(healthProvider.notifier).recordOk(sel.id));
       } else {
-        info = await _tryFailover(ip, plan);
-        if (state.state != TunnelState.connected) return;
+        info = await _tryFailover(ip, plan, gen: gen, initialSettle: const Duration(milliseconds: 350));
+        if (gen != _healthGen || state.state != TunnelState.connected) return;
       }
       if (info != null) {
-        unawaited(_log('check through the tunnel: ok (${info.country})'));
-        state = state.copyWith(verified: true, ipAfter: info.ip, countryAfter: info.country);
+        final hasIp = info.ip.isNotEmpty;
+        unawaited(_log('check through the tunnel: ok (${info.country ?? 'via 204'})'));
+        state = state.copyWith(
+          verified: true,
+          ipAfter: hasIp ? info.ip : null,
+          countryAfter: info.country,
+        );
+        if (!hasIp) unawaited(refreshExit());
         // The OpenVPN core chip may show only after a REAL tunnel of that engine passed this check.
         if (_engine == engineOpenVpn && ref.read(openVpnFlagProvider)) {
           if (_fullTunnel) {
@@ -287,7 +361,7 @@ class TunnelController extends Notifier<TunnelStatus> {
         }
       }
     } finally {
-      _checking = false;
+      if (gen == _healthGen) _checking = false;
     }
   }
 
@@ -382,7 +456,12 @@ class TunnelController extends Notifier<TunnelStatus> {
   /// Tries the servers of [plan] one at a time, never in parallel. Each attempt is a real request
   /// through the tunnel with its own timeout. Stops at the first success and makes that server the
   /// chosen one, so Home shows the server that actually connected.
-  Future<IpInfo?> _tryFailover(IpChecker ip, ({int current, List<int> order}) plan) async {
+  Future<IpInfo?> _tryFailover(
+    IpChecker ip,
+    ({int current, List<int> order}) plan, {
+    required int gen,
+    Duration initialSettle = Duration.zero,
+  }) async {
     final servers = ref.read(serversProvider.notifier);
     final health = ref.read(healthProvider.notifier);
     final timeout = ref.read(failoverSettingsProvider).attemptTimeout;
@@ -392,8 +471,9 @@ class TunnelController extends Notifier<TunnelStatus> {
     final liveIds = servers.liveIds;
     var inCore = plan.current; // the server the running core uses right now
     for (final id in plan.order) {
-      if (state.state != TunnelState.connected) return null;
-      if (id != inCore) {
+      if (gen != _healthGen || state.state != TunnelState.connected) return null;
+      final switched = id != inCore;
+      if (switched) {
         try {
           await _platform.selectOutbound(group: proxyTag, tag: serverTag(liveIds.indexOf(id)));
         } on Object {
@@ -404,12 +484,13 @@ class TunnelController extends Notifier<TunnelStatus> {
         state = state.copyWith(profileName: nameOf(id), fallbackFrom: startName);
       }
       _tried++;
-      // The server the user picked gets a patient first try (a slow mobile network needs more than the
-      // few seconds meant for skipping a dead fallback): giving up on it too early made the app slide to
-      // the one server that always answers (the "everything connects to the same country" report).
-      final wait = id == plan.current && timeout < _chosenMinWait ? _chosenMinWait : timeout;
-      final info = await ip.lookup(timeout: wait);
-      if (state.state != TunnelState.connected) return null;
+      // The server the user picked gets a patient first try (with transient socket-reset retries and
+      // HTTP 204 connectivity fallback) so reconnecting to a working server never triggers a false failover.
+      final isChosen = id == plan.current;
+      final wait = isChosen && timeout < _chosenMinWait ? _chosenMinWait : timeout;
+      final settle = switched ? const Duration(milliseconds: 300) : initialSettle;
+      final info = await _probeServer(ip, budget: wait, isChosen: isChosen, gen: gen, settle: settle);
+      if (gen != _healthGen || state.state != TunnelState.connected) return null;
       if (info != null) {
         await health.recordOk(id);
         _failures.ok(id);
@@ -616,24 +697,31 @@ class TunnelController extends Notifier<TunnelStatus> {
   /// subscription Auto-Failover first, otherwise triggers a clean reconnect.
   Future<void> _handleSilentDrop() async {
     if (state.state != TunnelState.connected || _checking) return;
+    final gen = ++_healthGen;
     _checking = true;
     try {
       await _log('watchdog: tunnel stopped responding; starting recovery');
       final plan = await _failoverPlan();
-      if (plan != null && state.state == TunnelState.connected) {
-        final info = await _tryFailover(ref.read(ipCheckerProvider), plan);
-        if (info != null && state.state == TunnelState.connected) {
-          await _log('watchdog: recovered via failover (${info.country})');
-          state = state.copyWith(verified: true, ipAfter: info.ip, countryAfter: info.country);
+      if (plan != null && gen == _healthGen && state.state == TunnelState.connected) {
+        final info = await _tryFailover(ref.read(ipCheckerProvider), plan, gen: gen);
+        if (info != null && gen == _healthGen && state.state == TunnelState.connected) {
+          final hasIp = info.ip.isNotEmpty;
+          await _log('watchdog: recovered via failover (${info.country ?? 'via 204'})');
+          state = state.copyWith(
+            verified: true,
+            ipAfter: hasIp ? info.ip : null,
+            countryAfter: info.country,
+          );
+          if (!hasIp) unawaited(refreshExit());
           return;
         }
       }
-      if (state.state == TunnelState.connected) {
+      if (gen == _healthGen && state.state == TunnelState.connected) {
         await _log('watchdog: reconnecting active tunnel');
         await reconnect();
       }
     } finally {
-      _checking = false;
+      if (gen == _healthGen) _checking = false;
     }
   }
 
@@ -653,11 +741,22 @@ class TunnelController extends Notifier<TunnelStatus> {
         shouldCheck: () =>
             ref.read(appForegroundProvider) && state.state == TunnelState.connected && state.verified && !_checking,
         probe: () async {
-          final info = await ref.read(ipCheckerProvider).lookup(timeout: const Duration(seconds: 6));
-          if (info != null && state.state == TunnelState.connected && info.ip != state.ipAfter) {
-            state = state.copyWith(ipAfter: info.ip, countryAfter: info.country);
+          final checker = ref.read(ipCheckerProvider);
+          final info = await checker.lookup(timeout: const Duration(seconds: 6));
+          if (info != null) {
+            if (state.state == TunnelState.connected && info.ip != state.ipAfter) {
+              state = state.copyWith(ipAfter: info.ip, countryAfter: info.country);
+            }
+            return true;
           }
-          return info != null;
+          if (checker is UrlIpChecker) {
+            final ms = await measureDelay(
+              ref.read(probeSettingsProvider).delayUrl,
+              timeout: const Duration(seconds: 5),
+            );
+            return ms != null;
+          }
+          return false;
         },
         onStalled: _handleSilentDrop,
       )..start();
@@ -698,6 +797,8 @@ class TunnelController extends Notifier<TunnelStatus> {
       _go(TunnelStatus(state: TunnelState.disconnected, profileName: state.profileName, ipBefore: state.ipBefore));
       return;
     }
+    _healthGen++;
+    resetPingClient();
     _go(state.copyWith(state: TunnelState.disconnecting));
     _armStopWatchdog();
     await _platform.stop();

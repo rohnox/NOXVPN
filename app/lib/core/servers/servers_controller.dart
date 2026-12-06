@@ -611,6 +611,9 @@ class ServersController extends Notifier<ServersState> {
         }
       }
       if (specs.isEmpty) return;
+      // Clear previous ping measurements immediately so stale values disappear before fresh results stream in.
+      await _repo.clearTests(ids);
+      await reload();
       final tester = ref.read(serverTesterProvider);
       final anti = ref.read(netSettingsProvider).anti;
       final protocols = ref.read(protocolSettingsProvider);

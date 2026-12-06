@@ -9,6 +9,7 @@ import '../../core/advanced/advanced_settings.dart';
 import '../../core/map/country_coords.g.dart';
 import '../../core/map/world_land.g.dart';
 import '../../core/stats/stats_policy.dart';
+import '../../core/theme/app_theme.dart';
 import '../shell/shell.dart' show homeTab, shellTabProvider;
 
 /// Origin point for the connected dashed route arc (Tehran, IR).
@@ -122,9 +123,13 @@ class _FlatWorldMapState extends ConsumerState<FlatWorldMap> with TickerProvider
 
     final coord = mapCoordForCountry(widget.countryCode);
     final activeIso = widget.countryCode?.trim().toUpperCase();
+    final tokens = context.tokens;
+    final ocean = tokens.base;
+    final landFill = Color.lerp(tokens.base2, tokens.a2, 0.22)!;
+    final badgeBg = tokens.base2.withValues(alpha: .92);
 
     return ColoredBox(
-      color: const Color(0xFF060A12),
+      color: ocean,
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -145,40 +150,43 @@ class _FlatWorldMapState extends ConsumerState<FlatWorldMap> with TickerProvider
                     connected: widget.connected,
                     radarPhase: animate ? _radar.value : 0.35,
                     badgeText: widget.badgeText,
+                    landFill: landFill,
+                    borderColor: ocean,
+                    badgeBg: badgeBg,
                   ),
                   size: Size.infinite,
                 );
               },
             ),
           ),
-          // Smooth top & bottom vignette melting seamlessly into the obsidian top edge & footer
-          const IgnorePointer(
+          // Smooth top & bottom vignette melting seamlessly into the active theme's base surface
+          IgnorePointer(
             child: DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    Color(0xFF060A12),
-                    Color(0xCC060A12),
-                    Color(0x2E060A12),
-                    Color(0x00060A12),
-                    Color(0xC2060A12),
-                    Color(0xFA060A12),
+                    ocean,
+                    ocean.withValues(alpha: .80),
+                    ocean.withValues(alpha: .18),
+                    ocean.withValues(alpha: 0),
+                    ocean.withValues(alpha: .76),
+                    ocean.withValues(alpha: .98),
                   ],
-                  stops: [0.0, 0.08, 0.19, 0.42, 0.76, 1.0],
+                  stops: const [0.0, 0.08, 0.19, 0.42, 0.76, 1.0],
                 ),
               ),
             ),
           ),
-          const IgnorePointer(
+          IgnorePointer(
             child: DecoratedBox(
               decoration: BoxDecoration(
                 gradient: RadialGradient(
-                  center: Alignment(0, -0.35),
+                  center: const Alignment(0, -0.35),
                   radius: 1.08,
-                  colors: [Colors.transparent, Color(0x80060A12)],
-                  stops: [0.42, 1.0],
+                  colors: [Colors.transparent, ocean.withValues(alpha: .50)],
+                  stops: const [0.42, 1.0],
                 ),
               ),
             ),
@@ -206,6 +214,9 @@ class _FlatWorldMapPainter extends CustomPainter {
     required this.connected,
     required this.radarPhase,
     required this.badgeText,
+    required this.landFill,
+    required this.borderColor,
+    required this.badgeBg,
   });
 
   final double camX;
@@ -216,6 +227,9 @@ class _FlatWorldMapPainter extends CustomPainter {
   final bool connected;
   final double radarPhase;
   final String? badgeText;
+  final Color landFill;
+  final Color borderColor;
+  final Color badgeBg;
 
   // Pre-project all 176 countries once into compact Float32Lists for smooth 60fps painting.
   static final List<_ProjectedCountry> _projectedCountries = _buildProjectedCountries();
@@ -276,13 +290,13 @@ class _FlatWorldMapPainter extends CustomPainter {
       }
     }
 
-    // Matte slate-blue country fills + crisp dark borders between every country
+    // Theme-harmonized country fills + crisp dark borders between every country
     canvas.save();
-    canvas.drawPath(allCountriesPath, Paint()..color = const Color(0xFF2B374B));
+    canvas.drawPath(allCountriesPath, Paint()..color = landFill);
     canvas.drawPath(
       allCountriesPath,
       Paint()
-        ..color = const Color(0xFF0A101D)
+        ..color = borderColor
         ..style = PaintingStyle.stroke
         ..strokeWidth = 0.85
         ..strokeJoin = StrokeJoin.round,
@@ -378,7 +392,7 @@ class _FlatWorldMapPainter extends CustomPainter {
       final boxY = (pinPos.dy - 36).clamp(8.0, size.height - boxH - 8.0);
       final rrect = RRect.fromRectAndRadius(Rect.fromLTWH(boxX, boxY, boxW, boxH), const Radius.circular(11));
 
-      canvas.drawRRect(rrect, Paint()..color = const Color(0xE6080D18));
+      canvas.drawRRect(rrect, Paint()..color = badgeBg);
       canvas.drawRRect(
         rrect,
         Paint()
@@ -419,5 +433,8 @@ class _FlatWorldMapPainter extends CustomPainter {
       old.activeCountryCode != activeCountryCode ||
       old.connected != connected ||
       old.radarPhase != radarPhase ||
-      old.badgeText != badgeText;
+      old.badgeText != badgeText ||
+      old.landFill != landFill ||
+      old.borderColor != borderColor ||
+      old.badgeBg != badgeBg;
 }

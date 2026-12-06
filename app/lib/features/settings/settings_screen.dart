@@ -8,6 +8,7 @@ import '../../core/probe/probe_settings.dart' show PingMode;
 import '../../core/routing/net_controller.dart';
 import '../../core/routing/net_settings.dart' show RoutingMode;
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/tokens.dart';
 import '../../core/update/app_updater.dart';
 import '../../ui/widgets.dart';
 import 'about_screen.dart' show packageInfoProvider;
@@ -115,6 +116,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       (fa ? 'امنیت و سیستم' : 'Security & System', [SettingGroup.security, SettingGroup.data, SettingGroup.support]),
     ];
 
+    final t = context.tokens;
+
     Widget groupTile(SettingGroup g) {
       final badge = badgeFor(g);
       return ListRow(
@@ -122,15 +125,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           width: 40,
           height: 40,
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
+            gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [Color(0x386366F1), Color(0x1F7C3AED)],
+              colors: [t.hi, t.glow2],
             ),
             borderRadius: BorderRadius.circular(13),
-            border: Border.all(color: const Color(0x4D818CF8)),
+            border: Border.all(color: t.line2),
           ),
-          child: Icon(groupIcon(g), color: const Color(0xFFA5B4FC), size: 20),
+          child: Icon(groupIcon(g), color: t.a1, size: 20),
         ),
         title: groupTitle(l, g),
         subtitle: groupSummary(l, g),
@@ -139,14 +142,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             : Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: const Color(0x246366F1),
+                  color: t.hi,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0x40818CF8)),
+                  border: Border.all(color: t.line2),
                 ),
                 child: Text(
                   badge,
                   maxLines: 1,
-                  style: const TextStyle(color: Color(0xFFC7D2FE), fontSize: 10.5, fontWeight: FontWeight.w700),
+                  style: TextStyle(color: t.a1, fontSize: 10.5, fontWeight: FontWeight.w700),
                 ),
               ),
         onTap: () => openSettingsGroup(context, g),
@@ -155,153 +158,150 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
     Widget glassCard(List<Widget> children) => Container(
       decoration: BoxDecoration(
-        color: const Color(0xBA0B111E),
+        color: t.card,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: const Color(0x17FFFFFF)),
-        boxShadow: const [BoxShadow(color: Color(0x8C000000), blurRadius: 20, offset: Offset(0, 6))],
+        border: Border.all(color: t.line),
+        boxShadow: const [BoxShadow(color: Color(0x70000000), blurRadius: 20, offset: Offset(0, 6))],
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
           for (var i = 0; i < children.length; i++) ...[
-            if (i > 0) const Divider(height: 1, thickness: 1, indent: 64, endIndent: 14, color: Color(0x12FFFFFF)),
+            if (i > 0) Divider(height: 1, thickness: 1, indent: 64, endIndent: 14, color: t.line),
             children[i],
           ],
         ],
       ),
     );
 
-    return ColoredBox(
-      color: const Color(0xFF060A12),
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
-            child: Column(
-              children: [
-                TopBar(title: l.settingsTitle, showBack: false),
-                TextField(
-                  controller: _search,
-                  onChanged: (_) => setState(() {}),
-                  decoration: InputDecoration(
-                    hintText: l.settingsSearch,
-                    prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF94A3B8)),
-                    suffixIcon: _search.text.isEmpty
-                        ? null
-                        : IconButton(
-                            tooltip: l.commonClear,
-                            icon: const Icon(Icons.close_rounded),
-                            onPressed: () => setState(_search.clear),
-                          ),
-                    isDense: true,
-                    filled: true,
-                    fillColor: const Color(0xBA0B111E),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: const BorderSide(color: Color(0x1AFFFFFF)),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: const BorderSide(color: Color(0x73818CF8)),
-                    ),
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
+          child: Column(
+            children: [
+              TopBar(title: l.settingsTitle, showBack: false),
+              TextField(
+                controller: _search,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(
+                  hintText: l.settingsSearch,
+                  prefixIcon: const Icon(Icons.search_rounded, color: ThemeTokens.muted),
+                  suffixIcon: _search.text.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: l.commonClear,
+                          icon: const Icon(Icons.close_rounded),
+                          onPressed: () => setState(_search.clear),
+                        ),
+                  isDense: true,
+                  filled: true,
+                  fillColor: t.card,
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: BorderSide(color: t.line),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: BorderSide(color: t.line2, width: 1.3),
                   ),
                 ),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (!searching) ...[
+                  // Compact 3-chip live engine status strip
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _QuickStatChip(
+                          icon: Icons.alt_route_rounded,
+                          label: fa ? 'مسیریابی' : 'Routing',
+                          value: routingBadge,
+                          emerald: net.profile.mode == RoutingMode.smart,
+                          onTap: () => openSettingsGroup(context, SettingGroup.routing),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _QuickStatChip(
+                          icon: Icons.shield_outlined,
+                          label: fa ? 'ضدفیلتر' : 'Anti-DPI',
+                          value: antiBadge,
+                          emerald: antiActive,
+                          onTap: () => openSettingsGroup(context, SettingGroup.connection),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _QuickStatChip(
+                          icon: Icons.speed_rounded,
+                          label: fa ? 'پینگ' : 'Ping',
+                          value: pingBadge,
+                          emerald: false,
+                          onTap: () => openSettingsGroup(context, SettingGroup.connection),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  for (var i = 0; i < sections.length; i++) ...[
+                    if (i > 0) const SizedBox(height: 12),
+                    Padding(
+                      padding: const EdgeInsetsDirectional.fromSTEB(6, 0, 6, 7),
+                      child: Text(
+                        sections[i].$1,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.4,
+                          color: ThemeTokens.muted,
+                        ),
+                      ),
+                    ),
+                    glassCard([for (final g in sections[i].$2) groupTile(g)]),
+                  ],
+                  const SizedBox(height: 14),
+                  _CheckUpdateCard(
+                    checking: _checkingUpdate,
+                    version: ref.watch(packageInfoProvider).value?.version,
+                    onTap: () => unawaited(_checkUpdateManual()),
+                  ),
+                ] else if (entries.isEmpty && groups.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 18),
+                    child: Text(
+                      l.settingsNoMatch,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  )
+                else ...[
+                  if (groups.isNotEmpty) glassCard([for (final g in groups) groupTile(g)]),
+                  if (groups.isNotEmpty && entries.isNotEmpty) const SizedBox(height: 12),
+                  if (entries.isNotEmpty)
+                    glassCard([
+                      for (final e in entries)
+                        ListRow(
+                          title: e.title(l),
+                          subtitle: [groupTitle(l, rowById(e.row).group), ?e.body?.call(l)].join(' · '),
+                          onTap: () => openSettingsGroup(context, rowById(e.row).group, focusRow: e.row),
+                        ),
+                    ]),
+                ],
               ],
             ),
           ),
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (!searching) ...[
-                    // Compact 3-chip live engine status strip
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _QuickStatChip(
-                            icon: Icons.alt_route_rounded,
-                            label: fa ? 'مسیریابی' : 'Routing',
-                            value: routingBadge,
-                            emerald: net.profile.mode == RoutingMode.smart,
-                            onTap: () => openSettingsGroup(context, SettingGroup.routing),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: _QuickStatChip(
-                            icon: Icons.shield_outlined,
-                            label: fa ? 'ضدفیلتر' : 'Anti-DPI',
-                            value: antiBadge,
-                            emerald: antiActive,
-                            onTap: () => openSettingsGroup(context, SettingGroup.connection),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: _QuickStatChip(
-                            icon: Icons.speed_rounded,
-                            label: fa ? 'پینگ' : 'Ping',
-                            value: pingBadge,
-                            emerald: false,
-                            onTap: () => openSettingsGroup(context, SettingGroup.connection),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    for (var i = 0; i < sections.length; i++) ...[
-                      if (i > 0) const SizedBox(height: 12),
-                      Padding(
-                        padding: const EdgeInsetsDirectional.fromSTEB(6, 0, 6, 7),
-                        child: Text(
-                          sections[i].$1,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.4,
-                            color: Color(0xFF94A3B8),
-                          ),
-                        ),
-                      ),
-                      glassCard([for (final g in sections[i].$2) groupTile(g)]),
-                    ],
-                    const SizedBox(height: 14),
-                    _CheckUpdateCard(
-                      checking: _checkingUpdate,
-                      version: ref.watch(packageInfoProvider).value?.version,
-                      onTap: () => unawaited(_checkUpdateManual()),
-                    ),
-                  ] else if (entries.isEmpty && groups.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 18),
-                      child: Text(
-                        l.settingsNoMatch,
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    )
-                  else ...[
-                    if (groups.isNotEmpty) glassCard([for (final g in groups) groupTile(g)]),
-                    if (groups.isNotEmpty && entries.isNotEmpty) const SizedBox(height: 12),
-                    if (entries.isNotEmpty)
-                      glassCard([
-                        for (final e in entries)
-                          ListRow(
-                            title: e.title(l),
-                            subtitle: [groupTitle(l, rowById(e.row).group), ?e.body?.call(l)].join(' · '),
-                            onTap: () => openSettingsGroup(context, rowById(e.row).group, focusRow: e.row),
-                          ),
-                      ]),
-                  ],
-                ],
-              ),
-            ),
-          ),
-          SizedBox(height: MediaQuery.paddingOf(context).bottom),
-        ],
-      ),
+        ),
+        SizedBox(height: MediaQuery.paddingOf(context).bottom),
+      ],
     );
   }
 }
@@ -323,16 +323,17 @@ class _QuickStatChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = emerald ? const Color(0xFF34D399) : const Color(0xFFA5B4FC);
+    final t = context.tokens;
+    final accent = emerald ? const Color(0xFF34D399) : t.a1;
     final r = BorderRadius.circular(16);
     return Material(
       type: MaterialType.transparency,
       child: Ink(
         decoration: BoxDecoration(
           borderRadius: r,
-          color: const Color(0xBA0B111E),
-          border: Border.all(color: emerald ? const Color(0x4710B981) : const Color(0x2E818CF8)),
-          boxShadow: const [BoxShadow(color: Color(0x80000000), blurRadius: 14, offset: Offset(0, 4))],
+          color: t.card,
+          border: Border.all(color: emerald ? const Color(0x4710B981) : t.line2),
+          boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 14, offset: Offset(0, 4))],
         ),
         child: InkWell(
           borderRadius: r,
@@ -352,7 +353,7 @@ class _QuickStatChip extends StatelessWidget {
                         label,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: Color(0xFF94A3B8)),
+                        style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: ThemeTokens.muted),
                       ),
                     ),
                   ],
@@ -367,7 +368,7 @@ class _QuickStatChip extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w800,
-                      color: emerald ? const Color(0xFF6EE7B7) : Colors.white,
+                      color: emerald ? const Color(0xFF6EE7B7) : ThemeTokens.text,
                       fontFeatures: tabular,
                     ),
                   ),
@@ -391,6 +392,7 @@ class _CheckUpdateCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fa = context.lang == 'fa';
+    final t = context.tokens;
     final verLabel = version == null || version!.isEmpty ? '' : 'v$version · ';
     final r = BorderRadius.circular(22);
     return Material(
@@ -399,9 +401,9 @@ class _CheckUpdateCard extends StatelessWidget {
       child: Ink(
         decoration: BoxDecoration(
           borderRadius: r,
-          color: const Color(0xBA0B111E),
-          border: Border.all(color: const Color(0x3310B981)),
-          boxShadow: const [BoxShadow(color: Color(0x8C000000), blurRadius: 20, offset: Offset(0, 6))],
+          color: t.card,
+          border: Border.all(color: t.line2),
+          boxShadow: const [BoxShadow(color: Color(0x70000000), blurRadius: 20, offset: Offset(0, 6))],
         ),
         child: InkWell(
           borderRadius: r,
@@ -415,18 +417,18 @@ class _CheckUpdateCard extends StatelessWidget {
                   height: 40,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(13),
-                    color: const Color(0x1F10B981),
-                    border: Border.all(color: const Color(0x4D34D399)),
+                    color: t.hi,
+                    border: Border.all(color: t.line2),
                   ),
                   child: checking
-                      ? const Center(
+                      ? Center(
                           child: SizedBox(
                             width: 18,
                             height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF34D399)),
+                            child: CircularProgressIndicator(strokeWidth: 2, color: t.a1),
                           ),
                         )
-                      : const Icon(Icons.system_update_rounded, color: Color(0xFF34D399), size: 20),
+                      : Icon(Icons.system_update_rounded, color: t.a1, size: 20),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -435,7 +437,7 @@ class _CheckUpdateCard extends StatelessWidget {
                     children: [
                       Text(
                         fa ? 'بررسی بروزرسانی برنامه و هسته‌ها' : 'Check for app & core updates',
-                        style: const TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w800),
+                        style: const TextStyle(color: ThemeTokens.text, fontSize: 13.5, fontWeight: FontWeight.w800),
                       ),
                       const SizedBox(height: 2),
                       Text(
@@ -443,7 +445,7 @@ class _CheckUpdateCard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          color: Color(0xFF94A3B8),
+                          color: ThemeTokens.muted,
                           fontSize: 11,
                           fontFeatures: tabular,
                         ),
@@ -455,13 +457,13 @@ class _CheckUpdateCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                   decoration: BoxDecoration(
-                    color: const Color(0x1F10B981),
+                    color: t.hi,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: const Color(0x4034D399)),
+                    border: Border.all(color: t.line2),
                   ),
                   child: Text(
                     checking ? '…' : (fa ? 'بررسی' : 'Check'),
-                    style: const TextStyle(color: Color(0xFF6EE7B7), fontSize: 11.5, fontWeight: FontWeight.w700),
+                    style: TextStyle(color: t.a1, fontSize: 11.5, fontWeight: FontWeight.w700),
                   ),
                 ),
               ],
