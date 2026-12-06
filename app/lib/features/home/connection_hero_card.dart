@@ -250,6 +250,7 @@ class _CompactFlagTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final code = cc;
     return Container(
       width: 48,
       height: 36,
@@ -269,9 +270,9 @@ class _CompactFlagTile extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(9),
-        child: cc != null
+        child: code != null
             ? SvgPicture.asset(
-                'assets/flags/${cc.toLowerCase()}.svg',
+                'assets/flags/${code.toLowerCase()}.svg',
                 width: 48,
                 height: 36,
                 fit: BoxFit.cover,
