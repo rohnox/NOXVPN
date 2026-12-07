@@ -67,7 +67,26 @@ bool isValidUpdateUrl(String url) {
   return u != null && (u.scheme == 'https' || u.scheme == 'http') && u.host.isNotEmpty;
 }
 
-/// Checks `GET <noxApiBaseUrl>/api/v1/app/version` for a newer Android release.
+/// Resolves the APK download URL strictly to the configured site download endpoint:
+/// - Relative paths (`/api/v1/downloads/nox-android.apk`) are resolved against [baseUrl].
+/// - Empty or legacy GitHub URLs fall back to `<baseUrl>/api/v1/downloads/nox-android.apk`.
+String resolveUpdateDownloadUrl(String rawUrl, String baseUrl) {
+  final cleanBase = baseUrl.trim().replaceAll(RegExp(r'/+$'), '');
+  final trimmed = rawUrl.trim();
+  if (trimmed.isEmpty) {
+    return '$cleanBase/api/v1/downloads/nox-android.apk';
+  }
+  if (trimmed.startsWith('/')) {
+    return '$cleanBase$trimmed';
+  }
+  final parsed = Uri.tryParse(trimmed);
+  if (parsed != null && parsed.host.toLowerCase().contains('github.com')) {
+    return '$cleanBase/api/v1/downloads/nox-android.apk';
+  }
+  return trimmed;
+}
+
+/// Checks `GET <noxApiBaseUrl>/api/v1/app/version` for a newer Android release hosted on the site.
 /// Returns `null` when skipped (throttled automatic check), unconfigured, or unreachable.
 Future<AppUpdateInfo?> checkForAppUpdate(WidgetRef ref, {required bool manual}) async {
   final baseUrl = ref.read(noxApiBaseUrlProvider).trim();
@@ -87,7 +106,8 @@ Future<AppUpdateInfo?> checkForAppUpdate(WidgetRef ref, {required bool manual}) 
     currentVersion = '0.0.0';
   }
 
-  final uri = Uri.parse('${baseUrl.replaceAll(RegExp(r'/+$'), '')}/api/v1/app/version');
+  final cleanBase = baseUrl.replaceAll(RegExp(r'/+$'), '');
+  final uri = Uri.parse('$cleanBase/api/v1/app/version');
   final client = HttpClient()
     ..connectionTimeout = const Duration(seconds: 6)
     ..findProxy = (_) => 'DIRECT';
@@ -103,7 +123,8 @@ Future<AppUpdateInfo?> checkForAppUpdate(WidgetRef ref, {required bool manual}) 
     if (android is! Map<String, dynamic>) return null;
 
     final latest = '${android['latestVersion'] ?? ''}'.trim();
-    final downloadUrl = '${android['downloadUrl'] ?? ''}'.trim();
+    final rawDownloadUrl = '${android['downloadUrl'] ?? ''}'.trim();
+    final downloadUrl = resolveUpdateDownloadUrl(rawDownloadUrl, cleanBase);
     final changelog = '${android['changelog'] ?? ''}'.trim();
     final forceUpdate = android['forceUpdate'] == true;
 
@@ -288,6 +309,16 @@ Future<void> showAppUpdateSheet(BuildContext context, AppUpdateInfo info) {
                 },
               ),
             ),
+            if (Uri.tryParse(info.downloadUrl)?.host.isNotEmpty == true) ...[
+              const SizedBox(height: 6),
+              Text(
+                fa
+                    ? 'دانلود مستقیم از ${Uri.parse(info.downloadUrl).host}'
+                    : 'Direct download from ${Uri.parse(info.downloadUrl).host}',
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: ThemeTokens.muted, fontSize: 10.5),
+              ),
+            ],
             if (!info.forceUpdate) ...[
               const SizedBox(height: 8),
               TextButton(
