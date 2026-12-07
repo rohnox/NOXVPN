@@ -16,6 +16,8 @@
     <!-- Settings > Advanced > battery: the system's "let the VPN run in the background" dialog
          (asked only when the user taps the button). -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <!-- In-app APK updater: allows launching the Android package installer for downloaded updates. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application
         android:label="@string/app_name"
@@ -140,6 +142,17 @@
         <receiver
             android:name=".core.OpenWifiReceiver"
             android:exported="false" />
+
+        <!-- In-app APK updater FileProvider (serves cacheDir/updates/*.apk to Android package installer). -->
+        <provider
+            android:name=".core.UpdateFileProvider"
+            android:authorities="${applicationId}.nox.updater"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/apk_install_paths" />
+        </provider>
 
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->

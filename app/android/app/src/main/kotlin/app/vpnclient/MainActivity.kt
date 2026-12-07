@@ -20,7 +20,9 @@ import android.net.VpnService
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
+import androidx.core.content.FileProvider
 import app.vpnclient.core.Actions
+import java.io.File
 import app.vpnclient.core.AppList
 import app.vpnclient.core.Probe
 import app.vpnclient.core.StatsPolicy
@@ -268,6 +270,50 @@ class MainActivity : FlutterActivity() {
                 }
             },
         )
+
+        MethodChannel(messenger, "app.vpnclient/updater").setMethodCallHandler { call, result ->
+            when (call.method) {
+                "getCacheDir" -> result.success(cacheDir.absolutePath)
+                "installApk" -> {
+                    val path = call.argument<String>("path")
+                    if (path.isNullOrBlank()) {
+                        result.error("bad_args", "apk path is empty", null)
+                    } else {
+                        installApk(path, result)
+                    }
+                }
+                else -> result.notImplemented()
+            }
+        }
+    }
+
+    private fun installApk(path: String, result: MethodChannel.Result) {
+        val file = File(path)
+        if (!file.exists() || !file.isFile) {
+            result.error("not_found", "APK file not found", null)
+            return
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
+            val permIntent = Intent(
+                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                Uri.parse("package:$packageName"),
+            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            runCatching { startActivity(permIntent) }
+            result.success("permission_required")
+            return
+        }
+        try {
+            val contentUri = FileProvider.getUriForFile(this, "$packageName.nox.updater", file)
+            val installIntent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(contentUri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(installIntent)
+            result.success("launched")
+        } catch (e: Throwable) {
+            result.error("install_failed", e.message ?: "Failed to launch installer", null)
+        }
     }
 
     private var pendingAuth: MethodChannel.Result? = null

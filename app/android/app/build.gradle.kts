@@ -152,6 +152,7 @@ dependencies {
     // sing-box core, built by tools/build-core.ps1 (see libs/libbox.aar.sha256 for version and tags)
     implementation(files("libs/libbox.aar"))
     implementation("androidx.annotation:annotation:1.9.1")
+    implementation("androidx.core:core:1.13.1")
 
     // JVM unit tests of the pure Kotlin rules (notification text, widget state): gradlew :app:testDebugUnitTest
     testImplementation("junit:junit:4.13.2")

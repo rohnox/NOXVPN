@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -15,6 +16,7 @@ import '../theme/tokens.dart';
 
 const _kLastUpdateCheck = 'update.lastCheckMs';
 const _autoCheckInterval = Duration(hours: 6);
+const _updaterChannel = MethodChannel('app.vpnclient/updater');
 
 /// Bundled core versions displayed alongside the app version in Settings.
 const bundledCoresLabel = 'sing-box 1.14.4 · Xray-core';
@@ -148,17 +150,9 @@ Future<AppUpdateInfo?> checkForAppUpdate(WidgetRef ref, {required bool manual}) 
   }
 }
 
-/// Presents a sleek dark-glass update bottom sheet with release notes and a direct browser download link.
+/// Presents a sleek dark-glass update bottom sheet with release notes, in-app APK download with
+/// live progress bar and native Android installer launch (plus a browser download fallback).
 Future<void> showAppUpdateSheet(BuildContext context, AppUpdateInfo info) {
-  final fa = context.lang == 'fa';
-  final t = context.tokens;
-  final latestDisplay = info.latestVersion.startsWith('v') || info.latestVersion.startsWith('V')
-      ? info.latestVersion
-      : 'v${info.latestVersion}';
-  final currentDisplay = info.currentVersion.startsWith('v') || info.currentVersion.startsWith('V')
-      ? info.currentVersion
-      : 'v${info.currentVersion}';
-
   return showModalBottomSheet<void>(
     context: context,
     backgroundColor: Colors.transparent,
@@ -167,118 +161,449 @@ Future<void> showAppUpdateSheet(BuildContext context, AppUpdateInfo info) {
     enableDrag: !info.forceUpdate,
     builder: (c) => PopScope(
       canPop: !info.forceUpdate,
-      child: Container(
-        key: const Key('app-update-sheet'),
-        decoration: BoxDecoration(
-          color: t.base2,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
-          border: Border(top: BorderSide(color: t.line2, width: 1.2)),
-        ),
-        padding: EdgeInsets.fromLTRB(20, 12, 20, MediaQuery.paddingOf(c).bottom + 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(color: t.line2, borderRadius: BorderRadius.circular(99)),
-              ),
+      child: _AppUpdateSheetBody(info: info),
+    ),
+  );
+}
+
+enum _DownloadPhase { idle, downloading, ready, permissionRequired, error }
+
+class _AppUpdateSheetBody extends StatefulWidget {
+  const _AppUpdateSheetBody({required this.info});
+
+  final AppUpdateInfo info;
+
+  @override
+  State<_AppUpdateSheetBody> createState() => _AppUpdateSheetBodyState();
+}
+
+class _AppUpdateSheetBodyState extends State<_AppUpdateSheetBody> {
+  _DownloadPhase _phase = _DownloadPhase.idle;
+  int _receivedBytes = 0;
+  int _totalBytes = -1;
+  String? _downloadedPath;
+  String? _errorText;
+  HttpClient? _activeClient;
+  bool _cancelled = false;
+
+  @override
+  void dispose() {
+    _cancelled = true;
+    _activeClient?.close(force: true);
+    super.dispose();
+  }
+
+  String _formatMb(int bytes) {
+    if (bytes <= 0) return '0.0';
+    return (bytes / (1024 * 1024)).toStringAsFixed(1);
+  }
+
+  Future<void> _openInBrowser() async {
+    final uri = Uri.tryParse(widget.info.downloadUrl);
+    if (uri != null) {
+      unawaited(launchUrl(uri, mode: LaunchMode.externalApplication));
+    }
+    if (!widget.info.forceUpdate && mounted) {
+      Navigator.of(context).pop();
+    }
+  }
+
+  void _cancelDownload() {
+    _cancelled = true;
+    _activeClient?.close(force: true);
+    _activeClient = null;
+    if (mounted) {
+      setState(() {
+        _phase = _DownloadPhase.idle;
+        _receivedBytes = 0;
+        _totalBytes = -1;
+        _errorText = null;
+      });
+    }
+  }
+
+  Future<void> _launchInstaller(String filePath) async {
+    try {
+      final res = await _updaterChannel.invokeMethod<String>('installApk', {'path': filePath});
+      if (!mounted) return;
+      if (res == 'permission_required') {
+        setState(() {
+          _phase = _DownloadPhase.permissionRequired;
+          _errorText = null;
+        });
+      } else {
+        setState(() {
+          _phase = _DownloadPhase.ready;
+          _errorText = null;
+        });
+      }
+    } on MissingPluginException {
+      await _openInBrowser();
+    } on PlatformException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _phase = _DownloadPhase.error;
+        _errorText = e.message ?? 'Install failed';
+      });
+    }
+  }
+
+  Future<void> _startInAppDownload() async {
+    if (!Platform.isAndroid) {
+      await _openInBrowser();
+      return;
+    }
+
+    final uri = Uri.tryParse(widget.info.downloadUrl);
+    if (uri == null) {
+      setState(() {
+        _phase = _DownloadPhase.error;
+        _errorText = 'Invalid download URL';
+      });
+      return;
+    }
+
+    String? cacheDirPath;
+    try {
+      cacheDirPath = await _updaterChannel.invokeMethod<String>('getCacheDir');
+    } on Object {
+      cacheDirPath = null;
+    }
+    if (cacheDirPath == null || cacheDirPath.isEmpty) {
+      await _openInBrowser();
+      return;
+    }
+
+    _cancelled = false;
+    setState(() {
+      _phase = _DownloadPhase.downloading;
+      _receivedBytes = 0;
+      _totalBytes = -1;
+      _errorText = null;
+      _downloadedPath = null;
+    });
+
+    final updatesDir = Directory('$cacheDirPath/updates');
+    await updatesDir.create(recursive: true);
+    final filePath = '${updatesDir.path}/nox-update.apk';
+    final file = File(filePath);
+    if (await file.exists()) {
+      await file.delete();
+    }
+
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 15)
+      ..findProxy = (_) => 'DIRECT';
+    _activeClient = client;
+
+    IOSink? sink;
+    try {
+      final req = await client.getUrl(uri).timeout(const Duration(seconds: 20));
+      final res = await req.close().timeout(const Duration(seconds: 30));
+      if (res.statusCode < 200 || res.statusCode >= 300) {
+        throw HttpException('HTTP ${res.statusCode}');
+      }
+
+      final total = res.contentLength;
+      if (mounted) {
+        setState(() {
+          _totalBytes = total > 0 ? total : -1;
+        });
+      }
+
+      sink = file.openWrite();
+      var received = 0;
+      var lastUpdateMs = 0;
+
+      await for (final chunk in res) {
+        if (_cancelled) {
+          await sink.close();
+          sink = null;
+          if (await file.exists()) await file.delete();
+          return;
+        }
+        sink.add(chunk);
+        received += chunk.length;
+        final nowMs = DateTime.now().millisecondsSinceEpoch;
+        if (mounted && (nowMs - lastUpdateMs >= 100 || (total > 0 && received >= total))) {
+          lastUpdateMs = nowMs;
+          setState(() {
+            _receivedBytes = received;
+          });
+        }
+      }
+
+      await sink.flush();
+      await sink.close();
+      sink = null;
+
+      if (_cancelled) {
+        if (await file.exists()) await file.delete();
+        return;
+      }
+
+      if (mounted) {
+        setState(() {
+          _receivedBytes = received;
+          _downloadedPath = filePath;
+          _phase = _DownloadPhase.ready;
+        });
+      }
+
+      await _launchInstaller(filePath);
+    } on Object catch (e) {
+      try {
+        await sink?.close();
+      } on Object {
+        // ignore close error
+      }
+      if (await file.exists()) {
+        try {
+          await file.delete();
+        } on Object {
+          // ignore cleanup error
+        }
+      }
+      if (!_cancelled && mounted) {
+        setState(() {
+          _phase = _DownloadPhase.error;
+          _errorText = '$e';
+        });
+      }
+    } finally {
+      client.close(force: true);
+      if (identical(_activeClient, client)) {
+        _activeClient = null;
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final info = widget.info;
+    final fa = context.lang == 'fa';
+    final t = context.tokens;
+    final latestDisplay = info.latestVersion.startsWith('v') || info.latestVersion.startsWith('V')
+        ? info.latestVersion
+        : 'v${info.latestVersion}';
+    final currentDisplay = info.currentVersion.startsWith('v') || info.currentVersion.startsWith('V')
+        ? info.currentVersion
+        : 'v${info.currentVersion}';
+
+    final progress = (_totalBytes > 0) ? (_receivedBytes / _totalBytes).clamp(0.0, 1.0) : null;
+    final percentText = progress != null ? '${(progress * 100).round()}%' : '';
+
+    return Container(
+      key: const Key('app-update-sheet'),
+      decoration: BoxDecoration(
+        color: t.base2,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+        border: Border(top: BorderSide(color: t.line2, width: 1.2)),
+      ),
+      padding: EdgeInsets.fromLTRB(20, 12, 20, MediaQuery.paddingOf(context).bottom + 20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Center(
+            child: Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(color: t.line2, borderRadius: BorderRadius.circular(99)),
             ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Container(
-                  width: 46,
-                  height: 46,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(15),
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [t.btn1, t.btn2],
-                    ),
-                    border: Border.all(color: t.line2),
-                    boxShadow: [BoxShadow(color: t.glow2, blurRadius: 14)],
-                  ),
-                  child: Icon(Icons.system_update_rounded, color: t.btx, size: 24),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        fa ? 'نسخه جدید NOX آماده است' : 'New NOX update available',
-                        style: const TextStyle(color: ThemeTokens.text, fontSize: 15.5, fontWeight: FontWeight.w800),
-                      ),
-                      const SizedBox(height: 3),
-                      Directionality(
-                        textDirection: TextDirection.ltr,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              currentDisplay,
-                              style: const TextStyle(
-                                color: ThemeTokens.muted,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                fontFeatures: tabular,
-                              ),
-                            ),
-                            const Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 6),
-                              child: Icon(Icons.arrow_forward_rounded, size: 13, color: ThemeTokens.muted),
-                            ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: const Color(0x2610B981),
-                                borderRadius: BorderRadius.circular(7),
-                                border: Border.all(color: const Color(0x5934D399)),
-                              ),
-                              child: Text(
-                                latestDisplay,
-                                style: const TextStyle(
-                                  color: Color(0xFF34D399),
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w800,
-                                  fontFeatures: tabular,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            if (info.changelog.isNotEmpty) ...[
-              const SizedBox(height: 14),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
               Container(
-                padding: const EdgeInsets.all(14),
+                width: 46,
+                height: 46,
                 decoration: BoxDecoration(
-                  color: t.card,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: t.line),
+                  borderRadius: BorderRadius.circular(15),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [t.btn1, t.btn2],
+                  ),
+                  border: Border.all(color: t.line2),
+                  boxShadow: [BoxShadow(color: t.glow2, blurRadius: 14)],
                 ),
+                child: Icon(Icons.system_update_rounded, color: t.btx, size: 24),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      fa ? 'تغییرات نسخه جدید:' : "What's new:",
-                      style: TextStyle(color: t.a1, fontSize: 11.5, fontWeight: FontWeight.w700),
+                      fa ? 'نسخه جدید NOX آماده است' : 'New NOX update available',
+                      style: const TextStyle(color: ThemeTokens.text, fontSize: 15.5, fontWeight: FontWeight.w800),
                     ),
-                    const SizedBox(height: 6),
-                    Text(
-                      info.changelog,
-                      style: const TextStyle(color: ThemeTokens.text, fontSize: 12.5, height: 1.65),
+                    const SizedBox(height: 3),
+                    Directionality(
+                      textDirection: TextDirection.ltr,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            currentDisplay,
+                            style: const TextStyle(
+                              color: ThemeTokens.muted,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              fontFeatures: tabular,
+                            ),
+                          ),
+                          const Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 6),
+                            child: Icon(Icons.arrow_forward_rounded, size: 13, color: ThemeTokens.muted),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: const Color(0x2610B981),
+                              borderRadius: BorderRadius.circular(7),
+                              border: Border.all(color: const Color(0x5934D399)),
+                            ),
+                            child: Text(
+                              latestDisplay,
+                              style: const TextStyle(
+                                color: Color(0xFF34D399),
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                                fontFeatures: tabular,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
+                ),
+              ),
+            ],
+          ),
+          if (info.changelog.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: t.card,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: t.line),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    fa ? 'تغییرات نسخه جدید:' : "What's new:",
+                    style: TextStyle(color: t.a1, fontSize: 11.5, fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    info.changelog,
+                    style: const TextStyle(color: ThemeTokens.text, fontSize: 12.5, height: 1.65),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          if (_phase == _DownloadPhase.downloading) ...[
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: t.card,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: t.line),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        fa ? 'در حال دانلود نسخه جدید...' : 'Downloading update...',
+                        style: const TextStyle(color: ThemeTokens.text, fontSize: 12.5, fontWeight: FontWeight.w700),
+                      ),
+                      Directionality(
+                        textDirection: TextDirection.ltr,
+                        child: Text(
+                          _totalBytes > 0
+                              ? '${_formatMb(_receivedBytes)} / ${_formatMb(_totalBytes)} MB · $percentText'
+                              : '${_formatMb(_receivedBytes)} MB',
+                          style: TextStyle(
+                            color: t.a1,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            fontFeatures: tabular,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(99),
+                    child: LinearProgressIndicator(
+                      value: progress,
+                      minHeight: 7,
+                      backgroundColor: t.line,
+                      color: t.a1,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              height: 48,
+              child: OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: ThemeTokens.muted,
+                  side: BorderSide(color: t.line2),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                ),
+                onPressed: _cancelDownload,
+                child: Text(
+                  fa ? 'لغو دانلود' : 'Cancel download',
+                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+                ),
+              ),
+            ),
+          ] else ...[
+            if (_phase == _DownloadPhase.permissionRequired) ...[
+              const SizedBox(height: 14),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0x1FF59E0B),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0x59FBBF24)),
+                ),
+                child: Text(
+                  fa
+                      ? 'فایل دانلود شد. لطفاً در صفحه بازشده مجوز «نصب برنامه‌های ناشناس» را فعال کنید و سپس دوباره روی دکمه نصب بزنید.'
+                      : 'APK downloaded. Please allow installing unknown apps in Settings, then tap Install again.',
+                  style: const TextStyle(color: Color(0xFFFCD34D), fontSize: 12, height: 1.55),
+                ),
+              ),
+            ],
+            if (_phase == _DownloadPhase.error) ...[
+              const SizedBox(height: 14),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0x1FEF4444),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0x59F87171)),
+                ),
+                child: Text(
+                  fa
+                      ? 'دانلود درون‌برنامه‌ای با خطا مواجه شد. می‌توانید دوباره تلاش کنید یا فایل را مستقیم با مرورگر دانلود کنید.'
+                      : 'In-app download failed (${_errorText ?? ''}). You can retry or download in browser.',
+                  style: const TextStyle(color: Color(0xFFFCA5A5), fontSize: 12, height: 1.55),
                 ),
               ),
             ],
@@ -295,17 +620,23 @@ Future<void> showAppUpdateSheet(BuildContext context, AppUpdateInfo info) {
                     side: BorderSide(color: t.line2),
                   ),
                 ),
-                icon: const Icon(Icons.download_rounded, size: 20),
+                icon: Icon(
+                  _downloadedPath != null ? Icons.system_update_rounded : Icons.download_rounded,
+                  size: 20,
+                ),
                 label: Text(
-                  fa ? 'دانلود نسخه جدید' : 'Download update',
+                  _downloadedPath != null
+                      ? (fa ? 'نصب نسخه جدید' : 'Install update')
+                      : (fa ? 'دانلود و نصب مستقیم' : 'Download & install'),
                   style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
                 ),
                 onPressed: () {
-                  final uri = Uri.tryParse(info.downloadUrl);
-                  if (uri != null) {
-                    unawaited(launchUrl(uri, mode: LaunchMode.externalApplication));
+                  final path = _downloadedPath;
+                  if (path != null) {
+                    unawaited(_launchInstaller(path));
+                  } else {
+                    unawaited(_startInAppDownload());
                   }
-                  if (!info.forceUpdate) Navigator.of(c).pop();
                 },
               ),
             ),
@@ -319,19 +650,32 @@ Future<void> showAppUpdateSheet(BuildContext context, AppUpdateInfo info) {
                 style: const TextStyle(color: ThemeTokens.muted, fontSize: 10.5),
               ),
             ],
-            if (!info.forceUpdate) ...[
-              const SizedBox(height: 8),
-              TextButton(
-                onPressed: () => Navigator.of(c).pop(),
-                child: Text(
-                  fa ? 'فعلاً نه، بعداً یادآوری کن' : 'Not now, remind me later',
-                  style: const TextStyle(color: ThemeTokens.muted, fontSize: 12.5, fontWeight: FontWeight.w600),
+            const SizedBox(height: 6),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                TextButton(
+                  onPressed: _openInBrowser,
+                  child: Text(
+                    fa ? 'دانلود با مرورگر' : 'Open in browser',
+                    style: TextStyle(color: t.a1, fontSize: 12, fontWeight: FontWeight.w700),
+                  ),
                 ),
-              ),
-            ],
+                if (!info.forceUpdate) ...[
+                  const SizedBox(width: 8),
+                  TextButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: Text(
+                      fa ? 'فعلاً نه' : 'Not now',
+                      style: const TextStyle(color: ThemeTokens.muted, fontSize: 12, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ],
+              ],
+            ),
           ],
-        ),
+        ],
       ),
-    ),
-  );
+    );
+  }
 }
