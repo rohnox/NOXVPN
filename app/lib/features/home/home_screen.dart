@@ -896,7 +896,9 @@ class _TelemetryCell extends StatelessWidget {
   );
 }
 
-/// Compact frosted quota progress bar matching the NOX flat-map footer card.
+/// Compact frosted quota & usage card matching the NOX flat-map footer layout.
+/// Displays remaining data, total quota, total used traffic (from subscription-userinfo),
+/// remaining days pill, and a theme-matched progress bar.
 class _CompactQuotaBar extends ConsumerWidget {
   const _CompactQuotaBar({required this.sub});
 
@@ -915,6 +917,7 @@ class _CompactQuotaBar extends ConsumerWidget {
     final unlimitedData = sub.usage.unlimitedData || total == null || total <= 0;
     final remainingBytes = (!unlimitedData && used != null) ? math.max(0, total - used) : null;
     final remainingRatio = (!unlimitedData && remainingBytes != null) ? (remainingBytes / total).clamp(0.0, 1.0) : 1.0;
+    final remainingPct = (remainingRatio * 100).round();
     final days = daysLeft(sub, now);
     final low = runningOut(sub, now);
 
@@ -928,6 +931,9 @@ class _CompactQuotaBar extends ConsumerWidget {
         : fa
         ? 'از ${formatBytesCompact(total, lang: lang, digits: digits)}'
         : 'of ${formatBytesCompact(total, lang: lang, digits: digits)}';
+    final usedText = used != null
+        ? formatBytesCompact(used, lang: lang, digits: digits)
+        : l.detailsUnknown;
     final daysChip = sub.usage.unlimitedTime
         ? l.subsNoExpiry
         : days == null
@@ -935,17 +941,33 @@ class _CompactQuotaBar extends ConsumerWidget {
         : days < 0
         ? l.subsExpired
         : l.subsDaysLeft(days);
+    final pctLabel = unlimitedData
+        ? l.subsUnlimited
+        : fa
+        ? '${localizeDigits('$remainingPct', lang, digits)}٪ باقیمانده'
+        : '${localizeDigits('$remainingPct', lang, digits)}% left';
 
     final t = context.tokens;
     final r = BorderRadius.circular(18);
+    final accentColor = low ? ThemeTokens.warn : t.a1;
+
     return Material(
       key: const Key('home-quota-bar'),
       type: MaterialType.transparency,
       child: Ink(
         decoration: BoxDecoration(
           borderRadius: r,
-          color: Color.alphaBlend(t.card, t.base2).withValues(alpha: .84),
-          border: Border.all(color: low ? ThemeTokens.warn.withValues(alpha: .42) : t.line),
+          gradient: LinearGradient(
+            begin: AlignmentDirectional.topStart,
+            end: AlignmentDirectional.bottomEnd,
+            colors: [
+              Color.alphaBlend(t.hi.withValues(alpha: .16), Color.alphaBlend(t.card, t.base2)).withValues(alpha: .88),
+              Color.alphaBlend(t.card, t.base2).withValues(alpha: .84),
+            ],
+          ),
+          border: Border.all(
+            color: low ? ThemeTokens.warn.withValues(alpha: .46) : t.line2.withValues(alpha: .55),
+          ),
           boxShadow: const [BoxShadow(color: Color(0x8C000000), blurRadius: 20, offset: Offset(0, 6))],
         ),
         child: InkWell(
@@ -954,27 +976,50 @@ class _CompactQuotaBar extends ConsumerWidget {
             context,
           ).push(MaterialPageRoute<void>(builder: (_) => SubscriptionDetailScreen(subscriptionId: sub.id))),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            padding: const EdgeInsets.fromLTRB(13, 10, 13, 10),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                // Top Row: Icon + Remaining Volume + Remaining Days Pill
                 Row(
                   children: [
+                    Container(
+                      width: 24,
+                      height: 24,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(8),
+                        color: low ? ThemeTokens.warn.withValues(alpha: .16) : t.hi,
+                        border: Border.all(
+                          color: low ? ThemeTokens.warn.withValues(alpha: .35) : t.line2.withValues(alpha: .5),
+                        ),
+                      ),
+                      child: Icon(Icons.data_usage_rounded, size: 13.5, color: accentColor),
+                    ),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: Text.rich(
                         TextSpan(
                           children: [
                             TextSpan(
-                              text: fa ? 'حجم باقیمانده: ' : 'Remaining: ',
-                              style: const TextStyle(color: ThemeTokens.muted, fontSize: 11.5),
+                              text: fa ? 'باقیمانده: ' : 'Left: ',
+                              style: const TextStyle(color: ThemeTokens.muted, fontSize: 11),
                             ),
                             TextSpan(
                               text: remainingText,
-                              style: const TextStyle(color: ThemeTokens.text, fontSize: 12, fontWeight: FontWeight.w800),
+                              style: TextStyle(
+                                color: low ? ThemeTokens.warn : ThemeTokens.text,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w800,
+                                fontFeatures: tabular,
+                              ),
                             ),
                             TextSpan(
                               text: ' $totalText',
-                              style: const TextStyle(color: ThemeTokens.muted, fontSize: 11.5),
+                              style: const TextStyle(
+                                color: ThemeTokens.muted,
+                                fontSize: 11,
+                                fontFeatures: tabular,
+                              ),
                             ),
                           ],
                         ),
@@ -984,19 +1029,36 @@ class _CompactQuotaBar extends ConsumerWidget {
                     ),
                     if (daysChip != null) ...[
                       const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: low ? ThemeTokens.warn.withValues(alpha: .16) : t.hi,
-                          borderRadius: BorderRadius.circular(99),
-                        ),
-                        child: Text(
-                          localizeDigits(daysChip, lang, digits),
-                          style: TextStyle(
-                            color: low ? ThemeTokens.warn : t.a1,
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w600,
-                            fontFeatures: tabular,
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 114),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+                          decoration: BoxDecoration(
+                            color: low ? ThemeTokens.warn.withValues(alpha: .16) : t.hi,
+                            borderRadius: BorderRadius.circular(99),
+                            border: Border.all(
+                              color: low ? ThemeTokens.warn.withValues(alpha: .35) : t.line2.withValues(alpha: .45),
+                            ),
+                          ),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.schedule_rounded, size: 11.5, color: accentColor),
+                                const SizedBox(width: 3.5),
+                                Text(
+                                  localizeDigits(daysChip, lang, digits),
+                                  maxLines: 1,
+                                  style: TextStyle(
+                                    color: accentColor,
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                    fontFeatures: tabular,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -1004,6 +1066,7 @@ class _CompactQuotaBar extends ConsumerWidget {
                   ],
                 ),
                 const SizedBox(height: 8),
+                // Progress Track (Remaining Share)
                 ClipRRect(
                   borderRadius: BorderRadius.circular(99),
                   child: Container(
@@ -1021,13 +1084,73 @@ class _CompactQuotaBar extends ConsumerWidget {
                               end: AlignmentDirectional.centerEnd,
                               colors: low
                                   ? const [ThemeTokens.warn, ThemeTokens.err]
-                                  : [t.btn2, t.a2, const Color(0xFF34D399)],
+                                  : [t.btn2, t.a2, t.a1],
                             ),
                           ),
                         ),
                       ),
                     ),
                   ),
+                ),
+                const SizedBox(height: 7),
+                // Bottom Strip: Total Used Volume + Remaining % + Details Hint
+                Row(
+                  children: [
+                    Icon(Icons.trending_up_rounded, size: 12.5, color: t.a2),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(
+                              text: fa ? 'مصرف کل: ' : 'Total used: ',
+                              style: const TextStyle(color: ThemeTokens.muted, fontSize: 10.5),
+                            ),
+                            TextSpan(
+                              text: usedText,
+                              style: TextStyle(
+                                color: t.tx,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                fontFeatures: tabular,
+                              ),
+                            ),
+                          ],
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 106),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              pctLabel,
+                              maxLines: 1,
+                              style: TextStyle(
+                                color: low ? ThemeTokens.warn : ThemeTokens.muted,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w600,
+                                fontFeatures: tabular,
+                              ),
+                            ),
+                            const SizedBox(width: 2),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              size: 14,
+                              color: ThemeTokens.muted.withValues(alpha: .8),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
