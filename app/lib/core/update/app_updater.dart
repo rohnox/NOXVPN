@@ -284,11 +284,11 @@ class _AppUpdateSheetBodyState extends State<_AppUpdateSheetBody> {
     });
 
     final updatesDir = Directory('$cacheDirPath/updates');
-    await updatesDir.create(recursive: true);
+    updatesDir.createSync(recursive: true);
     final filePath = '${updatesDir.path}/nox-update.apk';
     final file = File(filePath);
-    if (await file.exists()) {
-      await file.delete();
+    if (file.existsSync()) {
+      file.deleteSync();
     }
 
     final client = HttpClient()
@@ -311,18 +311,19 @@ class _AppUpdateSheetBodyState extends State<_AppUpdateSheetBody> {
         });
       }
 
-      sink = file.openWrite();
+      final out = file.openWrite();
+      sink = out;
       var received = 0;
       var lastUpdateMs = 0;
 
       await for (final chunk in res) {
         if (_cancelled) {
-          await sink.close();
+          await out.close();
           sink = null;
-          if (await file.exists()) await file.delete();
+          if (file.existsSync()) file.deleteSync();
           return;
         }
-        sink.add(chunk);
+        out.add(chunk);
         received += chunk.length;
         final nowMs = DateTime.now().millisecondsSinceEpoch;
         if (mounted && (nowMs - lastUpdateMs >= 100 || (total > 0 && received >= total))) {
@@ -333,12 +334,12 @@ class _AppUpdateSheetBodyState extends State<_AppUpdateSheetBody> {
         }
       }
 
-      await sink.flush();
-      await sink.close();
+      await out.flush();
+      await out.close();
       sink = null;
 
       if (_cancelled) {
-        if (await file.exists()) await file.delete();
+        if (file.existsSync()) file.deleteSync();
         return;
       }
 
@@ -357,9 +358,9 @@ class _AppUpdateSheetBodyState extends State<_AppUpdateSheetBody> {
       } on Object {
         // ignore close error
       }
-      if (await file.exists()) {
+      if (file.existsSync()) {
         try {
-          await file.delete();
+          file.deleteSync();
         } on Object {
           // ignore cleanup error
         }
