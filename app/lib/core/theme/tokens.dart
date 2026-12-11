@@ -220,7 +220,7 @@ class ThemeTokens {
     btx: const Color(0xFFFFFFFF),
   );
 
-  /// NOX Deep Blue & Luminous Blue Gradient Glass palette (#040A18 / #0A1836 + Royal Blue #1D4ED8 & Sky Blue #38BDF8).
+  /// NOX Deep Navy Bento & Luminous Blue Glass palette (#040A18 / #0B0F1E / #111B33 + Sky Blue #38BDF8).
   static final aurora = ThemeTokens(
     id: 'aurora',
     a1: const Color(0xFFE0F2FE),
@@ -228,19 +228,19 @@ class ThemeTokens {
     a3: const Color(0xFF3B82F6),
     tx: const Color(0xFF7DD3FC),
     tx2: const Color(0xFFDBEAFE),
-    tint: _c(29, 78, 216, .36),
-    tint2: _c(29, 78, 216, .14),
-    tint3: _c(56, 189, 248, .24),
+    tint: _c(29, 78, 216, .34),
+    tint2: _c(29, 78, 216, .12),
+    tint3: _c(56, 189, 248, .22),
     base: const Color(0xFF040A18),
-    base2: const Color(0xFF0A1836),
-    card: _c(11, 24, 52, .76),
-    hi: _c(29, 78, 216, .30),
-    line: _c(147, 197, 253, .12),
+    base2: const Color(0xFF0B1328),
+    card: _c(17, 27, 51, .82),
+    hi: _c(29, 78, 216, .28),
+    line: _c(255, 255, 255, .09),
     line2: _c(56, 189, 248, .32),
-    glow: _c(29, 78, 216, .50),
-    glow2: _c(56, 189, 248, .26),
+    glow: _c(29, 78, 216, .48),
+    glow2: _c(56, 189, 248, .24),
     btn1: const Color(0xFF1D4ED8),
-    btn2: const Color(0xFF0369A1),
+    btn2: const Color(0xFF0EA5E9),
     btx: const Color(0xFFFFFFFF),
   );
 

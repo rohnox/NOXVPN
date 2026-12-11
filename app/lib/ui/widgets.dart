@@ -64,8 +64,8 @@ class AppCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final outerRadius = BorderRadius.circular(20);
-    final innerRadius = BorderRadius.circular(19);
+    final outerRadius = BorderRadius.circular(24);
+    final innerRadius = BorderRadius.circular(23);
     final pad = padding ?? const EdgeInsets.symmetric(horizontal: 16, vertical: 15);
 
     if (highlighted) {

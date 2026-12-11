@@ -303,8 +303,8 @@ class _GlassNav extends StatelessWidget {
             padding: const EdgeInsets.all(5),
             decoration: BoxDecoration(
               borderRadius: r,
-              color: Color.alphaBlend(t.card, t.base2).withValues(alpha: .86),
-              border: Border.all(color: t.line2.withValues(alpha: .75)),
+              color: Color.alphaBlend(t.card, t.base2).withValues(alpha: .90),
+              border: Border.all(color: Colors.white.withValues(alpha: .11)),
             ),
             child: Row(
               // the row follows the language direction: the first tab is on the right in RTL
@@ -322,21 +322,15 @@ class _GlassNav extends StatelessWidget {
                           curve: Curves.easeOutCubic,
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular((height - 10) / 2),
-                            gradient: i == index
-                                ? LinearGradient(
-                                    begin: AlignmentDirectional.topStart,
-                                    end: AlignmentDirectional.bottomEnd,
-                                    colors: [t.a3.withValues(alpha: .28), t.a2.withValues(alpha: .18)],
-                                  )
-                                : null,
-                            border: i == index ? Border.all(color: t.line2.withValues(alpha: .9)) : null,
+                            color: i == index ? Colors.white.withValues(alpha: .13) : null,
+                            border: i == index ? Border.all(color: Colors.white.withValues(alpha: .16)) : null,
                           ),
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Icon(
                                 i == index ? items[i].$2 : items[i].$1,
-                                color: i == index ? t.a1 : ThemeTokens.navIcon,
+                                color: i == index ? Colors.white : ThemeTokens.navIcon,
                                 size: 22,
                               ),
                               const SizedBox(height: 2),
@@ -347,7 +341,7 @@ class _GlassNav extends StatelessWidget {
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: i == index ? FontWeight.w700 : FontWeight.w500,
-                                  color: i == index ? t.tx2 : ThemeTokens.navLabel,
+                                  color: i == index ? Colors.white : ThemeTokens.navLabel,
                                 ),
                               ),
                             ],

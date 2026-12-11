@@ -93,15 +93,15 @@ ThemeData buildTheme(ThemeTokens t) {
       fillColor: t.card,
       hintStyle: const TextStyle(color: ThemeTokens.muted, fontSize: 13.5),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         borderSide: BorderSide(color: t.line),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         borderSide: BorderSide(color: t.line2, width: 1.3),
       ),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         borderSide: BorderSide(color: t.line),
       ),
     ),
@@ -109,7 +109,7 @@ ThemeData buildTheme(ThemeTokens t) {
       backgroundColor: t.base2,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(24),
         side: BorderSide(color: t.line2),
       ),
     ),
@@ -117,7 +117,7 @@ ThemeData buildTheme(ThemeTokens t) {
       backgroundColor: t.base2,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         side: BorderSide(color: t.line2),
       ),
     ),
