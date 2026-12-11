@@ -125,26 +125,26 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           width: 40,
           height: 40,
           decoration: BoxDecoration(
+            shape: BoxShape.circle,
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [t.hi, t.glow2],
+              colors: [t.hi.withValues(alpha: .9), t.glow2.withValues(alpha: .55)],
             ),
-            borderRadius: BorderRadius.circular(13),
-            border: Border.all(color: t.line2),
+            border: Border.all(color: Colors.white.withValues(alpha: .12)),
           ),
-          child: Icon(groupIcon(g), color: t.a1, size: 20),
+          child: Icon(groupIcon(g), color: t.a1, size: 19),
         ),
         title: groupTitle(l, g),
         subtitle: groupSummary(l, g),
         trailing: badge == null
             ? null
             : Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: t.hi,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: t.line2),
+                  color: t.hi.withValues(alpha: .85),
+                  borderRadius: BorderRadius.circular(99),
+                  border: Border.all(color: Colors.white.withValues(alpha: .12)),
                 ),
                 child: Text(
                   badge,
@@ -159,15 +159,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     Widget glassCard(List<Widget> children) => Container(
       decoration: BoxDecoration(
         color: t.card,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: t.line),
-        boxShadow: const [BoxShadow(color: Color(0x70000000), blurRadius: 20, offset: Offset(0, 6))],
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: Colors.white.withValues(alpha: .08)),
+        boxShadow: const [BoxShadow(color: Color(0x70020614), blurRadius: 22, offset: Offset(0, 8))],
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
           for (var i = 0; i < children.length; i++) ...[
-            if (i > 0) Divider(height: 1, thickness: 1, indent: 64, endIndent: 14, color: t.line),
+            if (i > 0)
+              Divider(
+                height: 0.7,
+                thickness: 0.7,
+                indent: 64,
+                endIndent: 16,
+                color: Colors.white.withValues(alpha: .06),
+              ),
             children[i],
           ],
         ],
@@ -325,15 +332,25 @@ class _QuickStatChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final accent = emerald ? const Color(0xFF34D399) : t.a1;
-    final r = BorderRadius.circular(16);
+    final r = BorderRadius.circular(20);
     return Material(
       type: MaterialType.transparency,
       child: Ink(
         decoration: BoxDecoration(
           borderRadius: r,
-          color: t.card,
-          border: Border.all(color: emerald ? const Color(0x4710B981) : t.line2),
-          boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 14, offset: Offset(0, 4))],
+          gradient: LinearGradient(
+            begin: AlignmentDirectional.topStart,
+            end: AlignmentDirectional.bottomEnd,
+            colors: [
+              Color.alphaBlend(
+                (emerald ? const Color(0xFF10B981) : t.a2).withValues(alpha: .14),
+                t.card,
+              ),
+              t.card,
+            ],
+          ),
+          border: Border.all(color: emerald ? const Color(0x4710B981) : Colors.white.withValues(alpha: .09)),
+          boxShadow: const [BoxShadow(color: Color(0x66020614), blurRadius: 16, offset: Offset(0, 6))],
         ),
         child: InkWell(
           borderRadius: r,
@@ -394,31 +411,35 @@ class _CheckUpdateCard extends StatelessWidget {
     final fa = context.lang == 'fa';
     final t = context.tokens;
     final verLabel = version == null || version!.isEmpty ? '' : 'v$version · ';
-    final r = BorderRadius.circular(22);
+    final r = BorderRadius.circular(24);
     return Material(
       key: const Key('settings-check-update'),
       type: MaterialType.transparency,
       child: Ink(
         decoration: BoxDecoration(
           borderRadius: r,
-          color: t.card,
-          border: Border.all(color: t.line2),
-          boxShadow: const [BoxShadow(color: Color(0x70000000), blurRadius: 20, offset: Offset(0, 6))],
+          gradient: LinearGradient(
+            begin: AlignmentDirectional.topStart,
+            end: AlignmentDirectional.bottomEnd,
+            colors: [Color.alphaBlend(t.a2.withValues(alpha: .12), t.card), t.card],
+          ),
+          border: Border.all(color: Colors.white.withValues(alpha: .10)),
+          boxShadow: const [BoxShadow(color: Color(0x70020614), blurRadius: 22, offset: Offset(0, 8))],
         ),
         child: InkWell(
           borderRadius: r,
           onTap: checking ? null : onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             child: Row(
               children: [
                 Container(
                   width: 40,
                   height: 40,
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(13),
+                    shape: BoxShape.circle,
                     color: t.hi,
-                    border: Border.all(color: t.line2),
+                    border: Border.all(color: Colors.white.withValues(alpha: .14)),
                   ),
                   child: checking
                       ? Center(
@@ -428,7 +449,7 @@ class _CheckUpdateCard extends StatelessWidget {
                             child: CircularProgressIndicator(strokeWidth: 2, color: t.a1),
                           ),
                         )
-                      : Icon(Icons.system_update_rounded, color: t.a1, size: 20),
+                      : Icon(Icons.system_update_rounded, color: t.a1, size: 19),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -455,15 +476,14 @@ class _CheckUpdateCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
                   decoration: BoxDecoration(
-                    color: t.hi,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: t.line2),
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(99),
                   ),
                   child: Text(
                     checking ? '…' : (fa ? 'بررسی' : 'Check'),
-                    style: TextStyle(color: t.a1, fontSize: 11.5, fontWeight: FontWeight.w700),
+                    style: const TextStyle(color: Color(0xFF0B0F1E), fontSize: 11.5, fontWeight: FontWeight.w900),
                   ),
                 ),
               ],

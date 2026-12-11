@@ -4,7 +4,7 @@ publish_to: 'none'
 
 # versionName+versionCode. Bump the build number (+N) for EVERY APK you hand out,
 # otherwise Android will not install it over the previous one.
-version: 0.17.10+48
+version: 0.17.11+49
 
 environment:
   sdk: ^3.14.0

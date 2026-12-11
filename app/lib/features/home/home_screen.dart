@@ -429,26 +429,38 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 }
 
-/// Shared frosted glass surface synced to the active [ThemeTokens].
+/// Shared Navy Bento frosted glass surface synced to the active [ThemeTokens].
 class _GlassPanel extends StatelessWidget {
-  const _GlassPanel({required this.child, this.padding, this.radius = 18, this.borderColor});
+  const _GlassPanel({required this.child, this.padding, this.radius = 24, this.borderColor, this.tintColor});
 
   final Widget child;
   final EdgeInsetsGeometry? padding;
   final double radius;
   final Color? borderColor;
+  final Color? tintColor;
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     final r = BorderRadius.circular(radius);
+    final baseSurface = Color.alphaBlend(t.card, t.base2).withValues(alpha: .86);
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: r,
-        color: Color.alphaBlend(t.card, t.base2).withValues(alpha: .84),
-        border: Border.all(color: borderColor ?? t.line, width: 1),
+        gradient: tintColor == null
+            ? null
+            : LinearGradient(
+                begin: AlignmentDirectional.topStart,
+                end: AlignmentDirectional.bottomEnd,
+                colors: [
+                  Color.alphaBlend(tintColor!.withValues(alpha: .14), baseSurface),
+                  baseSurface,
+                ],
+              ),
+        color: tintColor == null ? baseSurface : null,
+        border: Border.all(color: borderColor ?? Colors.white.withValues(alpha: .09), width: 1),
         boxShadow: const [
-          BoxShadow(color: Color(0x8C000000), blurRadius: 20, offset: Offset(0, 8)),
+          BoxShadow(color: Color(0x80020614), blurRadius: 22, offset: Offset(0, 10)),
         ],
       ),
       child: padding == null ? child : Padding(padding: padding!, child: child),
@@ -768,12 +780,14 @@ class _TelemetryBar extends ConsumerWidget {
             PingClass.bad => ThemeTokens.err,
           };
 
-    return _GlassPanel(
-      radius: 18,
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-      child: Row(
-        children: [
-          Expanded(
+    return Row(
+      children: [
+        Expanded(
+          child: _GlassPanel(
+            radius: 20,
+            tintColor: const Color(0xFF10B981),
+            borderColor: const Color(0x2E34D399),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
             child: _TelemetryCell(
               arrow: '↓',
               arrowColor: const Color(0xFF34D399),
@@ -782,8 +796,14 @@ class _TelemetryBar extends ConsumerWidget {
               valueColor: ThemeTokens.text,
             ),
           ),
-          Container(width: 1, height: 26, color: t.line),
-          Expanded(
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _GlassPanel(
+            radius: 20,
+            tintColor: const Color(0xFF38BDF8),
+            borderColor: const Color(0x2E38BDF8),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
             child: _TelemetryCell(
               arrow: '↑',
               arrowColor: t.a2,
@@ -792,8 +812,14 @@ class _TelemetryBar extends ConsumerWidget {
               valueColor: ThemeTokens.text,
             ),
           ),
-          Container(width: 1, height: 26, color: t.line),
-          Expanded(
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _GlassPanel(
+            radius: 20,
+            tintColor: const Color(0xFF8B5CF6),
+            borderColor: const Color(0x2EA78BFA),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
             child: Semantics(
               key: const Key('capsule-ping-btn'),
               button: true,
@@ -816,8 +842,8 @@ class _TelemetryBar extends ConsumerWidget {
               ),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

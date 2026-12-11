@@ -63,15 +63,15 @@ class ConnectionHeroCard extends ConsumerWidget {
         ? t.a2
         : const Color(0xFF34D399);
 
-    final r = BorderRadius.circular(22);
+    final r = BorderRadius.circular(24);
 
     return DecoratedBox(
       key: const Key('home-hero-card'),
       decoration: BoxDecoration(
         borderRadius: r,
         boxShadow: [
-          const BoxShadow(color: Color(0xBF000000), blurRadius: 24, offset: Offset(0, 8)),
-          if (connected) const BoxShadow(color: Color(0x1F10B981), blurRadius: 18),
+          const BoxShadow(color: Color(0x99020614), blurRadius: 24, offset: Offset(0, 10)),
+          if (connected) const BoxShadow(color: Color(0x2210B981), blurRadius: 20),
         ],
       ),
       child: ClipRRect(
@@ -89,12 +89,15 @@ class ConnectionHeroCard extends ConsumerWidget {
                   begin: AlignmentDirectional.topStart,
                   end: AlignmentDirectional.bottomEnd,
                   colors: [
-                    t.base2.withValues(alpha: .94),
-                    t.card.withValues(alpha: .86),
+                    Color.alphaBlend(
+                      (connected ? const Color(0xFF10B981) : t.a3).withValues(alpha: .11),
+                      t.card,
+                    ).withValues(alpha: .94),
+                    t.card.withValues(alpha: .88),
                   ],
                 ),
                 border: Border.all(
-                  color: connected ? const Color(0x6610B981) : t.line2,
+                  color: connected ? const Color(0x6610B981) : Colors.white.withValues(alpha: .09),
                   width: 1,
                 ),
               ),
@@ -142,11 +145,11 @@ class ConnectionHeroCard extends ConsumerWidget {
                           children: [
                             Flexible(
                               child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
                                 decoration: BoxDecoration(
-                                  color: t.base.withValues(alpha: .58),
-                                  borderRadius: BorderRadius.circular(7),
-                                  border: Border.all(color: t.line),
+                                  color: Colors.white.withValues(alpha: .07),
+                                  borderRadius: BorderRadius.circular(99),
+                                  border: Border.all(color: Colors.white.withValues(alpha: .09)),
                                 ),
                                 child: Text(
                                   proto,
