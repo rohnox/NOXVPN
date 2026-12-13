@@ -65,6 +65,13 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="${applicationId}" android:host="shop-return" />
             </intent-filter>
+            <!-- One-click subscription import from NOX web portal: noxvpn://import?url=<subUrl>&name=<label> -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="noxvpn" android:host="import" />
+            </intent-filter>
             <!-- Long press on the Quick Settings tile opens the app (instead of the system's app-info page). -->
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
