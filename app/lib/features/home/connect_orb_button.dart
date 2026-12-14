@@ -16,6 +16,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/tunnel/tunnel_controller.dart';
 import '../../core/tunnel/tunnel_state.dart';
+import '../../ui/nox_motion.dart';
 import '../../ui/widgets.dart';
 import '../shell/shell.dart' show serversTab, shellTabProvider, shopTab;
 import '../subscriptions/subscriptions_screen.dart';
@@ -132,6 +133,11 @@ class _ConnectOrbButtonState extends ConsumerState<ConnectOrbButton> with Ticker
   @override
   Widget build(BuildContext context) {
     ref.listen<TunnelState>(tunnelProvider.select((s) => s.state), (was, now) {
+      if (now == TunnelState.connected && was != TunnelState.connected && mounted) {
+        if (ref.read(fabSettingsProvider).haptic) {
+          unawaited(HapticFeedback.lightImpact());
+        }
+      }
       if (now == TunnelState.failed && was != TunnelState.failed && mounted) {
         _failedTimer?.cancel();
         setState(() => _failedFlash = true);
@@ -354,10 +360,8 @@ class _ConnectOrbButtonState extends ConsumerState<ConnectOrbButton> with Ticker
                             const SizedBox(height: 6),
                             FittedBox(
                               fit: BoxFit.scaleDown,
-                              child: Text(
-                                statusText,
-                                maxLines: 1,
-                                textAlign: TextAlign.center,
+                              child: NoxMorphText(
+                                text: statusText,
                                 style: TextStyle(
                                   fontSize: connected ? 14 : 12.5,
                                   height: 1.15,

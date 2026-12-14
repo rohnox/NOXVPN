@@ -19,6 +19,7 @@ import '../../core/theme/tokens.dart';
 import '../../core/tunnel/tunnel_controller.dart';
 import '../../core/tunnel/tunnel_state.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../ui/nox_motion.dart';
 import '../../ui/widgets.dart';
 import '../config/add_sheet.dart';
 import '../settings/logs_screen.dart';
@@ -463,7 +464,20 @@ class _GlassPanel extends StatelessWidget {
           BoxShadow(color: Color(0x80020614), blurRadius: 22, offset: Offset(0, 10)),
         ],
       ),
-      child: padding == null ? child : Padding(padding: padding!, child: child),
+      child: ClipRRect(
+        borderRadius: r,
+        child: Stack(
+          children: [
+            const Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: NoxSpecularHighlight(opacity: 0.22),
+            ),
+            padding == null ? child : Padding(padding: padding!, child: child),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -730,17 +744,52 @@ class _HeaderIconButton extends StatelessWidget {
   }
 }
 
-/// 3-column glass telemetry bar: ↓ Download | ↑ Upload | Tap-to-Ping (`activePingProvider`).
-class _TelemetryBar extends ConsumerWidget {
+/// 3-column Velin Fintech glass telemetry bar: ↓ Download (with Live Sparkline) | ↑ Upload (with Live Sparkline) | Tap-to-Ping.
+class _TelemetryBar extends ConsumerStatefulWidget {
   const _TelemetryBar();
 
-  Future<void> _onPingTap(WidgetRef ref) async {
+  @override
+  ConsumerState<_TelemetryBar> createState() => _TelemetryBarState();
+}
+
+class _TelemetryBarState extends ConsumerState<_TelemetryBar> {
+  static const _maxSamples = 14;
+  final List<double> _downSamples = List<double>.filled(_maxSamples, 0.0, growable: true);
+  final List<double> _upSamples = List<double>.filled(_maxSamples, 0.0, growable: true);
+  int _lastDown = -1;
+  int _lastUp = -1;
+
+  Future<void> _onPingTap() async {
     if (ref.read(fabSettingsProvider).haptic) unawaited(HapticFeedback.selectionClick());
     await ref.read(activePingProvider.notifier).measure();
   }
 
+  void _recordSpeed(int down, int up, bool live) {
+    if (!live) {
+      if (_lastDown != 0 || _lastUp != 0) {
+        _lastDown = 0;
+        _lastUp = 0;
+        for (var i = 0; i < _downSamples.length; i++) {
+          _downSamples[i] = 0;
+          _upSamples[i] = 0;
+        }
+      }
+      return;
+    }
+    if (down != _lastDown || up != _lastUp) {
+      _lastDown = down;
+      _lastUp = up;
+      _downSamples
+        ..removeAt(0)
+        ..add(down.toDouble());
+      _upSamples
+        ..removeAt(0)
+        ..add(up.toDouble());
+    }
+  }
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l = context.l10n;
     final lang = context.lang;
     final fa = lang == 'fa';
@@ -752,6 +801,8 @@ class _TelemetryBar extends ConsumerWidget {
     final connected = status.state == TunnelState.connected;
     final checked = connected && status.verified;
     final live = checked && status.trafficAvailable;
+    _recordSpeed(status.downlink, status.uplink, live);
+
     const dash = '—';
     String rate(int v) => l.cfgPerSecond(formatBytes(v, lang: lang, digits: digits));
 
@@ -787,13 +838,24 @@ class _TelemetryBar extends ConsumerWidget {
             radius: 20,
             tintColor: const Color(0xFF10B981),
             borderColor: const Color(0x2E34D399),
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-            child: _TelemetryCell(
-              arrow: '↓',
-              arrowColor: const Color(0xFF34D399),
-              label: fa ? 'دانلود' : 'Down',
-              value: live ? rate(status.downlink) : (checked ? dash : rate(0)),
-              valueColor: ThemeTokens.text,
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _TelemetryCell(
+                  arrow: '↓',
+                  arrowColor: const Color(0xFF34D399),
+                  label: fa ? 'دانلود' : 'Down',
+                  value: live ? rate(status.downlink) : (checked ? dash : rate(0)),
+                  valueColor: ThemeTokens.text,
+                ),
+                const SizedBox(height: 3),
+                NoxLiveSparkline(
+                  samples: List<double>.of(_downSamples),
+                  color: const Color(0xFF34D399),
+                  height: 14,
+                ),
+              ],
             ),
           ),
         ),
@@ -803,13 +865,24 @@ class _TelemetryBar extends ConsumerWidget {
             radius: 20,
             tintColor: const Color(0xFF38BDF8),
             borderColor: const Color(0x2E38BDF8),
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-            child: _TelemetryCell(
-              arrow: '↑',
-              arrowColor: t.a2,
-              label: fa ? 'آپلود' : 'Up',
-              value: live ? rate(status.uplink) : (checked ? dash : rate(0)),
-              valueColor: ThemeTokens.text,
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _TelemetryCell(
+                  arrow: '↑',
+                  arrowColor: t.a2,
+                  label: fa ? 'آپلود' : 'Up',
+                  value: live ? rate(status.uplink) : (checked ? dash : rate(0)),
+                  valueColor: ThemeTokens.text,
+                ),
+                const SizedBox(height: 3),
+                NoxLiveSparkline(
+                  samples: List<double>.of(_upSamples),
+                  color: t.a2,
+                  height: 14,
+                ),
+              ],
             ),
           ),
         ),
@@ -819,7 +892,7 @@ class _TelemetryBar extends ConsumerWidget {
             radius: 20,
             tintColor: const Color(0xFF8B5CF6),
             borderColor: const Color(0x2EA78BFA),
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
             child: Semantics(
               key: const Key('capsule-ping-btn'),
               button: true,
@@ -827,15 +900,16 @@ class _TelemetryBar extends ConsumerWidget {
               excludeSemantics: true,
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTap: () => unawaited(_onPingTap(ref)),
+                onTap: () => unawaited(_onPingTap()),
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 48),
+                  constraints: const BoxConstraints(minHeight: 54),
                   child: Center(
                     child: _TelemetryCell(
                       label: fa ? 'تست پینگ' : 'Ping test',
                       value: pingText,
                       valueColor: pingColor,
                       busy: activePing.busy,
+                      morph: true,
                     ),
                   ),
                 ),
@@ -856,6 +930,7 @@ class _TelemetryCell extends StatelessWidget {
     required this.value,
     required this.valueColor,
     this.busy = false,
+    this.morph = false,
   });
 
   final String? arrow;
@@ -864,62 +939,64 @@ class _TelemetryCell extends StatelessWidget {
   final String value;
   final Color valueColor;
   final bool busy;
+  final bool morph;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 4),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            if (arrow != null) ...[
-              Text(
-                arrow!,
-                style: TextStyle(color: arrowColor, fontSize: 10.5, fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(width: 3),
-            ],
-            Flexible(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 10.5, height: 1.2, fontWeight: FontWeight.w500),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 3),
-        if (busy)
-          SizedBox(
-            width: 13,
-            height: 13,
-            child: CircularProgressIndicator(strokeWidth: 1.9, color: context.tokens.a2),
-          )
-        else
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Directionality(
-              textDirection: TextDirection.ltr,
-              child: Text(
-                value,
-                maxLines: 1,
-                style: TextStyle(
-                  color: valueColor,
-                  fontSize: 12.5,
-                  height: 1.2,
-                  fontWeight: FontWeight.w700,
-                  fontFeatures: tabular,
+  Widget build(BuildContext context) {
+    final valStyle = TextStyle(
+      color: valueColor,
+      fontSize: 12.5,
+      height: 1.2,
+      fontWeight: FontWeight.w700,
+      fontFeatures: tabular,
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (arrow != null) ...[
+                Text(
+                  arrow!,
+                  style: TextStyle(color: arrowColor, fontSize: 10.5, fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(width: 3),
+              ],
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 10.5, height: 1.2, fontWeight: FontWeight.w500),
                 ),
               ),
-            ),
+            ],
           ),
-      ],
-    ),
-  );
+          const SizedBox(height: 3),
+          if (busy)
+            SizedBox(
+              width: 13,
+              height: 13,
+              child: CircularProgressIndicator(strokeWidth: 1.9, color: context.tokens.a2),
+            )
+          else
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Directionality(
+                textDirection: TextDirection.ltr,
+                child: morph
+                    ? NoxMorphText(text: value, style: valStyle)
+                    : Text(value, maxLines: 1, style: valStyle),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 /// Compact frosted quota & usage card matching the NOX flat-map footer layout.

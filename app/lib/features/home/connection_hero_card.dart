@@ -14,6 +14,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/tunnel/tunnel_controller.dart';
 import '../../core/tunnel/tunnel_state.dart';
+import '../../ui/nox_motion.dart';
 import '../../ui/widgets.dart';
 import '../servers/server_badges.dart' show coreLabelFor;
 import 'config_box.dart' show configBoxCountry;
@@ -102,7 +103,16 @@ class ConnectionHeroCard extends ConsumerWidget {
                 ),
               ),
               padding: const EdgeInsetsDirectional.fromSTEB(12, 11, 12, 11),
-              child: Row(
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  const Positioned(
+                    top: -11,
+                    left: 0,
+                    right: 0,
+                    child: NoxSpecularHighlight(opacity: 0.24),
+                  ),
+                  Row(
                 children: [
                   // Compact, un-zoomed 4:3 country flag tile
                   _CompactFlagTile(cc: cc, tokens: t, connected: connected),
@@ -234,6 +244,8 @@ class ConnectionHeroCard extends ConsumerWidget {
                       color: t.btx,
                     ),
                   ),
+                ],
+              ),
                 ],
               ),
             ),

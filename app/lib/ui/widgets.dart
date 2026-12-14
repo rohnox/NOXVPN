@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/theme/app_theme.dart';
 import '../core/theme/tokens.dart';
 import '../l10n/gen/app_localizations.dart';
+import 'nox_motion.dart';
 
 extension L10nContext on BuildContext {
   AppLocalizations get l10n => AppLocalizations.of(this);
@@ -120,7 +121,17 @@ class AppCard extends StatelessWidget {
         child: InkWell(
           borderRadius: outerRadius,
           onTap: onTap,
-          child: Padding(padding: pad, child: child),
+          child: Stack(
+            children: [
+              const Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: NoxSpecularHighlight(opacity: 0.18),
+              ),
+              Padding(padding: pad, child: child),
+            ],
+          ),
         ),
       ),
     );
