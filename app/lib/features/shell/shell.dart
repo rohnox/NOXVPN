@@ -16,6 +16,7 @@ import '../../core/stats/stats_policy.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/tunnel/tunnel_controller.dart';
+import '../../core/tunnel/tunnel_state.dart';
 import '../../core/update/app_updater.dart';
 import '../../ui/widgets.dart';
 import '../config/import_confirm_screen.dart';
