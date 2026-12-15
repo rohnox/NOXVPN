@@ -1,14 +1,8 @@
 name: Build Windows
 
+# Manual-only build: triggers ONLY when you click "Run workflow" in GitHub Actions
+# (no automatic build on git push).
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'app/lib/**'
-      - 'app/pubspec.yaml'
-      - 'brand/**'
-      - 'tools/windows-installer.iss'
-      - '.github/workflows/build-windows.yml'
   workflow_dispatch:
     inputs:
       singbox_version:

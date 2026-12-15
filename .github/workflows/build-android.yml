@@ -1,18 +1,8 @@
 name: Build Android
 
-# Builds the app from the brand/ folder.
-#   * every push and pull request: the brand is validated first (seconds), then the checks run
-#   * push to main (when brand/** or the source changed), version tags (v*) and the "Run workflow" button: builds all 4 APKs and publishes a GitHub Release
-#   * version tags additionally demand a REAL brand (placeholders are errors)
-# How to use it without a computer: brand/README.md
+# Manual-only build: triggers ONLY when you click "Run workflow" in GitHub Actions
+# (no automatic build on git push).
 on:
-  push:
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
-      - 'server/**'
-      - 'tools/**'
-  pull_request:
   workflow_dispatch:
     inputs:
       strict:

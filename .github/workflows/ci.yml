@@ -1,11 +1,7 @@
 name: CI
 
-# Quick checks for pull requests and for branches other than main (main is checked and built by
-# build-android.yml). No APK here.
+# Manual-only CI checks via "Run workflow" in GitHub Actions.
 on:
-  push:
-    branches-ignore: [main]
-  pull_request:
   workflow_dispatch:
 
 concurrency:

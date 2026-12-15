@@ -217,7 +217,13 @@ class WindowsTunnelPlatform implements TunnelPlatform {
   @override
   Future<void> start({required String config, required String name, String? xray, String? engine}) async {
     await stop();
-    final mode = currentMode;
+    var mode = currentMode;
+    // Creating a Wintun TUN adapter on Windows requires Administrator privileges.
+    // If TUN is selected while not elevated, fall back seamlessly to System Proxy
+    // instead of failing with "configure tun interface: Access is denied."
+    if (mode == WindowsVpnMode.tun && !(await isWindowsProcessAdmin())) {
+      mode = WindowsVpnMode.systemProxy;
+    }
     _state = 'connecting';
     _activeName = name;
     _downlink = 0;
@@ -236,7 +242,18 @@ class WindowsTunnelPlatform implements TunnelPlatform {
         await xrayFile.writeAsString(xray);
         final xrayBin = _resolveBinary('xray.exe');
         if (File(xrayBin).existsSync()) {
-          _xrayProc = await Process.start(xrayBin, ['run', '-c', xrayFile.path], runInShell: false);
+          final xrayDir = p.dirname(xrayBin);
+          _xrayProc = await Process.start(
+            xrayBin,
+            ['run', '-c', xrayFile.path],
+            workingDirectory: Directory(xrayDir).existsSync() ? xrayDir : null,
+            runInShell: false,
+          );
+          // Drain stdout/stderr so Xray never blocks on full OS pipe buffers
+          unawaited(_xrayProc!.stdout.drain<void>());
+          unawaited(_xrayProc!.stderr.drain<void>());
+          // Give Xray's local SOCKS bridge a brief moment to bind before sing-box connects
+          await Future<void>.delayed(const Duration(milliseconds: 250));
         }
       }
 
@@ -408,7 +425,27 @@ class WindowsTunnelPlatform implements TunnelPlatform {
     if (config == null || config.trim().isEmpty) return const {};
     final dir = await _dataDir();
     Process? tempProc;
+    Process? tempXrayProc;
     try {
+      // Start temporary Xray bridge FIRST when probing Xray-core servers (VLESS/Reality/XHTTP)
+      if (xray != null && xray.trim().isNotEmpty) {
+        final xrayProbeFile = File(p.join(dir.path, 'xray-probe.json'));
+        await xrayProbeFile.writeAsString(xray);
+        final xrayBin = _resolveBinary('xray.exe');
+        if (File(xrayBin).existsSync()) {
+          final xrayDir = p.dirname(xrayBin);
+          tempXrayProc = await Process.start(
+            xrayBin,
+            ['run', '-c', xrayProbeFile.path],
+            workingDirectory: Directory(xrayDir).existsSync() ? xrayDir : null,
+            runInShell: false,
+          );
+          unawaited(tempXrayProc.stdout.drain<void>());
+          unawaited(tempXrayProc.stderr.drain<void>());
+          await Future<void>.delayed(const Duration(milliseconds: 280));
+        }
+      }
+
       final probeCfg = _adaptConfigForWindows(
         config,
         clashPort: _probeClashPort,
@@ -426,6 +463,8 @@ class WindowsTunnelPlatform implements TunnelPlatform {
         workingDirectory: Directory(coreDir).existsSync() ? coreDir : null,
         runInShell: false,
       );
+      unawaited(tempProc.stdout.drain<void>());
+      unawaited(tempProc.stderr.drain<void>());
       unawaited(tempProc.exitCode.then((_) => probeExited = true));
       final ready = await _waitForClashApi(_probeClashPort, exited: () => probeExited);
       if (!ready) return const {};
@@ -435,6 +474,11 @@ class WindowsTunnelPlatform implements TunnelPlatform {
     } finally {
       try {
         tempProc?.kill(ProcessSignal.sigterm);
+      } on Object {
+        // ignore
+      }
+      try {
+        tempXrayProc?.kill(ProcessSignal.sigterm);
       } on Object {
         // ignore
       }
