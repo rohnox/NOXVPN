@@ -60,6 +60,42 @@ Future<void> relaunchWindowsAsAdmin() async {
   }
 }
 
+const _winRunRegKey = r'HKCU\Software\Microsoft\Windows\CurrentVersion\Run';
+
+/// Checks whether NOXVPN is registered to start automatically with Windows.
+Future<bool> isWindowsAutoStartEnabled() async {
+  if (!Platform.isWindows) return false;
+  try {
+    final res = await Process.run('reg', const ['query', _winRunRegKey, '/v', 'NOXVPN'], runInShell: false);
+    return res.exitCode == 0;
+  } on Object {
+    return false;
+  }
+}
+
+/// Enables or disables automatic launch of NOXVPN on Windows login via HKCU Run registry key.
+Future<bool> setWindowsAutoStart({required bool enabled}) async {
+  if (!Platform.isWindows) return false;
+  try {
+    if (enabled) {
+      final exe = Platform.resolvedExecutable;
+      final res = await Process.run(
+        'reg',
+        ['add', _winRunRegKey, '/v', 'NOXVPN', '/t', 'REG_SZ', '/d', '"$exe"', '/f'],
+        runInShell: false,
+      );
+      return res.exitCode == 0;
+    } else {
+      final res = await Process.run('reg', const ['delete', _winRunRegKey, '/v', 'NOXVPN', '/f'], runInShell: false);
+      return res.exitCode == 0;
+    }
+  } on Object {
+    return false;
+  }
+}
+
+final windowsAutoStartProvider = FutureProvider<bool>((ref) => isWindowsAutoStartEnabled());
+
 /// Native Windows Desktop tunnel implementation for NOXVPN:
 /// - Supports BOTH System Proxy mode (zero-admin) and Full Windows TUN mode (Wintun)
 /// - Runs bundled `sing-box.exe` (and optional `xray.exe`) as a managed child process

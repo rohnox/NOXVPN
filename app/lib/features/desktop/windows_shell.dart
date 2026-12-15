@@ -85,6 +85,7 @@ class _WindowsShellState extends ConsumerState<WindowsShell> {
     final status = ref.watch(tunnelProvider);
     final vpnMode = ref.watch(windowsVpnModeProvider);
     final isAdmin = ref.watch(windowsIsAdminProvider).value ?? false;
+    final autoStart = ref.watch(windowsAutoStartProvider).value ?? false;
     final connected = status.shown == TunnelState.connected;
     final connecting = status.shown == TunnelState.connecting;
 
@@ -319,6 +320,34 @@ class _WindowsShellState extends ConsumerState<WindowsShell> {
                             ),
                           ),
                         ],
+                        const SizedBox(height: 8),
+                        Divider(height: 1, color: Colors.white.withValues(alpha: 0.08)),
+                        const SizedBox(height: 6),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                fa ? 'شروع خودکار با ویندوز' : 'Start with Windows',
+                                style: const TextStyle(
+                                  color: ThemeTokens.muted,
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            SizedBox(
+                              height: 26,
+                              child: Switch.adaptive(
+                                value: autoStart,
+                                activeThumbColor: t.a1,
+                                onChanged: (val) async {
+                                  await setWindowsAutoStart(enabled: val);
+                                  ref.invalidate(windowsAutoStartProvider);
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
                       ],
                     ),
                   ),
@@ -408,6 +437,7 @@ class _HappDesktopHome extends ConsumerStatefulWidget {
 class _HappDesktopHomeState extends ConsumerState<_HappDesktopHome> {
   final _search = TextEditingController();
   bool _sortByPing = true;
+  bool _hideTimeout = false;
   final List<double> _downSamples = List<double>.filled(16, 0.0, growable: true);
   final List<double> _upSamples = List<double>.filled(16, 0.0, growable: true);
   int _lastDown = -1;
@@ -467,6 +497,10 @@ class _HappDesktopHomeState extends ConsumerState<_HappDesktopHome> {
 
     final query = _search.text.trim().toLowerCase();
     final rows = servers.groupServers.where((r) {
+      if (_hideTimeout) {
+        final dead = (r.lastDelayMs == -1) || ((r.lastDelayMs == null || r.lastDelayMs! <= 0) && r.lastTcpMs == -1);
+        if (dead) return false;
+      }
       if (query.isEmpty) return true;
       return r.name.toLowerCase().contains(query) || r.protocol.toLowerCase().contains(query);
     }).toList();
@@ -829,6 +863,13 @@ class _HappDesktopHomeState extends ConsumerState<_HappDesktopHome> {
                         label: fa ? 'سریع‌ترین‌ها' : 'Sort Ping',
                         active: _sortByPing,
                         onTap: () => setState(() => _sortByPing = !_sortByPing),
+                      ),
+                      _ToolbarChip(
+                        icon: Icons.filter_alt_outlined,
+                        label: fa ? 'فقط سالم‌ها' : 'Healthy Only',
+                        active: _hideTimeout,
+                        accent: const Color(0xFF34D399),
+                        onTap: () => setState(() => _hideTimeout = !_hideTimeout),
                       ),
                     ],
                   ),

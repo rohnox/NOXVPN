@@ -72,18 +72,19 @@ bool isValidUpdateUrl(String url) {
 /// Resolves the APK download URL strictly to the configured site download endpoint:
 /// - Relative paths (`/api/v1/downloads/nox-android.apk`) are resolved against [baseUrl].
 /// - Empty or legacy GitHub URLs fall back to `<baseUrl>/api/v1/downloads/nox-android.apk`.
-String resolveUpdateDownloadUrl(String rawUrl, String baseUrl) {
+String resolveUpdateDownloadUrl(String rawUrl, String baseUrl, {bool isWindows = false}) {
   final cleanBase = baseUrl.trim().replaceAll(RegExp(r'/+$'), '');
+  final defaultFile = isWindows ? 'nox-windows.exe' : 'nox-android.apk';
   final trimmed = rawUrl.trim();
   if (trimmed.isEmpty) {
-    return '$cleanBase/api/v1/downloads/nox-android.apk';
+    return '$cleanBase/api/v1/downloads/$defaultFile';
   }
   if (trimmed.startsWith('/')) {
     return '$cleanBase$trimmed';
   }
   final parsed = Uri.tryParse(trimmed);
   if (parsed != null && parsed.host.toLowerCase().contains('github.com')) {
-    return '$cleanBase/api/v1/downloads/nox-android.apk';
+    return '$cleanBase/api/v1/downloads/$defaultFile';
   }
   return trimmed;
 }
@@ -121,14 +122,15 @@ Future<AppUpdateInfo?> checkForAppUpdate(WidgetRef ref, {required bool manual}) 
     final body = await res.transform(utf8.decoder).join().timeout(const Duration(seconds: 6));
     final json = jsonDecode(body);
     if (json is! Map<String, dynamic>) return null;
-    final android = json['android'];
-    if (android is! Map<String, dynamic>) return null;
+    final isWin = Platform.isWindows;
+    final platformNode = isWin ? json['windows'] : json['android'];
+    if (platformNode is! Map<String, dynamic>) return null;
 
-    final latest = '${android['latestVersion'] ?? ''}'.trim();
-    final rawDownloadUrl = '${android['downloadUrl'] ?? ''}'.trim();
-    final downloadUrl = resolveUpdateDownloadUrl(rawDownloadUrl, cleanBase);
-    final changelog = '${android['changelog'] ?? ''}'.trim();
-    final forceUpdate = android['forceUpdate'] == true;
+    final latest = '${platformNode['latestVersion'] ?? ''}'.trim();
+    final rawDownloadUrl = '${platformNode['downloadUrl'] ?? ''}'.trim();
+    final downloadUrl = resolveUpdateDownloadUrl(rawDownloadUrl, cleanBase, isWindows: isWin);
+    final changelog = '${platformNode['changelog'] ?? ''}'.trim();
+    final forceUpdate = platformNode['forceUpdate'] == true;
 
     await settings.set(_kLastUpdateCheck, '$nowMs');
 
