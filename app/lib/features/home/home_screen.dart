@@ -370,11 +370,35 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               );
             }
 
-            // Happ-Style Mobile Bento Scroll: Hero Connect Orb + Quick Routing + Telemetry + Quota + Inline Servers
-            final orbSize = c.maxHeight < 640 ? 128.0 : 142.0;
-            return SingleChildScrollView(
-              physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-              padding: EdgeInsets.fromLTRB(16, topInset + 10, 16, menu + 20),
+            // Locked full-height layout (fixed, centered & neatly balanced — no loose scroll on normal phones):
+            // Top header pinned at top · Connect Orb centered cleanly · Lower Bento cards pinned above bottom nav.
+            final compact = c.maxHeight < 600;
+            final orbSize = compact ? 116.0 : (c.maxHeight < 700 ? 128.0 : 142.0);
+
+            if (compact) {
+              return SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(16, topInset + 8, 16, menu + 10),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 460),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        header,
+                        Padding(
+                          padding: const EdgeInsets.only(top: 14, bottom: 12),
+                          child: Center(child: ConnectOrbButton(size: orbSize)),
+                        ),
+                        lowerStack,
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }
+
+            return Padding(
+              padding: EdgeInsets.fromLTRB(16, topInset + 10, 16, menu + 10),
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 460),
@@ -382,9 +406,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       header,
-                      Padding(
-                        padding: const EdgeInsets.only(top: 18, bottom: 16),
-                        child: Center(child: ConnectOrbButton(size: orbSize)),
+                      Expanded(
+                        child: Center(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: ConnectOrbButton(size: orbSize),
+                          ),
+                        ),
                       ),
                       lowerStack,
                     ],

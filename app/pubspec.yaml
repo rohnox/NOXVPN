@@ -4,7 +4,7 @@ publish_to: 'none'
 
 # Official Semantic Versioning: MAJOR.MINOR.PATCH+BUILD
 # Bump MAJOR on breaking/redesign releases, MINOR on new features, PATCH on bug fixes.
-version: 1.0.0+100
+version: 1.0.1+101
 
 environment:
   sdk: ^3.14.0

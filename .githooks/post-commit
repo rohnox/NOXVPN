@@ -51,19 +51,24 @@ if ! git diff --quiet -- "$pubspec"; then
   exit 0
 fi
 
-# Determine SemVer bump type strictly from explicit Conventional Commit prefixes.
-# Ordinary commits (e.g. file paths, CI tweaks, Persian notes) do NOT auto-bump the version.
+# Smart Semantic Versioning (MAJOR.MINOR.PATCH+BUILD) based on commit message & actual diff:
+#   - BREAKING CHANGE / major: / feat!: / fix!:  -> MAJOR (+1.0.0)
+#   - feat: / minor: OR newly added feature file -> MINOR (+0.1.0)
+#   - Any app/brand/native code change           -> PATCH (+0.0.1)
+#   - Pure CI / docs / markdown-only commits     -> skip (no unnecessary version bump)
 subject=$(git log -1 --pretty=%s)
-bump=""
-if printf '%s\n' "$msg" | grep -Eqi '(^|[[:space:]])BREAKING[ -]CHANGE:|^(major|breaking)(\([^)]*\))?:|^[a-zA-Z]+(\([^)]*\))?!:'; then
-  bump="major"
-elif printf '%s\n' "$subject" | grep -Eqi '^(feat|minor)(\([^)]*\))?:'; then
-  bump="minor"
-elif printf '%s\n' "$subject" | grep -Eqi '^(fix|patch)(\([^)]*\))?:'; then
-  bump="patch"
-else
+changed=$(git diff-tree --no-commit-id --name-status -r --root HEAD)
+
+# Only bump if app code, brand, native files, or installer changed (skip CI-only or docs-only commits)
+if ! printf '%s\n' "$changed" | grep -Eq '^[AMRD][[:space:]]+(app/lib/|app/android/|app/windows/|brand/|tools/)'; then
   exit 0
 fi
+
+bump="patch"
+if printf '%s\n' "$msg" | grep -Eqi '(^|[[:space:]])BREAKING[ -]CHANGE:|^(major|breaking)(\([^)]*\))?:|^[a-zA-Z]+(\([^)]*\))?!:'; then
+  bump="major"
+elif printf '%s\n' "$subject" | grep -Eqi '^(feat|minor)(\([^)]*\))?:' || printf '%s\n' "$changed" | grep -Eq '^A[[:space:]]+app/lib/(features|core)/'; then
+  bump="minor"
 fi
 
 current=$(awk '{gsub(/\r/, "")} /^version:[[:space:]]*[0-9]+\.[0-9]+\.[0-9]+\+[0-9]+/ {print $2; exit}' "$pubspec")
