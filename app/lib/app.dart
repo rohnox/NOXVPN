@@ -1,4 +1,7 @@
+import 'dart:io' show Platform;
+
 import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalizations;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWidgetsLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,6 +10,7 @@ import 'core/brand/brand_config.g.dart';
 import 'core/l10n/languages.dart';
 import 'core/settings/providers.dart';
 import 'core/theme/app_theme.dart';
+import 'features/desktop/windows_shell.dart';
 import 'features/settings/security_screen.dart';
 import 'features/shell/shell.dart';
 import 'features/welcome/welcome_screen.dart';
@@ -36,7 +40,11 @@ class App extends ConsumerWidget {
         GlobalWidgetsLocalizations.delegate,
       ],
       localeListResolutionCallback: resolveLocale,
-      home: AppLockGate(child: onboarded ? const Shell() : const WelcomeScreen()),
+      home: AppLockGate(
+        child: (!kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS))
+            ? const WindowsShell()
+            : (onboarded ? const Shell() : const WelcomeScreen()),
+      ),
     );
   }
 }

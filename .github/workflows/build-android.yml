@@ -269,10 +269,18 @@ jobs:
         run: |
           if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
             echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            RESOLVED_ALIAS="$KEY_ALIAS"
+            if ! keytool -list -keystore "$RUNNER_TEMP/release.keystore" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null 2>&1; then
+              DETECTED_ALIAS=$(keytool -list -keystore "$RUNNER_TEMP/release.keystore" -storepass "$KEYSTORE_PASSWORD" 2>/dev/null | grep "PrivateKeyEntry" | head -n 1 | cut -d',' -f1 | tr -d '\r')
+              if [ -n "$DETECTED_ALIAS" ]; then
+                echo "Detected PKCS12 internal key alias automatically; using it for release signing."
+                RESOLVED_ALIAS="$DETECTED_ALIAS"
+              fi
+            fi
             {
               echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/release.keystore"
               echo "ANDROID_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
-              echo "ANDROID_KEY_ALIAS=$KEY_ALIAS"
+              echo "ANDROID_KEY_ALIAS=$RESOLVED_ALIAS"
               echo "ANDROID_KEY_PASSWORD=$KEY_PASSWORD"
             } >> "$GITHUB_ENV"
             echo "signed=true" >> "$GITHUB_OUTPUT"

@@ -2,21 +2,74 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
+import '../settings/providers.dart';
 import 'tunnel_platform.dart';
 
+/// Windows desktop connection engine mode:
+/// - [systemProxy]: Zero-admin instant HTTP/SOCKS5 mixed proxy (`127.0.0.1:20808`) + HKCU System Proxy.
+/// - [tun]: Full Windows Wintun virtual adapter (`sing-box` TUN) routing ALL apps, games & Telegram Desktop.
+enum WindowsVpnMode { systemProxy, tun }
+
+const _winModeKey = 'win.v1.vpnMode';
+
+class WindowsVpnModeNotifier extends Notifier<WindowsVpnMode> {
+  @override
+  WindowsVpnMode build() {
+    final raw = ref.watch(settingsRepositoryProvider).get(_winModeKey);
+    return raw == 'tun' ? WindowsVpnMode.tun : WindowsVpnMode.systemProxy;
+  }
+
+  Future<void> setMode(WindowsVpnMode mode) async {
+    state = mode;
+    await ref.read(settingsRepositoryProvider).set(_winModeKey, mode == WindowsVpnMode.tun ? 'tun' : 'system_proxy');
+  }
+}
+
+final windowsVpnModeProvider = NotifierProvider<WindowsVpnModeNotifier, WindowsVpnMode>(WindowsVpnModeNotifier.new);
+
+/// Checks once whether the current Windows process has Administrator privileges (required for Wintun TUN).
+final windowsIsAdminProvider = FutureProvider<bool>((ref) async {
+  if (!Platform.isWindows) return false;
+  try {
+    final res = await Process.run('net', const ['session'], runInShell: false);
+    return res.exitCode == 0;
+  } on Object {
+    return false;
+  }
+});
+
+/// Relaunches NOXVPN elevated with Windows UAC so Wintun TUN mode can create the virtual adapter.
+Future<void> relaunchWindowsAsAdmin() async {
+  if (!Platform.isWindows) return;
+  final exe = Platform.resolvedExecutable;
+  try {
+    await Process.start(
+      'powershell',
+      ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', 'Start-Process -FilePath "$exe" -Verb RunAs'],
+      runInShell: false,
+    );
+    exit(0);
+  } on Object {
+    // User cancelled UAC prompt
+  }
+}
+
 /// Native Windows Desktop tunnel implementation for NOXVPN:
+/// - Supports BOTH System Proxy mode (zero-admin) and Full Windows TUN mode (Wintun)
 /// - Runs bundled `sing-box.exe` (and optional `xray.exe`) as a managed child process
-/// - Adapts Android TUN sing-box configs to a local mixed HTTP/SOCKS5 inbound (`127.0.0.1:20808`)
-/// - Automatically sets & cleanly restores Windows System Proxy via HKCU Registry
 /// - Streams real-time Download/Upload speed & state via sing-box Clash API (`127.0.0.1:19090`)
-/// - Supports live outbound switching and V2Box-style HTTP 204 delay probing
+/// - Supports live outbound switching without disconnecting and V2Box/Happ HTTP 204 delay probing
 class WindowsTunnelPlatform implements TunnelPlatform {
+  WindowsTunnelPlatform({WindowsVpnMode Function()? readMode}) : _readMode = readMode;
+
   static const int _proxyPort = 20808;
   static const int _clashPort = 19090;
   static const int _probeClashPort = 19091;
 
+  final WindowsVpnMode Function()? _readMode;
   final _events = StreamController<Map<String, Object?>>.broadcast();
   Process? _singBoxProc;
   Process? _xrayProc;
@@ -30,6 +83,9 @@ class WindowsTunnelPlatform implements TunnelPlatform {
   int _totalUp = 0;
   int _downlink = 0;
   int _uplink = 0;
+  bool _proxyWasEnabled = false;
+
+  WindowsVpnMode get currentMode => _readMode?.call() ?? WindowsVpnMode.systemProxy;
 
   @override
   Stream<Map<String, Object?>> get events => _events.stream;
@@ -53,18 +109,22 @@ class WindowsTunnelPlatform implements TunnelPlatform {
     for (final c in candidates) {
       if (File(c).existsSync()) return c;
     }
-    return exeName; // Fallback to PATH
+    return exeName;
   }
 
-  /// Adapts the Android-oriented sing-box config for Windows System Proxy + Clash API.
-  String _adaptConfigForWindows(String rawJson, {required int clashPort, required bool includeProxyInbound}) {
+  /// Adapts the sing-box JSON config for Windows (System Proxy OR Wintun TUN + Clash API).
+  String _adaptConfigForWindows(
+    String rawJson, {
+    required int clashPort,
+    required bool includeInbounds,
+    required WindowsVpnMode mode,
+  }) {
     final decoded = jsonDecode(rawJson);
     if (decoded is! Map<String, dynamic>) return rawJson;
     final cfg = Map<String, dynamic>.from(decoded);
 
-    // Replace Android TUN inbounds with Windows local mixed proxy inbound
     final inbounds = <Map<String, dynamic>>[];
-    if (includeProxyInbound) {
+    if (includeInbounds) {
       inbounds.add({
         'type': 'mixed',
         'tag': 'mixed-in',
@@ -72,10 +132,28 @@ class WindowsTunnelPlatform implements TunnelPlatform {
         'listen_port': _proxyPort,
         'sniff': true,
       });
+      if (mode == WindowsVpnMode.tun) {
+        inbounds.add({
+          'type': 'tun',
+          'tag': 'tun-in',
+          'interface_name': 'NOXVPN',
+          'address': ['172.19.0.1/30'],
+          'mtu': 9000,
+          'auto_route': true,
+          'strict_route': true,
+          'stack': 'system',
+          'sniff': true,
+        });
+      }
     }
     cfg['inbounds'] = inbounds;
 
-    // Strip Android-only route flags like auto_detect_interface if needed & enable Clash API
+    if (cfg['route'] is Map) {
+      final route = Map<String, dynamic>.from(cfg['route'] as Map);
+      route['auto_detect_interface'] = true;
+      cfg['route'] = route;
+    }
+
     final exp = cfg['experimental'] is Map
         ? Map<String, dynamic>.from(cfg['experimental'] as Map)
         : <String, dynamic>{};
@@ -111,8 +189,10 @@ class WindowsTunnelPlatform implements TunnelPlatform {
             '/f',
           ],
         );
+        _proxyWasEnabled = true;
       } else {
         await Process.run('reg', ['add', key, '/v', 'ProxyEnable', '/t', 'REG_DWORD', '/d', '0', '/f']);
+        _proxyWasEnabled = false;
       }
     } on Object {
       // Ignore if registry access is restricted
@@ -139,6 +219,7 @@ class WindowsTunnelPlatform implements TunnelPlatform {
   @override
   Future<void> start({required String config, required String name, String? xray, String? engine}) async {
     await stop();
+    final mode = currentMode;
     _state = 'connecting';
     _activeName = name;
     _downlink = 0;
@@ -161,12 +242,23 @@ class WindowsTunnelPlatform implements TunnelPlatform {
         }
       }
 
-      final winConfig = _adaptConfigForWindows(config, clashPort: _clashPort, includeProxyInbound: true);
+      final winConfig = _adaptConfigForWindows(
+        config,
+        clashPort: _clashPort,
+        includeInbounds: true,
+        mode: mode,
+      );
       final cfgFile = File(p.join(dir.path, 'singbox-runtime.json'));
       await cfgFile.writeAsString(winConfig);
 
       final singBoxBin = _resolveBinary('sing-box.exe');
-      _singBoxProc = await Process.start(singBoxBin, ['run', '-c', cfgFile.path], runInShell: false);
+      final coreDir = p.dirname(singBoxBin);
+      _singBoxProc = await Process.start(
+        singBoxBin,
+        ['run', '-c', cfgFile.path],
+        workingDirectory: Directory(coreDir).existsSync() ? coreDir : null,
+        runInShell: false,
+      );
 
       final logSink = File(p.join(logsDir.path, 'core.log')).openWrite(mode: FileMode.writeOnly);
       _singBoxProc!.stdout.transform(utf8.decoder).listen(logSink.write);
@@ -176,7 +268,7 @@ class WindowsTunnelPlatform implements TunnelPlatform {
         _singBoxProc!.exitCode.then((_) async {
           await logSink.close();
           if (_state == 'connected' || _state == 'connecting') {
-            await _setWindowsSystemProxy(enable: false);
+            if (_proxyWasEnabled) await _setWindowsSystemProxy(enable: false);
             _state = 'disconnected';
             _connectedAtMs = 0;
             _downlink = 0;
@@ -187,9 +279,12 @@ class WindowsTunnelPlatform implements TunnelPlatform {
         }),
       );
 
-      // Give sing-box a brief moment to bind local proxy & Clash API
       await Future<void>.delayed(const Duration(milliseconds: 550));
-      await _setWindowsSystemProxy(enable: true);
+      if (mode == WindowsVpnMode.systemProxy) {
+        await _setWindowsSystemProxy(enable: true);
+      } else {
+        await _setWindowsSystemProxy(enable: false);
+      }
 
       _state = 'connected';
       _connectedAtMs = DateTime.now().millisecondsSinceEpoch;
@@ -287,7 +382,7 @@ class WindowsTunnelPlatform implements TunnelPlatform {
   };
 
   @override
-  Future<Map<String, int>> probe({String? config, String? xray, required String group, int timeoutMs = 6000}) async {
+  Future<Map<String, int>> probe({String? config, String? xray, required String group, int timeoutMs = 4500}) async {
     if (_state == 'connected' && config == null) {
       return _clashGroupDelay(_clashPort, group, timeoutMs: timeoutMs);
     }
@@ -295,7 +390,12 @@ class WindowsTunnelPlatform implements TunnelPlatform {
     final dir = await _dataDir();
     Process? tempProc;
     try {
-      final probeCfg = _adaptConfigForWindows(config, clashPort: _probeClashPort, includeProxyInbound: false);
+      final probeCfg = _adaptConfigForWindows(
+        config,
+        clashPort: _probeClashPort,
+        includeInbounds: false,
+        mode: WindowsVpnMode.systemProxy,
+      );
       final probeFile = File(p.join(dir.path, 'singbox-probe.json'));
       await probeFile.writeAsString(probeCfg);
       final singBoxBin = _resolveBinary('sing-box.exe');

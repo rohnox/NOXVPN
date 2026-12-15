@@ -27,7 +27,9 @@ import 'windows_tunnel_platform.dart';
 import 'xray_config.dart';
 
 final tunnelPlatformProvider = Provider<TunnelPlatform>(
-  (ref) => Platform.isWindows ? WindowsTunnelPlatform() : ChannelTunnelPlatform(),
+  (ref) => Platform.isWindows
+      ? WindowsTunnelPlatform(readMode: () => ref.read(windowsVpnModeProvider))
+      : ChannelTunnelPlatform(),
 );
 
 /// Exit IP + country: Settings > Test addresses (first answer of the configured URLs).

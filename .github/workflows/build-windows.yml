@@ -79,7 +79,7 @@ jobs:
         shell: pwsh
         run: flutter build windows --release
 
-      - name: Download & bundle official sing-box.exe (Windows amd64)
+      - name: Download & bundle official sing-box.exe + Wintun DLL (for Windows TUN mode)
         shell: pwsh
         run: |
           $sbVer = "${{ inputs.singbox_version || '1.11.4' }}"
@@ -94,6 +94,21 @@ jobs:
           New-Item -ItemType Directory -Force $coreDir | Out-Null
           Copy-Item $exe.FullName (Join-Path $coreDir "sing-box.exe") -Force
           Write-Host "Bundled sing-box.exe v$sbVer into $coreDir"
+
+          # Bundle official WireGuard wintun.dll (amd64) so Windows TUN mode works out-of-the-box
+          try {
+            $wtZip = "$env:TEMP\wintun.zip"
+            $wtDir = "$env:TEMP\wintun"
+            Invoke-WebRequest -Uri "https://www.wintun.net/builds/wintun-0.14.1.zip" -OutFile $wtZip -UseBasicParsing
+            Expand-Archive -Path $wtZip -DestinationPath $wtDir -Force
+            $wtDll = Join-Path $wtDir "wintun\bin\amd64\wintun.dll"
+            if (Test-Path $wtDll) {
+              Copy-Item $wtDll (Join-Path $coreDir "wintun.dll") -Force
+              Write-Host "Bundled wintun.dll (amd64) into $coreDir"
+            }
+          } catch {
+            Write-Host "Warning: Could not download wintun.dll (System Proxy mode still works): $_"
+          }
 
       - name: Build Windows Setup Installer (.exe) with Inno Setup
         shell: pwsh
