@@ -130,7 +130,6 @@ class WindowsTunnelPlatform implements TunnelPlatform {
         'tag': 'mixed-in',
         'listen': '127.0.0.1',
         'listen_port': _proxyPort,
-        'sniff': true,
       });
       if (mode == WindowsVpnMode.tun) {
         inbounds.add({
@@ -142,7 +141,6 @@ class WindowsTunnelPlatform implements TunnelPlatform {
           'auto_route': true,
           'strict_route': true,
           'stack': 'system',
-          'sniff': true,
         });
       }
     }
@@ -264,8 +262,10 @@ class WindowsTunnelPlatform implements TunnelPlatform {
       _singBoxProc!.stdout.transform(utf8.decoder).listen(logSink.write);
       _singBoxProc!.stderr.transform(utf8.decoder).listen(logSink.write);
 
+      var exitedEarly = false;
       unawaited(
         _singBoxProc!.exitCode.then((_) async {
+          exitedEarly = true;
           await logSink.close();
           if (_state == 'connected' || _state == 'connecting') {
             if (_proxyWasEnabled) await _setWindowsSystemProxy(enable: false);
@@ -279,7 +279,23 @@ class WindowsTunnelPlatform implements TunnelPlatform {
         }),
       );
 
-      await Future<void>.delayed(const Duration(milliseconds: 550));
+      final ready = await _waitForClashApi(_clashPort, exited: () => exitedEarly);
+      if (!ready) {
+        String logSnippet = '';
+        try {
+          final logFile = File(p.join(logsDir.path, 'core.log'));
+          if (logFile.existsSync()) {
+            logSnippet = (await logFile.readAsString()).trim();
+            if (logSnippet.length > 260) {
+              logSnippet = logSnippet.substring(logSnippet.length - 260);
+            }
+          }
+        } on Object {
+          // ignore
+        }
+        throw StateError(logSnippet.isNotEmpty ? logSnippet : 'sing-box core failed to start on Windows');
+      }
+
       if (mode == WindowsVpnMode.systemProxy) {
         await _setWindowsSystemProxy(enable: true);
       } else {
@@ -367,7 +383,10 @@ class WindowsTunnelPlatform implements TunnelPlatform {
   }
 
   @override
-  Future<Map<String, bool>> engines() async => const {'sing-box': true};
+  Future<Map<String, bool>> engines() async => {
+    'sing-box': true,
+    'xray': File(_resolveBinary('xray.exe')).existsSync(),
+  };
 
   @override
   Future<Map<String, Object?>> snapshot() async => {
@@ -399,8 +418,17 @@ class WindowsTunnelPlatform implements TunnelPlatform {
       final probeFile = File(p.join(dir.path, 'singbox-probe.json'));
       await probeFile.writeAsString(probeCfg);
       final singBoxBin = _resolveBinary('sing-box.exe');
-      tempProc = await Process.start(singBoxBin, ['run', '-c', probeFile.path], runInShell: false);
-      await Future<void>.delayed(const Duration(milliseconds: 350));
+      final coreDir = p.dirname(singBoxBin);
+      var probeExited = false;
+      tempProc = await Process.start(
+        singBoxBin,
+        ['run', '-c', probeFile.path],
+        workingDirectory: Directory(coreDir).existsSync() ? coreDir : null,
+        runInShell: false,
+      );
+      unawaited(tempProc.exitCode.then((_) => probeExited = true));
+      final ready = await _waitForClashApi(_probeClashPort, exited: () => probeExited);
+      if (!ready) return const {};
       return await _clashGroupDelay(_probeClashPort, group, timeoutMs: timeoutMs);
     } on Object {
       return const {};
@@ -411,6 +439,25 @@ class WindowsTunnelPlatform implements TunnelPlatform {
         // ignore
       }
     }
+  }
+
+  Future<bool> _waitForClashApi(int port, {required bool Function() exited}) async {
+    for (var i = 0; i < 24; i++) {
+      if (exited()) return false;
+      final client = HttpClient()..connectionTimeout = const Duration(milliseconds: 250);
+      try {
+        final req = await client.getUrl(Uri.parse('http://127.0.0.1:$port/version'));
+        final res = await req.close().timeout(const Duration(milliseconds: 300));
+        await res.drain<void>();
+        if (res.statusCode == 200) return true;
+      } on Object {
+        // Not bound yet
+      } finally {
+        client.close(force: true);
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+    }
+    return false;
   }
 
   Future<Map<String, int>> _clashGroupDelay(int port, String group, {required int timeoutMs}) async {

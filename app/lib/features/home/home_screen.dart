@@ -3,14 +3,19 @@ import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/fab/fab_logic.dart' show PingClass, pingClassOf;
 import '../../core/fab/fab_settings.dart';
+import '../../core/flags/country.dart';
 import '../../core/format/formatters.dart';
 import '../../core/probe/live_ping.dart';
-import '../../core/servers/server_repository.dart' show SubscriptionRow;
+import '../../core/routing/net_controller.dart';
+import '../../core/routing/net_settings.dart' show RoutingMode;
+import '../../core/servers/server_name.dart';
+import '../../core/servers/server_repository.dart' show ServerRow, SubscriptionRow;
 import '../../core/servers/servers_controller.dart';
 import '../../core/settings/home_settings.dart';
 import '../../core/settings/providers.dart';
@@ -23,7 +28,7 @@ import '../../ui/nox_motion.dart';
 import '../../ui/widgets.dart';
 import '../config/add_sheet.dart';
 import '../settings/logs_screen.dart';
-import '../shell/shell.dart' show shellTabProvider, shopTab;
+import '../shell/shell.dart' show serversTab, shellTabProvider, shopTab;
 import '../subscriptions/subscriptions_screen.dart';
 import '../subscriptions/usage_card.dart' show daysLeft, runningOut;
 import 'config_box.dart' show configBoxCountry;
@@ -33,7 +38,6 @@ import 'flat_world_map.dart';
 import 'usage_row.dart' show quotaSubscription;
 
 const _homeMaxWidth = 440.0;
-const _floatingZoneHeight = 116.0;
 
 /// The status word of the connection details page.
 String tunnelStateText(AppLocalizations l, TunnelStatus s) => switch (s.state) {
@@ -289,30 +293,53 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       mainAxisSize: MainAxisSize.min,
       children: [
         extras,
+        const _HappRoutingBar(),
+        const SizedBox(height: 10),
         if (hasServers) const ConnectionHeroCard() else _EmptyCard(onAdd: openAdd),
         const SizedBox(height: 10),
         const _TelemetryBar(),
         if (hasSub) ...[const SizedBox(height: 10), _CompactQuotaBar(sub: quotaSub)],
+        if (hasServers) ...[const SizedBox(height: 12), const _HappQuickServersCard()],
       ],
     );
 
     return Stack(
       fit: StackFit.expand,
       children: [
-        // 1. Full-bleed offline Natural Earth I flat world map
-        FlatWorldMap(
-          countryCode: country,
-          connected: connected,
-          connecting: connecting,
-          badgeText: mapBadge.isEmpty ? null : mapBadge,
+        // 1. Subtle atmospheric Natural Earth I flat world map fading cleanly into Happ obsidian dark
+        Opacity(
+          opacity: 0.56,
+          child: FlatWorldMap(
+            countryCode: country,
+            connected: connected,
+            connecting: connecting,
+            badgeText: mapBadge.isEmpty ? null : mapBadge,
+          ),
         ),
-        // 2. Foreground interactive Home UI
+        IgnorePointer(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                stops: const [0.0, 0.34, 0.62, 1.0],
+                colors: [
+                  Colors.transparent,
+                  context.tokens.base.withValues(alpha: 0.35),
+                  context.tokens.base.withValues(alpha: 0.88),
+                  context.tokens.base,
+                ],
+              ),
+            ),
+          ),
+        ),
+        // 2. Foreground interactive Happ-Style Mobile Bento UI
         LayoutBuilder(
           builder: (context, c) {
             final landscape = c.maxWidth > c.maxHeight && c.maxHeight < 520;
             if (landscape) {
               return SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(18, topInset + 10, 18, menu + 14),
+                padding: EdgeInsets.fromLTRB(18, topInset + 10, 18, menu + 18),
                 child: Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 2 * _homeMaxWidth),
@@ -322,12 +349,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         header,
                         const SizedBox(height: 12),
                         Row(
-                          crossAxisAlignment: CrossAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             if (!fab.useFloating) ...[
                               const Expanded(
                                 flex: 4,
-                                child: Center(child: ConnectOrbButton(size: 134)),
+                                child: Padding(
+                                  padding: EdgeInsets.only(top: 18),
+                                  child: Center(child: ConnectOrbButton(size: 132)),
+                                ),
                               ),
                               const SizedBox(width: 16),
                             ],
@@ -344,63 +374,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               );
             }
 
-            // Floating button mode (optional user setting): keep hero card near top so draggable FAB sits below it.
-            if (fab.useFloating) {
-              return SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(18, topInset + 10, 18, menu + 18),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 460),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        header,
-                        const SizedBox(height: 14),
-                        extras,
-                        if (hasServers)
-                          const _ZoneReporter(child: ConnectionHeroCard())
-                        else
-                          _ZoneReporter(child: _EmptyCard(onAdd: openAdd)),
-                        const SizedBox(height: 10),
-                        const _TelemetryBar(),
-                        if (hasSub) ...[const SizedBox(height: 10), _CompactQuotaBar(sub: quotaSub)],
-                        const SizedBox(height: _floatingZoneHeight),
-                      ],
-                    ),
-                  ),
-                ),
-              );
-            }
-
-            final compact = c.maxHeight < 580;
-            final orbSize = compact ? 124.0 : (c.maxHeight < 680 ? 138.0 : 152.0);
-
-            if (compact) {
-              return SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(16, topInset + 8, 16, menu + 10),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 460),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        header,
-                        Padding(
-                          padding: const EdgeInsets.only(top: 18, bottom: 16),
-                          child: Center(child: ConnectOrbButton(size: orbSize)),
-                        ),
-                        lowerStack,
-                      ],
-                    ),
-                  ),
-                ),
-              );
-            }
-
-            // Full-height locked layout (matching the NOX flat-map composition):
-            // Top header pinned at top · Connect Orb centered under the green map pin · Lower cards pinned above bottom nav.
-            return Padding(
-              padding: EdgeInsets.fromLTRB(16, topInset + 10, 16, menu + 10),
+            // Happ-Style Mobile Bento Scroll: Hero Connect Orb + Quick Routing + Telemetry + Quota + Inline Servers
+            final orbSize = c.maxHeight < 640 ? 128.0 : 142.0;
+            return SingleChildScrollView(
+              physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+              padding: EdgeInsets.fromLTRB(16, topInset + 10, 16, menu + 20),
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 460),
@@ -408,14 +386,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       header,
-                      Expanded(
-                        child: Align(
-                          alignment: const Alignment(0, 0.24),
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: ConnectOrbButton(size: orbSize),
-                          ),
-                        ),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 18, bottom: 16),
+                        child: Center(child: ConnectOrbButton(size: orbSize)),
                       ),
                       lowerStack,
                     ],
@@ -426,6 +399,403 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           },
         ),
       ],
+    );
+  }
+}
+
+/// Happ-Style 1-tap Routing Mode segmented pill right on the Android Home screen.
+class _HappRoutingBar extends ConsumerWidget {
+  const _HappRoutingBar();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.tokens;
+    final fa = context.lang == 'fa';
+    final net = ref.watch(netSettingsProvider);
+    final idx = switch (net.profile.mode) {
+      RoutingMode.smart => 0,
+      RoutingMode.global => 1,
+      RoutingMode.direct => 2,
+    };
+
+    return NoxSlidingPillSwitch(
+      labels: [
+        fa ? 'هوشمند' : 'Smart',
+        fa ? 'جهانی' : 'Global',
+        fa ? 'مستقیم' : 'Direct',
+      ],
+      selectedIndex: idx,
+      accentColor: t.a1,
+      onChanged: (next) {
+        final mode = next == 0
+            ? RoutingMode.smart
+            : next == 1
+            ? RoutingMode.global
+            : RoutingMode.direct;
+        unawaited(
+          ref.read(netSettingsProvider.notifier).updateProfile((p) => p.copyWith(mode: mode)),
+        );
+      },
+    );
+  }
+}
+
+/// Happ-Style inline quick server switcher on the Android Home screen:
+/// 1-tap Sort-by-Ping, V2Box-style Ping All, Refresh Sub, Auto-Fastest + instant server switching.
+class _HappQuickServersCard extends ConsumerStatefulWidget {
+  const _HappQuickServersCard();
+
+  @override
+  ConsumerState<_HappQuickServersCard> createState() => _HappQuickServersCardState();
+}
+
+class _HappQuickServersCardState extends ConsumerState<_HappQuickServersCard> {
+  bool _sortByPing = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final fa = context.lang == 'fa';
+    final lang = context.lang;
+    final digits = ref.watch(digitsProvider);
+    final servers = ref.watch(serversProvider);
+    final status = ref.watch(tunnelProvider);
+    final connected = status.state == TunnelState.connected;
+
+    final allRows = List<ServerRow>.of(servers.groupServers);
+    if (_sortByPing) {
+      allRows.sort((a, b) {
+        int score(ServerRow r) {
+          if (r.lastDelayMs != null && r.lastDelayMs! > 0) return r.lastDelayMs!;
+          if (r.lastTcpMs != null && r.lastTcpMs! > 0) return r.lastTcpMs!;
+          return 999999;
+        }
+        return score(a).compareTo(score(b));
+      });
+    }
+    const maxVisible = 8;
+    final visibleRows = allRows.length > maxVisible ? allRows.sublist(0, maxVisible) : allRows;
+    final selectedId = servers.selected?.id;
+    final isAuto = servers.selected == null;
+
+    return _GlassPanel(
+      radius: 24,
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Header Row: Title + Count + Sort + Ping All + Sync
+          Row(
+            children: [
+              Icon(Icons.dns_rounded, size: 16, color: t.a1),
+              const SizedBox(width: 7),
+              Text(
+                fa ? 'سرورها' : 'Servers',
+                style: const TextStyle(
+                  color: ThemeTokens.text,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(99),
+                  color: Colors.white.withValues(alpha: 0.06),
+                ),
+                child: Text(
+                  localizeDigits('${allRows.length}', lang, digits),
+                  style: const TextStyle(
+                    color: ThemeTokens.muted,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: tabular,
+                  ),
+                ),
+              ),
+              const Spacer(),
+              _HappMiniAction(
+                icon: Icons.sort_rounded,
+                active: _sortByPing,
+                tooltip: fa ? 'مرتب‌سازی بر اساس پینگ' : 'Sort by ping',
+                onTap: () {
+                  unawaited(HapticFeedback.selectionClick());
+                  setState(() => _sortByPing = !_sortByPing);
+                },
+              ),
+              const SizedBox(width: 6),
+              _HappMiniAction(
+                icon: Icons.speed_rounded,
+                busy: servers.testing,
+                accent: const Color(0xFF34D399),
+                tooltip: fa ? 'تست پینگ همه' : 'Ping all',
+                onTap: servers.testing
+                    ? null
+                    : () {
+                        unawaited(HapticFeedback.lightImpact());
+                        unawaited(ref.read(serversProvider.notifier).testGroup());
+                      },
+              ),
+              const SizedBox(width: 6),
+              _HappMiniAction(
+                icon: Icons.sync_rounded,
+                busy: servers.updating,
+                tooltip: fa ? 'بروزرسانی اشتراک' : 'Refresh',
+                onTap: servers.updating
+                    ? null
+                    : () {
+                        unawaited(HapticFeedback.lightImpact());
+                        unawaited(ref.read(serversProvider.notifier).refreshGroup());
+                      },
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+
+          // Auto-Select Fastest Row
+          InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: () {
+              unawaited(HapticFeedback.selectionClick());
+              unawaited(ref.read(serversProvider.notifier).selectServer(null));
+            },
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                color: isAuto ? t.a1.withValues(alpha: 0.14) : Colors.white.withValues(alpha: 0.03),
+                border: Border.all(
+                  color: isAuto ? t.a1.withValues(alpha: 0.42) : Colors.white.withValues(alpha: 0.07),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 28,
+                    height: 28,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(9),
+                      color: t.a1.withValues(alpha: 0.16),
+                    ),
+                    child: Icon(Icons.auto_awesome_rounded, size: 15, color: t.a1),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      fa ? 'انتخاب خودکار سریع‌ترین سرور' : 'Auto fastest server',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: ThemeTokens.text,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  if (isAuto)
+                    Icon(
+                      Icons.check_circle_rounded,
+                      size: 17,
+                      color: connected ? const Color(0xFF34D399) : t.a1,
+                    ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 7),
+
+          // Server Rows
+          for (var i = 0; i < visibleRows.length; i++) ...[
+            Builder(
+              builder: (context) {
+                final r = visibleRows[i];
+                final selected = selectedId == r.id;
+                final flag = countryFlagAsset(r.name);
+                final ms = (r.lastDelayMs != null && r.lastDelayMs! > 0)
+                    ? r.lastDelayMs
+                    : ((r.lastTcpMs != null && r.lastTcpMs! > 0) ? r.lastTcpMs : null);
+                final pingCls = ms != null ? pingClassOf(ms) : null;
+                final pingColor = switch (pingCls) {
+                  PingClass.good => const Color(0xFF34D399),
+                  PingClass.mid => const Color(0xFFFBBF24),
+                  PingClass.bad => const Color(0xFFFB7185),
+                  null => ThemeTokens.muted,
+                };
+                return Padding(
+                  padding: EdgeInsets.only(bottom: i == visibleRows.length - 1 ? 0 : 6),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: () {
+                      unawaited(HapticFeedback.selectionClick());
+                      unawaited(ref.read(serversProvider.notifier).selectServer(r.id));
+                    },
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 160),
+                      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(14),
+                        color: selected
+                            ? (connected ? const Color(0xFF10B981) : t.a1).withValues(alpha: 0.13)
+                            : Colors.white.withValues(alpha: 0.028),
+                        border: Border.all(
+                          color: selected
+                              ? (connected ? const Color(0xFF34D399) : t.a1).withValues(alpha: 0.45)
+                              : Colors.white.withValues(alpha: 0.06),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(7),
+                            child: SizedBox(
+                              width: 24,
+                              height: 17,
+                              child: flag != null
+                                  ? SvgPicture.asset(flag, fit: BoxFit.cover)
+                                  : DecoratedBox(
+                                      decoration: BoxDecoration(color: t.a1.withValues(alpha: 0.16)),
+                                      child: Icon(Icons.public_rounded, size: 12, color: t.a1),
+                                    ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  cleanServerName(r.name),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: ThemeTokens.text,
+                                    fontSize: 12.5,
+                                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                                  ),
+                                ),
+                                const SizedBox(height: 1),
+                                Text(
+                                  r.protocol.toUpperCase(),
+                                  style: const TextStyle(
+                                    color: ThemeTokens.muted,
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 0.4,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(99),
+                              color: pingColor.withValues(alpha: 0.12),
+                            ),
+                            child: Text(
+                              ms != null ? '${localizeDigits('$ms', lang, digits)} ms' : '---',
+                              style: TextStyle(
+                                color: pingColor,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w800,
+                                fontFeatures: tabular,
+                              ),
+                            ),
+                          ),
+                          if (selected) ...[
+                            const SizedBox(width: 6),
+                            Icon(
+                              Icons.check_circle_rounded,
+                              size: 16,
+                              color: connected ? const Color(0xFF34D399) : t.a1,
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ],
+
+          // View All Servers button when > 8 servers
+          if (allRows.length > maxVisible) ...[
+            const SizedBox(height: 10),
+            InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: () => ref.read(shellTabProvider.notifier).go(serversTab),
+              child: Container(
+                padding: const EdgeInsets.symmetric(vertical: 9),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  color: Colors.white.withValues(alpha: 0.04),
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  fa
+                      ? 'مشاهده همه ${localizeDigits('${allRows.length}', lang, digits)} سرور ←'
+                      : 'View all ${allRows.length} servers →',
+                  style: TextStyle(
+                    color: t.a1,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _HappMiniAction extends StatelessWidget {
+  const _HappMiniAction({
+    required this.icon,
+    required this.tooltip,
+    this.active = false,
+    this.busy = false,
+    this.accent,
+    this.onTap,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final bool active;
+  final bool busy;
+  final Color? accent;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final c = accent ?? t.a1;
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: onTap,
+        child: Container(
+          width: 30,
+          height: 30,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10),
+            color: active ? c.withValues(alpha: 0.18) : Colors.white.withValues(alpha: 0.05),
+            border: Border.all(
+              color: active ? c.withValues(alpha: 0.45) : Colors.white.withValues(alpha: 0.09),
+            ),
+          ),
+          alignment: Alignment.center,
+          child: busy
+              ? SizedBox(width: 13, height: 13, child: CircularProgressIndicator(strokeWidth: 2, color: c))
+              : Icon(icon, size: 15, color: active ? c : (accent ?? ThemeTokens.muted)),
+        ),
+      ),
     );
   }
 }

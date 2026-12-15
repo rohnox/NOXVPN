@@ -12,9 +12,9 @@ on:
   workflow_dispatch:
     inputs:
       singbox_version:
-        description: 'sing-box Windows release version'
+        description: 'sing-box Windows release version (must match Android 1.14.4 schema)'
         required: false
-        default: '1.11.4'
+        default: '1.14.4'
 
 concurrency:
   group: build-windows-${{ github.ref }}
@@ -111,10 +111,10 @@ jobs:
             exit 1
           }
 
-      - name: Download & bundle official sing-box.exe + Wintun DLL (for Windows TUN mode)
+      - name: Download & bundle official sing-box.exe (1.14.4) + xray.exe + Wintun DLL
         shell: pwsh
         run: |
-          $sbVer = "${{ inputs.singbox_version || '1.11.4' }}"
+          $sbVer = "${{ inputs.singbox_version || '1.14.4' }}"
           $zipUrl = "https://github.com/SagerNet/sing-box/releases/download/v$sbVer/sing-box-$sbVer-windows-amd64.zip"
           $tmpZip = "$env:TEMP\sing-box-win.zip"
           $tmpDir = "$env:TEMP\sing-box-win"
@@ -126,6 +126,21 @@ jobs:
           New-Item -ItemType Directory -Force $coreDir | Out-Null
           Copy-Item $exe.FullName (Join-Path $coreDir "sing-box.exe") -Force
           Write-Host "Bundled sing-box.exe v$sbVer into $coreDir"
+
+          # Bundle official Xray-core (amd64) so XHTTP / Xray-only servers also work on Windows
+          try {
+            $xrZip = "$env:TEMP\xray-win.zip"
+            $xrDir = "$env:TEMP\xray-win"
+            Invoke-WebRequest -Uri "https://github.com/XTLS/Xray-core/releases/latest/download/Xray-windows-64.zip" -OutFile $xrZip -UseBasicParsing
+            Expand-Archive -Path $xrZip -DestinationPath $xrDir -Force
+            $xrExe = Get-ChildItem -Path $xrDir -Recurse -Filter "xray.exe" | Select-Object -First 1
+            if ($xrExe) {
+              Copy-Item $xrExe.FullName (Join-Path $coreDir "xray.exe") -Force
+              Write-Host "Bundled xray.exe into $coreDir"
+            }
+          } catch {
+            Write-Host "Warning: Could not download xray.exe (sing-box still handles VLESS/VMess/Trojan/SS/Hysteria2/TUIC/WG): $_"
+          }
 
           # Bundle official WireGuard wintun.dll (amd64) so Windows TUN mode works out-of-the-box
           try {
