@@ -41,7 +41,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   Future<void> _checkUpdateManual() async {
     if (_checkingUpdate) return;
-    HapticFeedback.selectionClick();
+    unawaited(HapticFeedback.selectionClick());
     setState(() => _checkingUpdate = true);
     final info = await checkForAppUpdate(ref, manual: true);
     if (!mounted) return;
@@ -181,8 +181,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
               ),
         onTap: () {
-          HapticFeedback.selectionClick();
-          unawaited(openSettingsGroup(context, g));
+          unawaited(HapticFeedback.selectionClick());
+          openSettingsGroup(context, g);
         },
       );
     }
@@ -410,7 +410,7 @@ class _EngineBentoTile extends StatelessWidget {
               InkWell(
                 borderRadius: r,
                 onTap: () {
-                  HapticFeedback.selectionClick();
+                  unawaited(HapticFeedback.selectionClick());
                   onTap();
                 },
                 child: Padding(

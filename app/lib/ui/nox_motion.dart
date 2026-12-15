@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
@@ -243,7 +244,7 @@ class NoxSlidingPillSwitch extends StatelessWidget {
                     behavior: HitTestBehavior.opaque,
                     onTap: () {
                       if (i == safeIdx) return;
-                      if (haptic) HapticFeedback.selectionClick();
+                      if (haptic) unawaited(HapticFeedback.selectionClick());
                       onChanged(i);
                     },
                     child: Center(
