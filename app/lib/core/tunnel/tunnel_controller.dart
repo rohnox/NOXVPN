@@ -33,7 +33,16 @@ final tunnelPlatformProvider = Provider<TunnelPlatform>(
 );
 
 /// Exit IP + country: Settings > Test addresses (first answer of the configured URLs).
-final ipCheckerProvider = Provider<IpChecker>((ref) => UrlIpChecker(() => ref.read(probeSettingsProvider).ipUrls));
+/// On Windows in System Proxy mode, routes through the local sing-box mixed proxy so the
+/// health check verifies the REAL foreign exit IP instead of bypassing to Iran internet.
+final ipCheckerProvider = Provider<IpChecker>(
+  (ref) => UrlIpChecker(
+    () => ref.read(probeSettingsProvider).ipUrls,
+    proxyProvider: () => Platform.isWindows && WindowsTunnelPlatform.isLocalProxyActive
+        ? 'PROXY 127.0.0.1:${WindowsTunnelPlatform.localProxyPort}'
+        : null,
+  ),
+);
 
 /// The app's log files (null without a native side: tests / desktop).
 final appLogsProvider = FutureProvider<AppLogs?>((ref) async {

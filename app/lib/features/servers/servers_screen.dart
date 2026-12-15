@@ -94,7 +94,6 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
   /// null = All cores; else 'sing-box', 'Xray', 'WireGuard', 'OpenVPN', or '__files__'.
   String? _core;
   bool _sortPing = true;
-  bool _favoritesOnly = false;
 
   /// Selected horizontal group tab (`sub:<id>` or `local`; null = auto-pick first group).
   String? _selectedGroupKey;
@@ -216,8 +215,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
       if (wgCount == 0 && ovpnCount == 0) ('__files__', l.serversFilesGroup, s.profiles.length),
     ];
 
-    bool matchesCore(ServerRow r) =>
-        (activeCore == null || coreChipFor(r) == activeCore) && (!_favoritesOnly || r.favorite);
+    bool matchesCore(ServerRow r) => activeCore == null || coreChipFor(r) == activeCore;
 
     // Live health summary for the Happ Pro header pill
     var healthyCount = 0;
@@ -395,156 +393,85 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
         ),
         const SizedBox(height: 12),
 
-        // 2. Happ Always-Visible Search + Sort-by-Ping + Favorites Filter Strip
-        Row(
-          children: [
-            Expanded(
-              child: SizedBox(
-                height: 40,
-                child: TextField(
-                  key: const Key('servers-search'),
-                  controller: _search,
-                  onChanged: (_) => setState(() {}),
-                  style: const TextStyle(color: ThemeTokens.text, fontSize: 13),
-                  decoration: InputDecoration(
-                    hintText: fa ? 'جستجوی سرور یا کشور...' : l.serversSearch,
-                    hintStyle: const TextStyle(color: ThemeTokens.muted, fontSize: 12.5),
-                    prefixIcon: const Icon(Icons.search_rounded, size: 18, color: ThemeTokens.muted),
-                    suffixIcon: _search.text.isEmpty
-                        ? null
-                        : IconButton(
-                            tooltip: l.commonClear,
-                            icon: const Icon(Icons.close_rounded, size: 16),
-                            onPressed: () => setState(_search.clear),
-                          ),
-                    filled: true,
-                    fillColor: t.card.withValues(alpha: 0.85),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide(color: t.line),
+        // 2. Happ Always-Visible Search Bar (clean, zero clutter)
+        SizedBox(
+          height: 42,
+          child: TextField(
+            key: const Key('servers-search'),
+            controller: _search,
+            onChanged: (_) => setState(() {}),
+            style: const TextStyle(color: ThemeTokens.text, fontSize: 13),
+            decoration: InputDecoration(
+              hintText: fa ? 'جستجوی سرور یا کشور...' : l.serversSearch,
+              hintStyle: const TextStyle(color: ThemeTokens.muted, fontSize: 12.5),
+              prefixIcon: const Icon(Icons.search_rounded, size: 18, color: ThemeTokens.muted),
+              suffixIcon: _search.text.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: l.commonClear,
+                      icon: const Icon(Icons.close_rounded, size: 16),
+                      onPressed: () => setState(_search.clear),
                     ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide(color: t.line),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide(color: t.a1.withValues(alpha: 0.65)),
-                    ),
-                  ),
-                ),
+              filled: true,
+              fillColor: t.card.withValues(alpha: 0.85),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide(color: t.line),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide(color: t.line),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide(color: t.a1.withValues(alpha: 0.65)),
               ),
             ),
-            const SizedBox(width: 8),
-            Tooltip(
-              message: fa ? 'مرتب‌سازی بر اساس پینگ' : 'Sort by ping',
-              child: InkWell(
-                borderRadius: BorderRadius.circular(13),
-                onTap: () => setState(() => _sortPing = !_sortPing),
-                child: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(13),
-                    color: _sortPing ? t.a1.withValues(alpha: 0.16) : t.card.withValues(alpha: 0.85),
-                    border: Border.all(color: _sortPing ? t.a1.withValues(alpha: 0.5) : t.line),
-                  ),
-                  child: Icon(
-                    Icons.sort_rounded,
-                    size: 18,
-                    color: _sortPing ? t.a1 : ThemeTokens.muted,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 6),
-            Tooltip(
-              message: fa ? 'فقط علاقه‌مندی‌ها' : 'Favorites only',
-              child: InkWell(
-                borderRadius: BorderRadius.circular(13),
-                onTap: () => setState(() => _favoritesOnly = !_favoritesOnly),
-                child: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(13),
-                    color: _favoritesOnly
-                        ? const Color(0xFFFBBF24).withValues(alpha: 0.16)
-                        : t.card.withValues(alpha: 0.85),
-                    border: Border.all(
-                      color: _favoritesOnly ? const Color(0xFFFBBF24).withValues(alpha: 0.55) : t.line,
-                    ),
-                  ),
-                  child: Icon(
-                    _favoritesOnly ? Icons.star_rounded : Icons.star_outline_rounded,
-                    size: 18,
-                    color: _favoritesOnly ? const Color(0xFFFBBF24) : ThemeTokens.muted,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-
-        // 3. Two Happ Action Pills: Connect Fastest + Test All Ping
-        Row(
-          children: [
-            Expanded(
-              flex: 14,
-              child: _ActionPill(
-                key: const Key('connect-fastest'),
-                icon: Icons.bolt_rounded,
-                label: l.serversConnectFastest,
-                primary: true,
-                onTap: isFiles || s.allServers.isEmpty || s.testing || tunnel.state == TunnelState.connecting
-                    ? null
-                    : () => unawaited(connectFastest()),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              flex: 10,
-              child: _ActionPill(
-                key: const Key('test-all'),
-                icon: Icons.speed_rounded,
-                label: s.testing ? l.serversTesting : l.serversTestAll,
-                onTap: isFiles || s.allServers.isEmpty || s.testing || cantTest
-                    ? null
-                    : () => unawaited(ctl.testGroup(group: const AllGroup())),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-
-        // 4. Compact Happ Core Filter Pills (34dp single-line chips)
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              for (var i = 0; i < coreCards.length; i++) ...[
-                if (i > 0) const SizedBox(width: 7),
-                _CoreCard(
-                  key: Key('core-${coreCards[i].$1 ?? 'all'}'),
-                  name: coreCards[i].$2,
-                  countText: num(coreCards[i].$3),
-                  selected: activeCore == coreCards[i].$1,
-                  onTap: () => pickCore(coreCards[i].$1),
-                ),
-              ],
-            ],
           ),
         ),
         const SizedBox(height: 10),
+
+        // 3. Primary Happ CTA: Connect Fastest
+        _ActionPill(
+          key: const Key('connect-fastest'),
+          icon: Icons.bolt_rounded,
+          label: l.serversConnectFastest,
+          primary: true,
+          onTap: isFiles || s.allServers.isEmpty || s.testing || tunnel.state == TunnelState.connecting
+              ? null
+              : () => unawaited(connectFastest()),
+        ),
+        const SizedBox(height: 10),
+
+        // 4. Compact Core Filter Pills (only shown when multiple cores or VPN files exist)
+        if (engineCores.length > 1 || s.profiles.isNotEmpty) ...[
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (var i = 0; i < coreCards.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 7),
+                  _CoreCard(
+                    key: Key('core-${coreCards[i].$1 ?? 'all'}'),
+                    name: coreCards[i].$2,
+                    countText: num(coreCards[i].$3),
+                    selected: activeCore == coreCards[i].$1,
+                    onTap: () => pickCore(coreCards[i].$1),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+        ],
         // Device-limit warnings if any
         for (final limited in s.subscriptions.where((x) => x.deviceLimit)) ...[
           DeviceLimitBox(sub: limited),
           const SizedBox(height: 10),
         ],
-        // 5. Horizontal subscription & local group tabs side-by-side; tap any tab to view its configs below
-        if (!isFiles && (visibleSubs.isNotEmpty || manualRows.isNotEmpty)) ...[
+        // 5. Horizontal subscription & local group tabs (only shown when > 1 group exists)
+        if (!isFiles && groupCount > 1) ...[
           _buildGroupTabs(
             visibleSubs: visibleSubs,
             manualRows: manualRows,
@@ -758,8 +685,8 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
               ],
             ),
           ),
-          // Active subscription quick bar (updated info + Refresh / Edit / Delete)
-          if (activeSub != null) ...[
+          // Active subscription / manual group quick bar (Ping + Refresh / Edit / Delete right together!)
+          if (activeSub != null || activeKey == 'local') ...[
             Divider(height: 1, thickness: 1, color: t.line),
             Padding(
               padding: const EdgeInsetsDirectional.fromSTEB(14, 2, 6, 2),
@@ -774,20 +701,42 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
                     ),
                   ),
                   IconButton(
-                    tooltip: l.serversUpdate,
-                    icon: Icon(Icons.sync_rounded, size: 18, color: t.tx2),
-                    onPressed: s.updating ? null : () => onRefreshSub(activeSub),
+                    key: const Key('test-all'),
+                    tooltip: s.testing ? l.serversTesting : l.serversTestAll,
+                    icon: s.testing
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF34D399)),
+                          )
+                        : const Icon(Icons.speed_rounded, size: 19, color: Color(0xFF34D399)),
+                    onPressed: s.testing || cantTest || activeRows.isEmpty
+                        ? null
+                        : () => unawaited(ctl.testGroup(group: activeServerGroup)),
                   ),
-                  IconButton(
-                    tooltip: fa ? 'ویرایش' : 'Edit',
-                    icon: Icon(Icons.edit_outlined, size: 18, color: t.tx2),
-                    onPressed: () => _push(SubscriptionEditScreen(sub: activeSub)),
-                  ),
-                  IconButton(
-                    tooltip: l.commonDelete,
-                    icon: const Icon(Icons.delete_outline_rounded, size: 18, color: ThemeTokens.err),
-                    onPressed: () => unawaited(_deleteSubscription(activeSub, activeRows.length, digits)),
-                  ),
+                  if (activeSub != null) ...[
+                    IconButton(
+                      tooltip: l.serversUpdate,
+                      icon: s.updating
+                          ? SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2, color: t.a1),
+                            )
+                          : Icon(Icons.sync_rounded, size: 18, color: t.tx2),
+                      onPressed: s.updating ? null : () => onRefreshSub(activeSub),
+                    ),
+                    IconButton(
+                      tooltip: fa ? 'ویرایش' : 'Edit',
+                      icon: Icon(Icons.edit_outlined, size: 18, color: t.tx2),
+                      onPressed: () => _push(SubscriptionEditScreen(sub: activeSub)),
+                    ),
+                    IconButton(
+                      tooltip: l.commonDelete,
+                      icon: const Icon(Icons.delete_outline_rounded, size: 18, color: ThemeTokens.err),
+                      onPressed: () => unawaited(_deleteSubscription(activeSub, activeRows.length, digits)),
+                    ),
+                  ],
                 ],
               ),
             ),

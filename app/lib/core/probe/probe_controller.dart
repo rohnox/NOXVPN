@@ -36,7 +36,8 @@ class UrlIpChecker implements IpChecker {
     this._urls, {
     this.countryGrace = const Duration(milliseconds: 1500),
     Future<IpInfo?> Function(String url, Duration timeout)? fetch,
-  }) : _fetch = fetch ?? fetchIp;
+    String? Function()? proxyProvider,
+  }) : _fetch = fetch ?? ((url, timeout) => fetchIp(url, timeout, proxy: proxyProvider?.call()));
 
   final List<String> Function() _urls;
   final Future<IpInfo?> Function(String url, Duration timeout) _fetch;
@@ -81,10 +82,11 @@ class UrlIpChecker implements IpChecker {
     return done.future;
   }
 
-  static Future<IpInfo?> fetchIp(String url, Duration timeout) async {
+  static Future<IpInfo?> fetchIp(String url, Duration timeout, {String? proxy}) async {
+    final route = (proxy != null && proxy.isNotEmpty) ? proxy : 'DIRECT';
     final client = HttpClient()
       ..connectionTimeout = timeout
-      ..findProxy = ((_) => 'DIRECT')
+      ..findProxy = ((_) => route)
       ..userAgent = 'curl/8';
     try {
       final req = await client.getUrl(Uri.parse(url)).timeout(timeout);

@@ -69,6 +69,8 @@ class WindowsTunnelPlatform implements TunnelPlatform {
   WindowsTunnelPlatform({this.readMode});
 
   static const int _proxyPort = 20808;
+  static const int localProxyPort = _proxyPort;
+  static bool isLocalProxyActive = false;
   static const int _clashPort = 19090;
   static const int _probeClashPort = 19091;
 
@@ -195,6 +197,19 @@ class WindowsTunnelPlatform implements TunnelPlatform {
         await Process.run('reg', ['add', key, '/v', 'ProxyEnable', '/t', 'REG_DWORD', '/d', '0', '/f']);
         _proxyWasEnabled = false;
       }
+      // Broadcast WinINet INTERNET_OPTION_SETTINGS_CHANGED (39) + INTERNET_OPTION_REFRESH (37)
+      // so Chrome, Edge, Telegram & all Windows apps immediately route through 127.0.0.1:20808!
+      await Process.run(
+        'powershell',
+        [
+          '-NoProfile',
+          '-WindowStyle',
+          'Hidden',
+          '-Command',
+          r'Add-Type -Name WinInet -Namespace Nox -MemberDefinition "[DllImport(\"wininet.dll\",SetLastError=true)] public static extern bool InternetSetOption(IntPtr h,int o,IntPtr b,int l);"; [Nox.WinInet]::InternetSetOption([IntPtr]::Zero,39,[IntPtr]::Zero,0)|Out-Null; [Nox.WinInet]::InternetSetOption([IntPtr]::Zero,37,[IntPtr]::Zero,0)|Out-Null',
+        ],
+        runInShell: false,
+      );
     } on Object {
       // Ignore if registry access is restricted
     }
@@ -322,6 +337,7 @@ class WindowsTunnelPlatform implements TunnelPlatform {
         await _setWindowsSystemProxy(enable: false);
       }
 
+      isLocalProxyActive = true;
       _state = 'connected';
       _connectedAtMs = DateTime.now().millisecondsSinceEpoch;
       _emitState();
@@ -336,6 +352,7 @@ class WindowsTunnelPlatform implements TunnelPlatform {
 
   @override
   Future<void> stop() async {
+    isLocalProxyActive = false;
     _stopStatsLoop();
     await _setWindowsSystemProxy(enable: false);
     final sb = _singBoxProc;
@@ -549,8 +566,9 @@ class WindowsTunnelPlatform implements TunnelPlatform {
   }
 
   Future<int?> _clashSingleProxyDelay(int port, String tag, {required int timeoutMs}) async {
+    // Plain HTTP 204 endpoints match V2Box/v2rayNG latency (avoids +150-300ms double-TLS overhead)
     const testUrls = [
-      'https://www.gstatic.com/generate_204',
+      'http://www.gstatic.com/generate_204',
       'http://cp.cloudflare.com/generate_204',
     ];
     for (final testUrl in testUrls) {

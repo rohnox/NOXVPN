@@ -50,7 +50,15 @@ class _WindowsShellState extends ConsumerState<WindowsShell> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await ref.read(serversProvider.notifier).reload();
-      unawaited(ref.read(serversProvider.notifier).refreshOnOpen());
+      unawaited(
+        ref.read(serversProvider.notifier).refreshOnOpen().then((_) {
+          final st = ref.read(tunnelProvider).state;
+          final sv = ref.read(serversProvider);
+          if (st == TunnelState.disconnected && !sv.testing && sv.groupServers.isNotEmpty) {
+            unawaited(ref.read(serversProvider.notifier).testGroup());
+          }
+        }),
+      );
       final info = await checkForAppUpdate(ref, manual: false);
       if (mounted && info != null && info.hasUpdate) {
         await showAppUpdateSheet(context, info);
@@ -77,8 +85,8 @@ class _WindowsShellState extends ConsumerState<WindowsShell> {
     final status = ref.watch(tunnelProvider);
     final vpnMode = ref.watch(windowsVpnModeProvider);
     final isAdmin = ref.watch(windowsIsAdminProvider).value ?? false;
-    final connected = status.state == TunnelState.connected;
-    final connecting = status.state == TunnelState.connecting;
+    final connected = status.shown == TunnelState.connected;
+    final connecting = status.shown == TunnelState.connecting;
 
     final navItems = <(int, IconData, String)>[
       (homeTab, Icons.bolt_rounded, fa ? 'اتصال و سرورها' : 'Dashboard'),
@@ -399,7 +407,7 @@ class _HappDesktopHome extends ConsumerStatefulWidget {
 
 class _HappDesktopHomeState extends ConsumerState<_HappDesktopHome> {
   final _search = TextEditingController();
-  bool _sortByPing = false;
+  bool _sortByPing = true;
   final List<double> _downSamples = List<double>.filled(16, 0.0, growable: true);
   final List<double> _upSamples = List<double>.filled(16, 0.0, growable: true);
   int _lastDown = -1;
@@ -448,7 +456,7 @@ class _HappDesktopHomeState extends ConsumerState<_HappDesktopHome> {
     final activePing = ref.watch(activePingProvider);
     final vpnMode = ref.watch(windowsVpnModeProvider);
 
-    final connected = status.state == TunnelState.connected;
+    final connected = status.shown == TunnelState.connected;
     final live = connected && status.trafficAvailable;
     _recordSpeed(status.downlink, status.uplink, live);
 
@@ -850,10 +858,83 @@ class _HappDesktopHomeState extends ConsumerState<_HappDesktopHome> {
                             ),
                           )
                         : ListView.separated(
-                            itemCount: rows.length,
+                            itemCount: rows.length + (rows.length > 1 && query.isEmpty ? 1 : 0),
                             separatorBuilder: (_, _) => const SizedBox(height: 8),
                             itemBuilder: (context, idx) {
-                              final row = rows[idx];
+                              final hasAutoRow = rows.length > 1 && query.isEmpty;
+                              if (hasAutoRow && idx == 0) {
+                                final autoSelected = servers.selectedId == null;
+                                return Material(
+                                  type: MaterialType.transparency,
+                                  child: InkWell(
+                                    borderRadius: BorderRadius.circular(16),
+                                    onTap: () => unawaited(ref.read(serversProvider.notifier).selectServer(null)),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+                                      decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(16),
+                                        color: autoSelected
+                                            ? t.a1.withValues(alpha: 0.16)
+                                            : t.base.withValues(alpha: 0.58),
+                                        border: Border.all(
+                                          color: autoSelected
+                                              ? t.a1.withValues(alpha: 0.58)
+                                              : Colors.white.withValues(alpha: 0.08),
+                                        ),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Container(
+                                            width: 30,
+                                            height: 22,
+                                            decoration: BoxDecoration(
+                                              borderRadius: BorderRadius.circular(6),
+                                              color: t.a1.withValues(alpha: 0.18),
+                                            ),
+                                            child: Icon(Icons.auto_awesome_rounded, size: 15, color: t.a1),
+                                          ),
+                                          const SizedBox(width: 11),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  fa ? 'خودکار (بهترین سرور)' : 'Auto (Best Server)',
+                                                  maxLines: 1,
+                                                  overflow: TextOverflow.ellipsis,
+                                                  style: TextStyle(
+                                                    color: Colors.white,
+                                                    fontSize: 12.8,
+                                                    fontWeight: autoSelected ? FontWeight.w800 : FontWeight.w700,
+                                                  ),
+                                                ),
+                                                const SizedBox(height: 2),
+                                                Text(
+                                                  servers.liveAuto != null
+                                                      ? cleanServerName(servers.liveAuto!.name)
+                                                      : (fa
+                                                            ? 'انتخاب خودکار سریع‌ترین سرور سالم'
+                                                            : 'Automatically picks the fastest healthy server'),
+                                                  maxLines: 1,
+                                                  overflow: TextOverflow.ellipsis,
+                                                  style: const TextStyle(color: ThemeTokens.muted, fontSize: 10),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          if (autoSelected)
+                                            Icon(
+                                              Icons.check_circle_rounded,
+                                              size: 18,
+                                              color: connected ? const Color(0xFF34D399) : t.a1,
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              }
+                              final row = rows[hasAutoRow ? idx - 1 : idx];
                               final selected = servers.selectedId == row.id || (servers.selectedId == null && servers.liveAutoId == row.id);
                               final cc = flagCode(countryFromName(row.name));
                               final ms = (row.lastDelayMs != null && row.lastDelayMs! > 0)

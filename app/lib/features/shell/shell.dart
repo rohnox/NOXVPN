@@ -95,7 +95,15 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
     unawaited(ref.read(systemSurfacesProvider).setNotificationSpeeds(on: ref.read(notificationSpeedsProvider)));
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await ref.read(serversProvider.notifier).reload();
-      unawaited(ref.read(serversProvider.notifier).refreshOnOpen());
+      unawaited(
+        ref.read(serversProvider.notifier).refreshOnOpen().then((_) {
+          final st = ref.read(tunnelProvider).state;
+          final sv = ref.read(serversProvider);
+          if (st == TunnelState.disconnected && !sv.testing && sv.groupServers.isNotEmpty) {
+            unawaited(ref.read(serversProvider.notifier).testGroup());
+          }
+        }),
+      );
       unawaited(_checkOrders());
       unawaited(_checkAppUpdate());
       try {

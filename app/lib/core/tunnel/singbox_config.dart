@@ -8,8 +8,9 @@ import '../share/proxy_share.dart';
 import 'vless.dart';
 import 'xray_config.dart';
 
-/// URL used by sing-box's urltest (v2rayNG-standard HTTP 204 endpoint through each server).
-const urlTestUrl = 'https://www.gstatic.com/generate_204';
+/// URL used by sing-box's urltest (V2Box / v2rayNG-standard HTTP 204 endpoint — avoids double-TLS
+/// overhead so measured latency matches V2Box accurately).
+const urlTestUrl = 'http://www.gstatic.com/generate_204';
 
 /// A switch is made only when another server is at least this much faster (anti-flapping).
 const urlTestToleranceMs = 50;

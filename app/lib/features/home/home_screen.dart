@@ -302,34 +302,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return Stack(
       fit: StackFit.expand,
       children: [
-        // 1. Subtle atmospheric Natural Earth I flat world map fading cleanly into Happ obsidian dark
-        Opacity(
-          opacity: 0.56,
-          child: FlatWorldMap(
-            countryCode: country,
-            connected: connected,
-            connecting: connecting,
-            badgeText: mapBadge.isEmpty ? null : mapBadge,
-          ),
+        // 1. Full-bleed vibrant Natural Earth I flat world map (crisp brightness, zero dark scrim)
+        FlatWorldMap(
+          countryCode: country,
+          connected: connected,
+          connecting: connecting,
+          badgeText: mapBadge.isEmpty ? null : mapBadge,
         ),
-        IgnorePointer(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                stops: const [0.0, 0.34, 0.62, 1.0],
-                colors: [
-                  Colors.transparent,
-                  context.tokens.base.withValues(alpha: 0.35),
-                  context.tokens.base.withValues(alpha: 0.88),
-                  context.tokens.base,
-                ],
-              ),
-            ),
-          ),
-        ),
-        // 2. Foreground interactive Happ-Style Mobile Bento UI
+        // 2. Foreground interactive Home UI
         LayoutBuilder(
           builder: (context, c) {
             final landscape = c.maxWidth > c.maxHeight && c.maxHeight < 520;
