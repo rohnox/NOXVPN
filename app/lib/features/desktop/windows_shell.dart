@@ -143,11 +143,11 @@ class _WindowsShellState extends ConsumerState<WindowsShell> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
+                              const Text(
                                 BrandConfig.appName,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   color: ThemeTokens.text,
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.w900,
