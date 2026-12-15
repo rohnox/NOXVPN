@@ -508,6 +508,78 @@ class WindowsTunnelPlatform implements TunnelPlatform {
   }
 
   Future<Map<String, int>> _clashGroupDelay(int port, String group, {required int timeoutMs}) async {
+    // In sing-box 1.14.4, /group/<group>/delay can return empty `{}` while the urltest group's
+    // startup check is still in flight. Querying /proxies/<group> for its member tags and probing
+    // each tag concurrently via /proxies/<tag>/delay gives reliable real HTTP 204 latency every time.
+    final members = await _clashGroupMembers(port, group);
+    if (members.isEmpty) {
+      return _clashLegacyGroupDelay(port, group, timeoutMs: timeoutMs);
+    }
+
+    final results = <String, int>{};
+    await Future.wait([
+      for (final tag in members)
+        _clashSingleProxyDelay(port, tag, timeoutMs: timeoutMs).then((ms) {
+          if (ms != null && ms > 0) results[tag] = ms;
+        }),
+    ]);
+    return results;
+  }
+
+  Future<List<String>> _clashGroupMembers(int port, String group) async {
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 2);
+    try {
+      final req = await client.getUrl(Uri.parse('http://127.0.0.1:$port/proxies/${Uri.encodeComponent(group)}'));
+      final res = await req.close().timeout(const Duration(seconds: 2));
+      if (res.statusCode != 200) return const [];
+      final body = await res.transform(utf8.decoder).join();
+      final decoded = jsonDecode(body);
+      if (decoded is Map && decoded['all'] is List) {
+        return [
+          for (final item in decoded['all'] as List)
+            if (item is String && item.isNotEmpty && item != 'auto' && item != 'direct') item,
+        ];
+      }
+      return const [];
+    } on Object {
+      return const [];
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  Future<int?> _clashSingleProxyDelay(int port, String tag, {required int timeoutMs}) async {
+    const testUrls = [
+      'https://www.gstatic.com/generate_204',
+      'http://cp.cloudflare.com/generate_204',
+    ];
+    for (final testUrl in testUrls) {
+      final client = HttpClient()..connectionTimeout = const Duration(seconds: 2);
+      try {
+        final uri = Uri.parse(
+          'http://127.0.0.1:$port/proxies/${Uri.encodeComponent(tag)}/delay'
+          '?url=${Uri.encodeQueryComponent(testUrl)}&timeout=$timeoutMs',
+        );
+        final req = await client.getUrl(uri);
+        final res = await req.close().timeout(Duration(milliseconds: timeoutMs + 1500));
+        final body = await res.transform(utf8.decoder).join();
+        if (res.statusCode == 200) {
+          final decoded = jsonDecode(body);
+          if (decoded is Map && decoded['delay'] is num) {
+            final ms = (decoded['delay'] as num).toInt();
+            if (ms > 0) return ms;
+          }
+        }
+      } on Object {
+        // Try fallback URL
+      } finally {
+        client.close(force: true);
+      }
+    }
+    return null;
+  }
+
+  Future<Map<String, int>> _clashLegacyGroupDelay(int port, String group, {required int timeoutMs}) async {
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 2);
     try {
       final uri = Uri.parse(
