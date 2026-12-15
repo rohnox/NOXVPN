@@ -30,8 +30,8 @@ class WindowsVpnModeNotifier extends Notifier<WindowsVpnMode> {
 
 final windowsVpnModeProvider = NotifierProvider<WindowsVpnModeNotifier, WindowsVpnMode>(WindowsVpnModeNotifier.new);
 
-/// Checks once whether the current Windows process has Administrator privileges (required for Wintun TUN).
-final windowsIsAdminProvider = FutureProvider<bool>((ref) async {
+/// Checks whether the current Windows process has Administrator privileges (required for Wintun TUN).
+Future<bool> isWindowsProcessAdmin() async {
   if (!Platform.isWindows) return false;
   try {
     final res = await Process.run('net', const ['session'], runInShell: false);
@@ -39,7 +39,10 @@ final windowsIsAdminProvider = FutureProvider<bool>((ref) async {
   } on Object {
     return false;
   }
-});
+}
+
+/// Cached provider for whether the current Windows process has Administrator privileges.
+final windowsIsAdminProvider = FutureProvider<bool>((ref) => isWindowsProcessAdmin());
 
 /// Relaunches NOXVPN elevated with Windows UAC so Wintun TUN mode can create the virtual adapter.
 Future<void> relaunchWindowsAsAdmin() async {
