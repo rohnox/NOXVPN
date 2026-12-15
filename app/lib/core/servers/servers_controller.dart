@@ -384,25 +384,31 @@ class ServersController extends Notifier<ServersState> {
     return r;
   }
 
-  /// Updates the subscriptions of the current group now (refresh button on Home / servers tab).
-  /// Returns one result per subscription. A failure keeps the old servers and usage.
-  /// [automatic]: started by the app (update on open), not by the user: a subscription whose panel said
-  /// "device limit reached" is then not asked again for [deviceLimitBackoff].
+  /// V2Box iOS style subscription update:
+  /// - Fetches all subscriptions in the group concurrently (faster multi-sub update)
+  /// - Preserves current selection cleanly without interrupting an active tunnel
+  /// - On manual user refresh, automatically runs a fast parallel ping test right after update
   Future<List<RefreshResult>> refreshGroup({bool automatic = false}) async {
     if (state.updating) return const [];
     state = state.copyWith(updating: true);
+    var anySuccess = false;
     try {
       final before = state.selectedId == null ? null : state.selected;
       final index = before == null ? 0 : state.groupServers.indexWhere((s) => s.id == before.id);
-      final results = <RefreshResult>[];
-      for (final s in state.groupSubscriptions) {
-        results.add(await _refreshOne(s.id, automatic: automatic));
-      }
+      final subs = state.groupSubscriptions;
+      final results = subs.isEmpty
+          ? const <RefreshResult>[]
+          : await Future.wait([for (final s in subs) _refreshOne(s.id, automatic: automatic)]);
+      anySuccess = results.any((r) => r.ok);
       await reload();
       await _keepSelection(before, index);
       return results;
     } finally {
       state = state.copyWith(updating: false);
+      // V2Box iOS behavior: auto-ping refreshed servers immediately after manual update
+      if (!automatic && anySuccess && state.groupServers.isNotEmpty) {
+        unawaited(testGroup());
+      }
     }
   }
 
@@ -623,8 +629,8 @@ class ServersController extends Notifier<ServersState> {
       final skipOpenVpn = ref.read(openVpnFlagProvider);
 
       if (mode == PingMode.tcp) {
-        // Fast concurrent-batch TCPing (v2rayNG style): 6 sockets per batch, streaming UI updates.
-        const tcpBatch = 6;
+        // V2Box iOS style fast parallel TCPing: 10 concurrent sockets per batch with instant UI stream.
+        const tcpBatch = 10;
         for (var start = 0; start < ids.length; start += tcpBatch) {
           final end = (start + tcpBatch).clamp(0, ids.length);
           final results = await Future.wait([for (var i = start; i < end; i++) tester.tcpPing(specs[i])]);
@@ -634,8 +640,8 @@ class ServersController extends Notifier<ServersState> {
           await reload();
         }
       } else if (!connected) {
-        // Disconnected: v2rayNG-style concurrent batches of 4 servers per core boot, streaming results live.
-        const batchSize = 4;
+        // V2Box iOS style fast parallel HTTP 204 Real Delay: 8 servers per core boot with 3.8s timeout.
+        const batchSize = 8;
         for (var start = 0; start < ids.length; start += batchSize) {
           final end = (start + batchSize).clamp(0, ids.length);
           final batchSpecs = specs.sublist(start, end);
@@ -662,8 +668,20 @@ class ServersController extends Notifier<ServersState> {
           await reload();
         }
       } else {
-        // Connected: probe the live tunnel's urltest group cleanly without interrupting the VPN.
-        final tcp = mode == PingMode.both ? <int?>[for (final spec in specs) await tester.tcpPing(spec)] : null;
+        // Connected: probe the live tunnel's urltest group cleanly without interrupting the VPN,
+        // and run optional TCP pings concurrently in parallel batches.
+        List<int?>? tcp;
+        if (mode == PingMode.both) {
+          tcp = List<int?>.filled(specs.length, null);
+          const tcpBatch = 10;
+          for (var start = 0; start < specs.length; start += tcpBatch) {
+            final end = (start + tcpBatch).clamp(0, specs.length);
+            final part = await Future.wait([for (var i = start; i < end; i++) tester.tcpPing(specs[i])]);
+            for (var k = 0; k < part.length; k++) {
+              tcp[start + k] = part[k];
+            }
+          }
+        }
         List<int?> delays = List.filled(specs.length, null);
         if (live) {
           try {

@@ -431,16 +431,21 @@ List<SettingEntry> searchEntries(AppLocalizations l, String query, {bool Functio
   bool hit(String? s) => s != null && s.toLowerCase().contains(q);
   return [
     for (final e in settingEntries)
-      if ((available?.call(rowById(e.row)) ?? true) && (hit(e.title(l)) || hit(e.body?.call(l)))) e,
+      if (rowById(e.row).group != SettingGroup.floating &&
+          (available?.call(rowById(e.row)) ?? true) &&
+          (hit(e.title(l)) || hit(e.body?.call(l))))
+        e,
   ];
 }
 
-/// The groups whose title or summary contains [query].
+/// The groups whose title or summary contains [query] (excluding removed floating button group).
 List<SettingGroup> searchGroups(AppLocalizations l, String query) {
   final q = query.trim().toLowerCase();
   if (q.isEmpty) return const [];
   return [
     for (final g in _g)
-      if (groupTitle(l, g).toLowerCase().contains(q) || groupSummary(l, g).toLowerCase().contains(q)) g,
+      if (g != SettingGroup.floating &&
+          (groupTitle(l, g).toLowerCase().contains(q) || groupSummary(l, g).toLowerCase().contains(q)))
+        g,
   ];
 }

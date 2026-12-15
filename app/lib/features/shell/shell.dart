@@ -8,8 +8,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/advanced/advanced_settings.dart';
 import '../../core/android/system_surfaces.dart';
-import '../../core/fab/fab_logic.dart';
-import '../../core/fab/fab_settings.dart';
 import '../../core/servers/servers_controller.dart';
 import '../../core/settings/providers.dart' show shopEnabledProvider;
 import '../../core/shop/shop_flow.dart' show shopReturnOrderId;
@@ -27,8 +25,6 @@ import '../servers/servers_screen.dart';
 import '../settings/settings_screen.dart';
 import '../shop/purchase_screens.dart' show ShopOrderScreen;
 import '../store/shop_tab.dart';
-import '../subscriptions/subscriptions_screen.dart';
-import 'floating_button.dart';
 
 /// Main screen with the five bottom tabs.
 class Shell extends ConsumerStatefulWidget {
@@ -176,30 +172,10 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
     await showAppUpdateSheet(context, info);
   }
 
-  void _needServer() {
-    ref.read(shellTabProvider.notifier).go(serversTab);
-    ScaffoldMessenger.maybeOf(context)
-      ?..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(context.l10n.fabNoServerHint)));
-  }
-
-  /// The subscription ran out: the usage details of that subscription, or the shop page when the
-  /// shop is open (while it is closed the Shop tab only says "under development", so details win).
-  void _locked() {
-    if (ref.read(shopEnabledProvider)) {
-      ref.read(shellTabProvider.notifier).go(shopTab);
-      return;
-    }
-    final id = fabLockedSubscriptionId(ref.read(serversProvider), DateTime.now());
-    if (id == null) return;
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SubscriptionDetailScreen(subscriptionId: id)));
-  }
-
   @override
   Widget build(BuildContext context) {
     const tabs = <Widget>[HomeScreen(), ServersScreen(), ShopTab(), SettingsScreen()];
     final tab = ref.watch(shellTabProvider);
-    final fab = ref.watch(fabSettingsProvider);
     final mq = MediaQuery.of(context);
     // the glass menu hides while the keyboard is open (it would ride on top of it)
     final keyboard = mq.viewInsets.bottom > 0;
@@ -209,15 +185,8 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
       extendBody: true,
       bottomNavigationBar: SizedBox(height: navRoom),
       body: ThemedBackground(
-        child: LayoutBuilder(
-          builder: (context, c) {
-            // the room the connect button may move in: below the status bar, above the menu
-            final area = Rect.fromLTRB(
-              0,
-              mq.padding.top + 8,
-              c.maxWidth,
-              math.max(mq.padding.top + 80, c.maxHeight - navRoom - 8),
-            );
+        child: Builder(
+          builder: (context) {
             final inner = MediaQuery.of(context);
             return Stack(
               children: [
@@ -242,16 +211,6 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
                     right: 18,
                     bottom: math.max(mq.padding.bottom, 10),
                     child: _GlassNav(index: tab, onTap: ref.read(shellTabProvider.notifier).go),
-                  ),
-                // Optional draggable floating orb (second connect style, toggled in Settings -> Floating button)
-                if (fab.useFloating && (fab.everywhere || tab == homeTab))
-                  Positioned.fill(
-                    child: FloatingConnectButton(
-                      area: area,
-                      onNeedServer: _needServer,
-                      onLocked: _locked,
-                      centerDefault: tab == homeTab,
-                    ),
                   ),
               ],
             );

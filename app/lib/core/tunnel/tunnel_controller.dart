@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -22,9 +23,12 @@ import 'openvpn_engine.dart';
 import 'singbox_config.dart';
 import 'tunnel_platform.dart';
 import 'tunnel_state.dart';
+import 'windows_tunnel_platform.dart';
 import 'xray_config.dart';
 
-final tunnelPlatformProvider = Provider<TunnelPlatform>((ref) => ChannelTunnelPlatform());
+final tunnelPlatformProvider = Provider<TunnelPlatform>(
+  (ref) => Platform.isWindows ? WindowsTunnelPlatform() : ChannelTunnelPlatform(),
+);
 
 /// Exit IP + country: Settings > Test addresses (first answer of the configured URLs).
 final ipCheckerProvider = Provider<IpChecker>((ref) => UrlIpChecker(() => ref.read(probeSettingsProvider).ipUrls));

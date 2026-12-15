@@ -1,9 +1,12 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'app.dart';
 import 'core/brand/brand_config.g.dart';
@@ -55,7 +58,18 @@ Future<void> main() async {
     }
   });
 
-  final db = await AppDatabase.open(p.join(await getDatabasesPath(), AppDatabase.fileName));
+  String dbPath;
+  if (!kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+    final baseDir = Platform.environment['APPDATA'] ?? Platform.environment['HOME'] ?? Directory.systemTemp.path;
+    final appDir = Directory(p.join(baseDir, 'NOXVPN'));
+    if (!appDir.existsSync()) await appDir.create(recursive: true);
+    dbPath = p.join(appDir.path, AppDatabase.fileName);
+  } else {
+    dbPath = p.join(await getDatabasesPath(), AppDatabase.fileName);
+  }
+  final db = await AppDatabase.open(dbPath);
   final settings = await SettingsRepository.load(db);
   final secrets = KeystoreSecretStore();
   // One identity for the whole app: the subscription fetcher (device-limit headers) and the shop share it.
