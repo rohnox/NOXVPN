@@ -63,13 +63,13 @@ Future<void> relaunchWindowsAsAdmin() async {
 /// - Streams real-time Download/Upload speed & state via sing-box Clash API (`127.0.0.1:19090`)
 /// - Supports live outbound switching without disconnecting and V2Box/Happ HTTP 204 delay probing
 class WindowsTunnelPlatform implements TunnelPlatform {
-  WindowsTunnelPlatform({WindowsVpnMode Function()? readMode}) : _readMode = readMode;
+  WindowsTunnelPlatform({this.readMode});
 
   static const int _proxyPort = 20808;
   static const int _clashPort = 19090;
   static const int _probeClashPort = 19091;
 
-  final WindowsVpnMode Function()? _readMode;
+  final WindowsVpnMode Function()? readMode;
   final _events = StreamController<Map<String, Object?>>.broadcast();
   Process? _singBoxProc;
   Process? _xrayProc;
@@ -85,7 +85,7 @@ class WindowsTunnelPlatform implements TunnelPlatform {
   int _uplink = 0;
   bool _proxyWasEnabled = false;
 
-  WindowsVpnMode get currentMode => _readMode?.call() ?? WindowsVpnMode.systemProxy;
+  WindowsVpnMode get currentMode => readMode?.call() ?? WindowsVpnMode.systemProxy;
 
   @override
   Stream<Map<String, Object?>> get events => _events.stream;

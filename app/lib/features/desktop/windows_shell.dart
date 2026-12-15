@@ -64,8 +64,8 @@ class _WindowsShellState extends ConsumerState<WindowsShell> {
     await ref.read(windowsVpnModeProvider.notifier).setMode(nextMode);
     final status = ref.read(tunnelProvider);
     if (status.state == TunnelState.connected) {
-      await ref.read(tunnelProvider.notifier).stop();
-      await ref.read(tunnelProvider.notifier).start();
+      await ref.read(tunnelProvider.notifier).disconnect();
+      await ref.read(tunnelProvider.notifier).connect();
     }
   }
 
@@ -435,7 +435,7 @@ class _HappDesktopHomeState extends ConsumerState<_HappDesktopHome> {
     final selectedRow = servers.selected ?? servers.liveAuto;
 
     final query = _search.text.trim().toLowerCase();
-    var rows = servers.groupServers.where((r) {
+    final rows = servers.groupServers.where((r) {
       if (query.isEmpty) return true;
       return r.name.toLowerCase().contains(query) || r.protocol.toLowerCase().contains(query);
     }).toList();

@@ -46,6 +46,29 @@ jobs:
           if (-not (Test-Path "windows/CMakeLists.txt")) {
             flutter create --platforms=windows .
           }
+          # Disable /WX (warnings-as-errors) so third-party C++ plugins (e.g. flutter_zxing C4244)
+          # never break the MSVC release build.
+          $cmake = Get-Content "windows/CMakeLists.txt" -Raw
+          $cmake = $cmake -replace ' /WX', '' -replace '/WX ', '' -replace '/WX', ''
+          if ($cmake -notmatch '/wd4244') {
+            $cmake += "`nif(MSVC)`n  add_compile_options(/wd4244 /wd4267 /wd4996)`nendif()`n"
+          }
+          Set-Content -Path "windows/CMakeLists.txt" -Value $cmake -Encoding UTF8
+          Write-Host "Patched windows/CMakeLists.txt (disabled /WX, silenced C4244/C4267/C4996)"
+
+      - name: Ensure Visual Studio C++ ATL headers (for flutter_secure_storage_windows)
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vsPath = & $vswhere -latest -products * -property installationPath
+          $hasAtl = Test-Path (Join-Path $vsPath "VC\Tools\MSVC\*\atlmfc\include\atlbase.h")
+          if (-not $hasAtl) {
+            Write-Host "Installing Microsoft.VisualStudio.Component.VC.ATL into $vsPath ..."
+            $vsInstaller = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vs_installer.exe"
+            Start-Process -FilePath $vsInstaller -ArgumentList "modify --installPath `"$vsPath`" --add Microsoft.VisualStudio.Component.VC.ATL --quiet --norestart" -Wait -NoNewWindow
+          } else {
+            Write-Host "Visual Studio C++ ATL already installed"
+          }
 
       - name: Dependencies & apply brand
         working-directory: app
@@ -77,7 +100,16 @@ jobs:
       - name: Build Flutter Windows Release (x64)
         working-directory: app
         shell: pwsh
-        run: flutter build windows --release
+        run: |
+          flutter build windows --release --verbose *>&1 | Tee-Object -FilePath "win-build.log" | Select-String -Pattern "(error |ERROR|CMake Error|Building Windows|Built build)" -CaseSensitive:$false
+          $code = $LASTEXITCODE
+          if ($code -ne 0 -or -not (Test-Path "build/windows/x64/runner/Release/*.exe")) {
+            Write-Host "=== FULL ERROR LINES FROM win-build.log ==="
+            Select-String -Path "win-build.log" -Pattern "(error C|error LNK|CMake Error|FAILED:|fatal error|Exception:)" | Select-Object -Last 60
+            Write-Host "=== LAST 60 LINES OF win-build.log ==="
+            Get-Content "win-build.log" -Tail 60
+            exit 1
+          }
 
       - name: Download & bundle official sing-box.exe + Wintun DLL (for Windows TUN mode)
         shell: pwsh
