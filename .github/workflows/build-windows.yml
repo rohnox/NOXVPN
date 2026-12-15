@@ -57,12 +57,12 @@ jobs:
       - name: Convert NOX brand icon to Windows app_icon.ico
         shell: pwsh
         run: |
-          python -c "
-          from PIL import Image
-          img = Image.open('brand/icon.png').convert('RGBA')
-          img.save('app/windows/runner/resources/app_icon.ico', format='ICO', sizes=[(16,16),(32,32),(48,48),(64,64),(128,128),(256,256)])
-          print('Generated app_icon.ico successfully')
-          " || Write-Host "Using default Flutter Windows icon"
+          pip install --quiet pillow
+          python -c "from PIL import Image; img = Image.open('brand/icon.png').convert('RGBA'); img.save('app/windows/runner/resources/app_icon.ico', format='ICO', sizes=[(16,16),(32,32),(48,48),(64,64),(128,128),(256,256)]); print('Generated app_icon.ico successfully')"
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "Icon conversion skipped; using default Flutter Windows icon"
+            exit 0
+          }
 
       - name: Read app version from pubspec.yaml
         id: meta
