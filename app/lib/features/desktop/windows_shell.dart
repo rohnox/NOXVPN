@@ -224,42 +224,65 @@ class _WindowsShellState extends ConsumerState<WindowsShell> {
                   ),
                   const SizedBox(height: 12),
 
-                  // Windows TUN / System Proxy Mode Card
+                  // Windows TUN Mode Switch (Enable / Disable TUN) + System Proxy Fallback
                   Container(
-                    padding: const EdgeInsets.all(11),
+                    padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(18),
                       color: t.card.withValues(alpha: 0.9),
-                      border: Border.all(color: Colors.white.withValues(alpha: 0.09)),
+                      border: Border.all(
+                        color: vpnMode == WindowsVpnMode.tun
+                            ? const Color(0x5510B981)
+                            : Colors.white.withValues(alpha: 0.09),
+                      ),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              fa ? 'حالت اتصال ویندوز' : 'Windows Engine',
-                              style: const TextStyle(
-                                color: ThemeTokens.muted,
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w700,
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    fa ? 'حالت TUN (تونل کامل)' : 'TUN Mode',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    vpnMode == WindowsVpnMode.tun
+                                        ? (fa ? 'فعال · Wintun تمام سیستم' : 'Enabled · Full Wintun')
+                                        : (fa ? 'غیرفعال · پروکسی سیستم :20808' : 'Disabled · Proxy :20808'),
+                                    style: TextStyle(
+                                      color: vpnMode == WindowsVpnMode.tun
+                                          ? const Color(0xFF34D399)
+                                          : ThemeTokens.muted,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700,
+                                      fontFeatures: tabular,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                            Text(
-                              vpnMode == WindowsVpnMode.tun ? 'Wintun TUN' : 'Proxy :20808',
-                              style: TextStyle(
-                                color: vpnMode == WindowsVpnMode.tun ? const Color(0xFF34D399) : t.a1,
-                                fontSize: 10,
-                                fontWeight: FontWeight.w800,
-                                fontFeatures: tabular,
+                            Switch.adaptive(
+                              value: vpnMode == WindowsVpnMode.tun,
+                              activeThumbColor: const Color(0xFF34D399),
+                              activeTrackColor: const Color(0x4410B981),
+                              onChanged: (enabled) => unawaited(
+                                _switchVpnMode(enabled ? WindowsVpnMode.tun : WindowsVpnMode.systemProxy),
                               ),
                             ),
                           ],
                         ),
                         const SizedBox(height: 8),
                         NoxSlidingPillSwitch(
-                          labels: [fa ? 'پروکسی' : 'Proxy', fa ? 'حالت TUN' : 'TUN'],
+                          labels: [fa ? 'پروکسی (TUN خاموش)' : 'Proxy (TUN Off)', fa ? 'TUN فعال' : 'TUN On'],
                           selectedIndex: vpnMode == WindowsVpnMode.tun ? 1 : 0,
                           accentColor: vpnMode == WindowsVpnMode.tun ? const Color(0xFF10B981) : t.a1,
                           haptic: false,

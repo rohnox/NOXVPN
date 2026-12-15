@@ -611,14 +611,14 @@ class _HappQuickServersCardState extends ConsumerState<_HappQuickServersCard> {
               builder: (context) {
                 final r = visibleRows[i];
                 final selected = selectedId == r.id;
-                final flag = countryFlagAsset(r.name);
+                final cc = countryFromName(r.name);
                 final ms = (r.lastDelayMs != null && r.lastDelayMs! > 0)
                     ? r.lastDelayMs
                     : ((r.lastTcpMs != null && r.lastTcpMs! > 0) ? r.lastTcpMs : null);
                 final pingCls = ms != null ? pingClassOf(ms) : null;
                 final pingColor = switch (pingCls) {
                   PingClass.good => const Color(0xFF34D399),
-                  PingClass.mid => const Color(0xFFFBBF24),
+                  PingClass.medium => const Color(0xFFFBBF24),
                   PingClass.bad => const Color(0xFFFB7185),
                   null => ThemeTokens.muted,
                 };
@@ -651,8 +651,8 @@ class _HappQuickServersCardState extends ConsumerState<_HappQuickServersCard> {
                             child: SizedBox(
                               width: 24,
                               height: 17,
-                              child: flag != null
-                                  ? SvgPicture.asset(flag, fit: BoxFit.cover)
+                              child: cc != null
+                                  ? SvgPicture.asset('assets/flags/$cc.svg', fit: BoxFit.cover)
                                   : DecoratedBox(
                                       decoration: BoxDecoration(color: t.a1.withValues(alpha: 0.16)),
                                       child: Icon(Icons.public_rounded, size: 12, color: t.a1),

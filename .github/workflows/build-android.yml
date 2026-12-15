@@ -322,21 +322,11 @@ jobs:
             name="${name%%-*}"
             tag="${GITHUB_REF_NAME}"
           else
+            # Official SemVer: pubspec.yaml is the single source of truth (e.g. 1.0.0).
+            # Re-builds of the same version cleanly update the same v<version> release
+            # without auto-incrementing version numbers on every commit.
             name=$(sed -n 's/^version: *\([0-9.]*\)+.*/\1/p' pubspec.yaml)
-            # Safety net: if a commit was pushed without the local hook (e.g. GitHub Web UI)
-            # and v<name> already tags an older commit, bump PATCH until an unused SemVer tag is found.
-            while git rev-parse -q --verify "refs/tags/v${name}" >/dev/null 2>&1; do
-              existing_sha=$(git rev-list -n 1 "refs/tags/v${name}")
-              if [ "$existing_sha" = "$GITHUB_SHA" ]; then
-                break
-              fi
-              name=$(printf '%s\n' "$name" | awk -F'.' '{printf "%d.%d.%d", $1+0, $2+0, $3+1}')
-            done
-            if git rev-parse -q --verify "refs/tags/v${name}" >/dev/null 2>&1; then
-              tag="v${name}-b${GITHUB_RUN_NUMBER}"
-            else
-              tag="v${name}"
-            fi
+            tag="v${name}"
           fi
           code=$(( GITHUB_RUN_NUMBER + VERSION_CODE_OFFSET ))
           echo "prefix=$prefix" >> "$GITHUB_OUTPUT"
@@ -446,7 +436,7 @@ jobs:
         id: rel
         run: |
           tag="${{ needs.build.outputs.release_tag }}"
-          title="v${{ needs.build.outputs.version_name }} (Build ${{ github.run_number }})"
+          title="NOXVPN Android v${{ needs.build.outputs.version_name }}"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "title=$title" >> "$GITHUB_OUTPUT"
       - uses: softprops/action-gh-release@v2

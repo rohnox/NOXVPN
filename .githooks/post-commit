@@ -51,13 +51,19 @@ if ! git diff --quiet -- "$pubspec"; then
   exit 0
 fi
 
-# Determine SemVer bump type from commit message
+# Determine SemVer bump type strictly from explicit Conventional Commit prefixes.
+# Ordinary commits (e.g. file paths, CI tweaks, Persian notes) do NOT auto-bump the version.
 subject=$(git log -1 --pretty=%s)
-bump="patch"
+bump=""
 if printf '%s\n' "$msg" | grep -Eqi '(^|[[:space:]])BREAKING[ -]CHANGE:|^(major|breaking)(\([^)]*\))?:|^[a-zA-Z]+(\([^)]*\))?!:'; then
   bump="major"
 elif printf '%s\n' "$subject" | grep -Eqi '^(feat|minor)(\([^)]*\))?:'; then
   bump="minor"
+elif printf '%s\n' "$subject" | grep -Eqi '^(fix|patch)(\([^)]*\))?:'; then
+  bump="patch"
+else
+  exit 0
+fi
 fi
 
 current=$(awk '{gsub(/\r/, "")} /^version:[[:space:]]*[0-9]+\.[0-9]+\.[0-9]+\+[0-9]+/ {print $2; exit}' "$pubspec")
