@@ -93,8 +93,8 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
 
   /// null = All cores; else 'sing-box', 'Xray', 'WireGuard', 'OpenVPN', or '__files__'.
   String? _core;
-  bool _searchOpen = false;
   bool _sortPing = true;
+  bool _favoritesOnly = false;
 
   /// Selected horizontal group tab (`sub:<id>` or `local`; null = auto-pick first group).
   String? _selectedGroupKey;
@@ -216,7 +216,19 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
       if (wgCount == 0 && ovpnCount == 0) ('__files__', l.serversFilesGroup, s.profiles.length),
     ];
 
-    bool matchesCore(ServerRow r) => activeCore == null || coreChipFor(r) == activeCore;
+    bool matchesCore(ServerRow r) =>
+        (activeCore == null || coreChipFor(r) == activeCore) && (!_favoritesOnly || r.favorite);
+
+    // Live health summary for the Happ Pro header pill
+    var healthyCount = 0;
+    int? bestMs;
+    for (final r in s.allServers) {
+      final ms = r.lastDelayMs ?? r.lastTcpMs;
+      if (ms != null && ms > 0) {
+        healthyCount++;
+        if (bestMs == null || ms < bestMs) bestMs = ms;
+      }
+    }
 
     final query = _search.text;
     final manualRows = sortServersByPing(
@@ -331,26 +343,39 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
     final groupsLabel = fa ? '· ${num(groupCount)} گروه' : '· ${num(groupCount)} groups';
 
     return ListView(
-      padding: EdgeInsets.fromLTRB(20, 10, 20, 118 + MediaQuery.paddingOf(context).bottom),
+      padding: EdgeInsets.fromLTRB(16, 10, 16, 118 + MediaQuery.paddingOf(context).bottom),
       children: [
-        // 1. Header: title + search, refresh-all, add "+", more
+        // 1. Happ Pro Header: Title + live server health summary + Refresh, Add "+", More
         Row(
           children: [
             Expanded(
-              child: Text(
-                l.navServers,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l.navServers,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w900, height: 1.1),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    [
+                      fa ? '${num(s.allServers.length)} سرور' : '${num(s.allServers.length)} servers',
+                      if (healthyCount > 0) (fa ? '${num(healthyCount)} سالم' : '${num(healthyCount)} online'),
+                      if (bestMs != null) (fa ? 'بهترین ${num(bestMs)} ms' : 'best ${num(bestMs)} ms'),
+                    ].join(' · '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: bestMs != null ? const Color(0xFF6EE7B7) : ThemeTokens.muted,
+                      fontFeatures: tabular,
+                    ),
+                  ),
+                ],
               ),
-            ),
-            _CircleTap(
-              icon: _searchOpen ? Icons.search_off_rounded : Icons.search_rounded,
-              tooltip: l.serversSearch,
-              onTap: () => setState(() {
-                _searchOpen = !_searchOpen;
-                if (!_searchOpen) _search.clear();
-              }),
             ),
             if (s.subscriptions.isNotEmpty)
               _CircleTap(
@@ -368,29 +393,102 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
             moreMenu,
           ],
         ),
-        if (_searchOpen) ...[
-          const SizedBox(height: 12),
-          TextField(
-            key: const Key('servers-search'),
-            controller: _search,
-            autofocus: true,
-            onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(
-              hintText: l.serversSearch,
-              prefixIcon: const Icon(Icons.search_rounded),
-              suffixIcon: _search.text.isEmpty
-                  ? null
-                  : IconButton(
-                      tooltip: l.commonClear,
-                      icon: const Icon(Icons.close_rounded),
-                      onPressed: () => setState(_search.clear),
+        const SizedBox(height: 12),
+
+        // 2. Happ Always-Visible Search + Sort-by-Ping + Favorites Filter Strip
+        Row(
+          children: [
+            Expanded(
+              child: SizedBox(
+                height: 40,
+                child: TextField(
+                  key: const Key('servers-search'),
+                  controller: _search,
+                  onChanged: (_) => setState(() {}),
+                  style: const TextStyle(color: ThemeTokens.text, fontSize: 13),
+                  decoration: InputDecoration(
+                    hintText: fa ? 'جستجوی سرور یا کشور...' : l.serversSearch,
+                    hintStyle: const TextStyle(color: ThemeTokens.muted, fontSize: 12.5),
+                    prefixIcon: const Icon(Icons.search_rounded, size: 18, color: ThemeTokens.muted),
+                    suffixIcon: _search.text.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: l.commonClear,
+                            icon: const Icon(Icons.close_rounded, size: 16),
+                            onPressed: () => setState(_search.clear),
+                          ),
+                    filled: true,
+                    fillColor: t.card.withValues(alpha: 0.85),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide(color: t.line),
                     ),
-              isDense: true,
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide(color: t.line),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide(color: t.a1.withValues(alpha: 0.65)),
+                    ),
+                  ),
+                ),
+              ),
             ),
-          ),
-        ],
-        const SizedBox(height: 14),
-        // 2. Two action pills in a row (48 dp): Connect fastest (1.4) + Test ping (1.0)
+            const SizedBox(width: 8),
+            Tooltip(
+              message: fa ? 'مرتب‌سازی بر اساس پینگ' : 'Sort by ping',
+              child: InkWell(
+                borderRadius: BorderRadius.circular(13),
+                onTap: () => setState(() => _sortPing = !_sortPing),
+                child: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(13),
+                    color: _sortPing ? t.a1.withValues(alpha: 0.16) : t.card.withValues(alpha: 0.85),
+                    border: Border.all(color: _sortPing ? t.a1.withValues(alpha: 0.5) : t.line),
+                  ),
+                  child: Icon(
+                    Icons.sort_rounded,
+                    size: 18,
+                    color: _sortPing ? t.a1 : ThemeTokens.muted,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Tooltip(
+              message: fa ? 'فقط علاقه‌مندی‌ها' : 'Favorites only',
+              child: InkWell(
+                borderRadius: BorderRadius.circular(13),
+                onTap: () => setState(() => _favoritesOnly = !_favoritesOnly),
+                child: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(13),
+                    color: _favoritesOnly
+                        ? const Color(0xFFFBBF24).withValues(alpha: 0.16)
+                        : t.card.withValues(alpha: 0.85),
+                    border: Border.all(
+                      color: _favoritesOnly ? const Color(0xFFFBBF24).withValues(alpha: 0.55) : t.line,
+                    ),
+                  ),
+                  child: Icon(
+                    _favoritesOnly ? Icons.star_rounded : Icons.star_outline_rounded,
+                    size: 18,
+                    color: _favoritesOnly ? const Color(0xFFFBBF24) : ThemeTokens.muted,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+
+        // 3. Two Happ Action Pills: Connect Fastest + Test All Ping
         Row(
           children: [
             Expanded(
@@ -410,7 +508,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
               flex: 10,
               child: _ActionPill(
                 key: const Key('test-all'),
-                icon: Icons.monitor_heart_outlined,
+                icon: Icons.speed_rounded,
                 label: s.testing ? l.serversTesting : l.serversTestAll,
                 onTap: isFiles || s.allServers.isEmpty || s.testing || cantTest
                     ? null
@@ -419,52 +517,19 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
             ),
           ],
         ),
-        const SizedBox(height: 16),
-        // 3. Section label "CORES" + active count
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Flexible(
-              child: Text(
-                fa ? 'هسته‌ها' : 'CORES',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: .8,
-                  color: ThemeTokens.muted,
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Flexible(
-              child: Text(
-                fa ? '${num(engineCores.length)} فعال' : '${num(engineCores.length)} ACTIVE',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w800,
-                  color: t.a1,
-                  fontFeatures: tabular,
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        // 4. Core cards row (62 dp, 18 dp radius)
+        const SizedBox(height: 12),
+
+        // 4. Compact Happ Core Filter Pills (34dp single-line chips)
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(
             children: [
               for (var i = 0; i < coreCards.length; i++) ...[
-                if (i > 0) const SizedBox(width: 8),
+                if (i > 0) const SizedBox(width: 7),
                 _CoreCard(
                   key: Key('core-${coreCards[i].$1 ?? 'all'}'),
                   name: coreCards[i].$2,
-                  countText: fa ? '${num(coreCards[i].$3)} کانفیگ' : '${num(coreCards[i].$3)} configs',
+                  countText: num(coreCards[i].$3),
                   selected: activeCore == coreCards[i].$1,
                   onTap: () => pickCore(coreCards[i].$1),
                 ),
@@ -472,7 +537,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
             ],
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
         // Device-limit warnings if any
         for (final limited in s.subscriptions.where((x) => x.deviceLimit)) ...[
           DeviceLimitBox(sub: limited),
@@ -1016,55 +1081,55 @@ class _CoreCard extends StatelessWidget {
           child: InkWell(
             borderRadius: r,
             onTap: onTap,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minWidth: 70, minHeight: 48),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 6,
-                          height: 6,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: selected ? const Color(0xFF34D399) : t.a2.withValues(alpha: .65),
-                            boxShadow: selected
-                                ? const [BoxShadow(color: Color(0xFF10B981), blurRadius: 5)]
-                                : null,
-                          ),
-                        ),
-                        const SizedBox(width: 5),
-                        Text(
-                          name,
-                          maxLines: 1,
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            height: 1.15,
-                            fontWeight: FontWeight.w800,
-                            color: selected ? t.btx : ThemeTokens.text,
-                          ),
-                        ),
-                      ],
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: selected ? const Color(0xFF34D399) : t.a2.withValues(alpha: .65),
+                      boxShadow: selected
+                          ? const [BoxShadow(color: Color(0xFF10B981), blurRadius: 5)]
+                          : null,
                     ),
-                    const SizedBox(height: 2),
-                    Text(
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    name,
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: 12,
+                      height: 1.1,
+                      fontWeight: FontWeight.w800,
+                      color: selected ? t.btx : ThemeTokens.text,
+                    ),
+                  ),
+                  const SizedBox(width: 5),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(99),
+                      color: selected
+                          ? Colors.black.withValues(alpha: 0.22)
+                          : Colors.white.withValues(alpha: 0.06),
+                    ),
+                    child: Text(
                       countText,
                       maxLines: 1,
                       style: TextStyle(
-                        fontSize: 10.5,
-                        height: 1.15,
-                        fontWeight: FontWeight.w600,
-                        color: selected ? t.btx.withValues(alpha: .82) : ThemeTokens.muted,
+                        fontSize: 10,
+                        height: 1.1,
+                        fontWeight: FontWeight.w700,
+                        color: selected ? t.btx.withValues(alpha: .9) : ThemeTokens.muted,
                         fontFeatures: tabular,
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),
